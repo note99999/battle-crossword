@@ -1,0 +1,37 @@
+# 게임 폴더(index.html + css + js)를 HTML 파일 하나로 묶는다.
+#
+# 사용법
+#   python3 tools/build_artifact.py <게임 폴더> <출력.html>               claude.ai 링크(Artifact) 업로드용
+#   python3 tools/build_artifact.py <게임 폴더> <출력.html> --standalone  파일 하나로 보내거나 더블클릭해서 여는 용
+#
+# claude.ai 업로드용은 <html>/<head> 없이 내용만 담는다 (claude.ai가 감싸준다).
+# --standalone은 완전한 HTML 문서로 만든다.
+import re
+import sys
+import pathlib
+
+src = pathlib.Path(sys.argv[1])
+out = pathlib.Path(sys.argv[2])
+standalone = "--standalone" in sys.argv[3:]
+
+html = (src / "index.html").read_text(encoding="utf-8")
+title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
+viewport = re.search(r'<meta name="viewport"[^>]*>', html).group(0)
+body = re.search(r"<body>(.*)</body>", html, re.S).group(1)
+scripts = re.findall(r'<script src="([^"]+)"></script>', body)
+body = re.sub(r'\s*<script src="[^"]+"></script>', "", body).strip()
+css = (src / "css/style.css").read_text(encoding="utf-8")
+js = "\n\n".join((src / s).read_text(encoding="utf-8") for s in scripts)
+assert "</script" not in js.lower() and "</style" not in css.lower()
+
+if standalone:
+    doc = (
+        '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n'
+        f"  {viewport}\n  <title>{title}</title>\n  <style>\n{css}\n  </style>\n</head>\n"
+        f"<body>\n{body}\n<script>\n{js}\n</script>\n</body>\n</html>\n"
+    )
+else:
+    doc = f"<title>{title}</title>\n<style>\n{css}\n</style>\n{body}\n<script>\n{js}\n</script>\n"
+
+out.write_text(doc, encoding="utf-8")
+print("scripts:", scripts, "bytes:", out.stat().st_size, "standalone:", standalone)

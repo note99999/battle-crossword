@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>배틀 가로세로 낱말맞추기</title>
+  <style>
+:root {
+  --bg: #0f141c;
+  --card-bg: #1a2230;
+  --card-border: #2a364a;
+  --text-main: #f0f4fc;
+  --text-muted: #8d9bb0;
+  --primary: #3b82f6;
+  --accent: #f59e0b;
+  --success: #10b981;
+  --danger: #ef4444;
+  --cell-bg: #222d3f;
+  --cell-border: #33445e;
+  --cell-active: #f59e0b;
+  --cell-highlight: rgba(245, 158, 11, 0.18);
+  --block-bg: #121824;
+  color-scheme: dark;
+}
+
+/* 밝은 테마: 기기 설정이 라이트이거나, 화면에서 라이트를 직접 고른 경우 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --accent: #d97706;
+    --success: #059669;
+    --danger: #dc2626;
+    --cell-bg: #ffffff;
+    --cell-border: #cbd5e1;
+    --cell-active: #d97706;
+    --cell-highlight: rgba(217, 119, 6, 0.15);
+    --block-bg: #e2e8f0;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --primary: #2563eb;
+  --accent: #d97706;
+  --success: #059669;
+  --danger: #dc2626;
+  --cell-bg: #ffffff;
+  --cell-border: #cbd5e1;
+  --cell-active: #d97706;
+  --cell-highlight: rgba(217, 119, 6, 0.15);
+  --block-bg: #e2e8f0;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)) 12px;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.screen {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- 공통 ---------- */
+.bar {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar h2 {
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 15px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+/* ---------- 홈 ---------- */
+.home-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.hero-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--danger), var(--accent));
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.hero-title {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.hero-title .accent {
+  font-size: 40px;
+  background: linear-gradient(90deg, var(--danger), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-sub {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.name-field span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.name-field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.mode-card::after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  bottom: -40px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: var(--mc);
+  opacity: 0.14;
+}
+
+.mode-card:hover {
+  border-color: var(--mc);
+}
+
+.mode-card:active {
+  transform: scale(0.97);
+}
+
+.mode-icon {
+  font-size: 28px;
+}
+
+.mode-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--mc);
+}
+
+.mode-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.record {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.home-note {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- 대기실 ---------- */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.seg button {
+  padding: 9px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg button.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid var(--pc);
+}
+
+.slot-avatar {
+  font-size: 20px;
+}
+
+.slot-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.slot-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pc);
+}
+
+.vs-divider {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+}
+
+.rules ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- 게임 상단 ---------- */
+.header-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stat-pill {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+.stage-tabs {
+  display: grid;
+  gap: 6px;
+  background: var(--card-bg);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+}
+
+.stage-btn {
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.15s ease;
+}
+
+.stage-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.stage-btn .badge {
+  font-size: 10px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+.stage-btn.cleared:not(.active) .badge {
+  color: var(--success);
+  opacity: 1;
+  font-weight: 700;
+}
+
+.battle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.timer {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+.timer.urgent {
+  color: var(--danger);
+  border-color: var(--danger);
+  animation: pulse 1s ease infinite;
+}
+
+.hint-left {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.scoreboard {
+  display: grid;
+  gap: 6px;
+}
+
+.score-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 4px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 4px solid var(--pc);
+}
+
+.score-chip.me {
+  background: color-mix(in srgb, var(--pc) 16%, var(--card-bg));
+}
+
+.sc-name {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-score {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.bump .sc-score,
+.bump .team-total {
+  display: inline-block;
+  animation: bump 0.45s ease;
+}
+
+.team-box {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 4px solid var(--pc);
+}
+
+.team-box.mine {
+  background: color-mix(in srgb, var(--pc) 14%, var(--card-bg));
+}
+
+.team-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.team-total {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.team-members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.mini {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mini b {
+  color: var(--text-main);
+}
+
+/* ---------- 현재 힌트 ---------- */
+.clue-banner {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.clue-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.clue-header {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.clue-status {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  color: #ffffff;
+  background: var(--own, var(--success));
+}
+
+.clue-desc {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.dir-toggle-btn {
+  background: var(--cell-bg);
+  border: 1px solid var(--cell-border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dir-toggle-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- 퍼즐판 ---------- */
+.grid-wrapper {
+  display: flex;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.crossword-grid {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1;
+}
+
+.grid-cell {
+  position: relative;
+  background: var(--cell-bg);
+  border: 1.5px solid var(--cell-border);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(15px, 4.8vw, 20px);
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.grid-cell.block {
+  background: var(--block-bg);
+  border-color: transparent;
+  cursor: default;
+}
+
+.grid-cell.highlight {
+  background: var(--cell-highlight);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.grid-cell.owned {
+  background: color-mix(in srgb, var(--own) 28%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--own) 65%, transparent);
+}
+
+.grid-cell.owned.highlight {
+  border-color: rgba(245, 158, 11, 0.75);
+}
+
+.grid-cell.active {
+  border: 2.5px solid var(--cell-active) !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  z-index: 2;
+}
+
+.grid-cell.wrong {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: var(--danger) !important;
+}
+
+.grid-cell.given span:last-child {
+  color: var(--text-muted);
+}
+
+.grid-cell.hinted span:last-child {
+  color: var(--accent);
+}
+
+.grid-cell.preview span:last-child {
+  color: var(--primary);
+  opacity: 0.75;
+}
+
+.grid-cell.pop {
+  animation: pop 0.45s ease;
+}
+
+.grid-cell.shake {
+  animation: shake 0.4s ease;
+}
+
+.cell-number {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* ---------- 정답 입력 ---------- */
+.answer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+
+.answer-section.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.answer-row {
+  display: flex;
+  gap: 8px;
+}
+
+#answerInput {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 18px; /* 16px 이상이어야 iOS가 확대하지 않는다 */
+  font-weight: 800;
+  letter-spacing: 2px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s ease;
+}
+
+#answerInput:focus {
+  border-color: var(--accent);
+}
+
+#answerInput::placeholder {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+#answerInput.shake {
+  animation: shake 0.4s ease;
+  border-color: var(--danger);
+}
+
+.submit-btn {
+  padding: 0 20px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.submit-btn:active {
+  transform: scale(0.96);
+}
+
+.answer-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.answer-tools .action-btn {
+  flex: 1;
+  padding: 8px 6px;
+}
+
+.action-btn {
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.action-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.action-btn.hint-btn {
+  color: var(--accent);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.action-btn.hint-btn:hover {
+  color: #ffffff;
+}
+
+/* ---------- 힌트 목록 ---------- */
+.clues-drawer {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.drawer-header {
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.clues-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.clue-col h3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.clue-item {
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 4px;
+}
+
+.clue-item.active {
+  background: var(--cell-highlight);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.clue-item.solved span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.clue-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--own);
+}
+
+/* ---------- 알림 ---------- */
+.toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -20px);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--tc, var(--accent));
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 200;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 카운트다운 ---------- */
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.countdown span {
+  font-size: 96px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 6px 30px rgba(59, 130, 246, 0.8);
+}
+
+.countdown span.zoom {
+  animation: zoom 0.8s ease;
+}
+
+/* ---------- 팝업 ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 24px 20px 20px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-icon {
+  font-size: 48px;
+}
+
+.modal-title {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.modal-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.modal-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.modal-body:empty {
+  display: none;
+}
+
+.res-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid var(--pc);
+  font-size: 14px;
+}
+
+.res-row.me {
+  background: color-mix(in srgb, var(--pc) 18%, var(--cell-bg));
+}
+
+.res-rank {
+  width: 32px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.res-name {
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.res-score {
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.res-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.res-team-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pc);
+}
+
+.modal-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.modal-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-btn.secondary {
+  background: var(--cell-bg);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+}
+
+/* ---------- 애니메이션 ---------- */
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.6; }
+}
+
+@keyframes zoom {
+  0% { transform: scale(2.2); opacity: 0; }
+  35% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.9; }
+}
+
+  </style>
+</head>
+<body>
+<!-- ===== 홈 ===== -->
+  <section class="screen" id="screenHome">
+    <div class="home-top">
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-badge">⚔️ BATTLE</div>
+      <h1 class="hero-title"><span class="accent">배틀</span><br>가로세로 낱말맞추기</h1>
+      <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
+    </div>
+
+    <label class="name-field">
+      <span>닉네임</span>
+      <input id="nickname" maxlength="8" placeholder="닉네임을 입력하세요" autocomplete="off">
+    </label>
+
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="single" type="button" style="--mc:#10b981">
+        <span class="mode-icon">🧩</span>
+        <span class="mode-name">싱글</span>
+        <span class="mode-desc">혼자 차근차근<br>3단계 정복하기</span>
+      </button>
+      <button class="mode-card" data-mode="duel" type="button" style="--mc:#ef4444">
+        <span class="mode-icon">⚔️</span>
+        <span class="mode-name">1:1</span>
+        <span class="mode-desc">한 명과 붙는<br>정면 승부</span>
+      </button>
+      <button class="mode-card" data-mode="ffa4" type="button" style="--mc:#f59e0b">
+        <span class="mode-icon">👑</span>
+        <span class="mode-name">1:1:1:1</span>
+        <span class="mode-desc">4명 개인전<br>최후의 1등은?</span>
+      </button>
+      <button class="mode-card" data-mode="team22" type="button" style="--mc:#3b82f6">
+        <span class="mode-icon">🤝</span>
+        <span class="mode-name">2:2</span>
+        <span class="mode-desc">동료와 힘을 합치는<br>팀 대결</span>
+      </button>
+    </div>
+
+    <div class="record" id="homeRecord"></div>
+    <p class="home-note">지금은 CPU와 대전해요 · 온라인 대전은 준비 중</p>
+  </section>
+
+  <!-- ===== 대기실 ===== -->
+  <section class="screen hidden" id="screenLobby">
+    <header class="bar">
+      <button class="icon-btn" id="lobbyBack" type="button" aria-label="홈으로">←</button>
+      <h2 id="lobbyTitle">1:1 배틀</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <div class="card">
+      <div class="card-label">CPU 난이도</div>
+      <div class="seg" id="levelSeg">
+        <button type="button" data-level="easy">쉬움</button>
+        <button type="button" data-level="normal">보통</button>
+        <button type="button" data-level="hard">어려움</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">참가자</div>
+      <div class="slots" id="lobbySlots"></div>
+    </div>
+
+    <div class="card rules">
+      <div class="card-label">규칙</div>
+      <ul>
+        <li>모두 <b>같은 퍼즐</b>을 동시에 풀어요. 1번 칸 첫 글자만 공개돼요.</li>
+        <li>사전 뜻풀이를 보고 단어를 <b>직접 입력</b>해요.</li>
+        <li>단어를 <b>먼저 맞힌 사람</b>이 점수를 가져가요 (글자당 10점).</li>
+        <li>누군가 맞힌 단어는 모두의 판에 공개돼요.</li>
+        <li>제한시간 3분 · 힌트 2번</li>
+      </ul>
+    </div>
+
+    <button class="primary-btn" id="lobbyStart" type="button">배틀 시작!</button>
+  </section>
+
+  <!-- ===== 게임 ===== -->
+  <section class="screen hidden" id="screenGame">
+    <header class="bar">
+      <button class="icon-btn" id="gameBack" type="button" aria-label="홈으로">←</button>
+      <h2 id="gameTitle">싱글</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <!-- 싱글 전용 -->
+    <div id="singleHeader" class="header-stack">
+      <div class="stats-row">
+        <span class="stat-pill">⭐ <b id="solvedCount">0/0</b></span>
+        <span class="stat-pill">🏅 클리어 <b id="clearedCount">0/0</b></span>
+      </div>
+      <div class="stage-tabs" id="stageTabs"></div>
+    </div>
+
+    <!-- 배틀 전용 -->
+    <div id="battleHeader" class="header-stack hidden">
+      <div class="battle-top">
+        <div class="timer" id="timer">3:00</div>
+        <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
+      </div>
+      <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <!-- 현재 힌트 -->
+    <div class="clue-banner" id="clueBanner">
+      <div class="clue-text-wrap">
+        <div class="clue-header">
+          <span id="clueDirectionLabel">가로 1</span>
+          <span id="clueWordLen">(3글자)</span>
+          <span class="clue-status hidden" id="clueStatus"></span>
+        </div>
+        <div class="clue-desc" id="clueText"></div>
+      </div>
+      <button class="dir-toggle-btn" id="dirBtn" type="button">
+        <span id="dirIcon">↔️</span> <span id="dirText">방향 전환</span>
+      </button>
+    </div>
+
+    <!-- 정답 입력 -->
+    <div class="answer-section" id="answerSection">
+      <form class="answer-row" id="answerForm" autocomplete="off">
+        <input id="answerInput" type="text" lang="ko" inputmode="text" enterkeyhint="done"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               placeholder="정답을 입력하세요">
+        <button class="submit-btn" id="submitBtn" type="submit">확인</button>
+      </form>
+      <div class="answer-tools">
+        <button class="action-btn hint-btn" id="hintBtn" type="button">💡 힌트</button>
+        <button class="action-btn" id="skipBtn" type="button">다음 단어 ›</button>
+        <button class="action-btn" id="resetBtn" type="button">↺ 처음부터</button>
+      </div>
+    </div>
+
+    <!-- 퍼즐판 -->
+    <div class="grid-wrapper">
+      <div class="crossword-grid" id="grid"></div>
+    </div>
+
+    <!-- 전체 힌트 목록 -->
+    <div class="clues-drawer">
+      <div class="drawer-header" id="drawerHeader">
+        <span>📖 전체 뜻풀이 목록</span>
+        <span id="drawerArrow">▼</span>
+      </div>
+      <div class="clues-lists" id="cluesList">
+        <div class="clue-col">
+          <h3>➡️ 가로 열쇠</h3>
+          <div id="acrossClues"></div>
+        </div>
+        <div class="clue-col">
+          <h3>⬇️ 세로 열쇠</h3>
+          <div id="downClues"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 알림 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 카운트다운 -->
+  <div class="countdown hidden" id="countdown"><span id="countdownNum">3</span></div>
+
+  <!-- 결과 / 클리어 팝업 -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-card">
+      <div class="modal-icon" id="modalIcon">🎉</div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="modalPrimary" type="button"></button>
+        <button class="modal-btn secondary" id="modalSecondary" type="button"></button>
+      </div>
+    </div>
+  </div>
+<script>
+// localStorage 래퍼: 저장소를 쓸 수 없는 환경(사파리 개인정보 보호 모드 등)에서도 앱이 멈추지 않게 한다.
+const Store = {
+  get(key, fallback = null) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  },
+  set(key, val) {
+    try {
+      localStorage.setItem(key, String(val));
+    } catch (e) {}
+  },
+  remove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  },
+  getJSON(key, fallback) {
+    const raw = this.get(key);
+    if (raw === null) return fallback;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  },
+  setJSON(key, val) {
+    this.set(key, JSON.stringify(val));
+  },
+};
+
+
+// 퍼즐 데이터
+// - 번호(num)는 적지 않는다. 시작 칸 위치(위→아래, 왼→오른쪽 순)로 자동으로 매겨진다.
+// - dir: "h" = 가로, "v" = 세로 / r, c = 시작 칸 (0부터)
+// - clue: 사전식 뜻풀이
+// - 게임 시작 때는 1번 칸 글자 하나만 공개된다.
+const PUZZLES = [
+  {
+    id: "s1",
+    name: "자취·일상",
+    size: 6,
+    words: [
+      { word: "자취생", dir: "h", r: 0, c: 0, clue: "제 집을 떠나 따로 방을 얻어 살면서 손수 밥을 지어 먹으며 지내는 학생." },
+      { word: "자동화", dir: "v", r: 0, c: 0, clue: "사람의 손을 거치지 않고 기계나 장치가 스스로 작동하도록 만듦." },
+      { word: "생필품", dir: "v", r: 0, c: 2, clue: "'생활필수품'을 줄여 이르는 말. 일상생활에 반드시 있어야 하는 물품." },
+      { word: "화장품", dir: "h", r: 2, c: 0, clue: "얼굴이나 피부를 곱게 가꾸고 보호하는 데 쓰는 물품." },
+      { word: "장학금", dir: "v", r: 2, c: 1, clue: "성적이 뛰어나거나 형편이 어려운 학생의 학업을 돕기 위하여 주는 돈." },
+      { word: "금융권", dir: "h", r: 4, c: 1, clue: "은행, 증권, 보험 등 돈의 융통을 다루는 기관들을 통틀어 이르는 말." },
+      { word: "증권사", dir: "v", r: 3, c: 3, clue: "주식이나 채권 따위의 매매를 중개하는 일을 하는 회사." },
+      { word: "사무실", dir: "h", r: 5, c: 3, clue: "회사나 기관 등에서 서류를 다루는 따위의 일을 보는 방." },
+      { word: "독서실", dir: "v", r: 3, c: 5, clue: "책을 읽거나 공부할 수 있도록 칸막이 책상 따위를 갖추어 놓은 곳." },
+    ],
+  },
+  {
+    id: "s2",
+    name: "IT·개발",
+    size: 6,
+    words: [
+      { word: "오픈소스", dir: "h", r: 0, c: 0, clue: "누구나 자유롭게 보고 고치고 다시 배포할 수 있도록 공개된 소프트웨어의 설계 코드." },
+      { word: "오프라인", dir: "v", r: 0, c: 0, clue: "컴퓨터가 통신망에 연결되어 있지 않은 상태. 또는 인터넷 밖의 현실 공간." },
+      { word: "스프링", dir: "v", r: 0, c: 3, clue: "늘어나거나 줄어들었다가 원래대로 돌아오는 성질을 지닌, 나선 모양으로 감은 쇠줄. =용수철." },
+      { word: "인터넷", dir: "h", r: 3, c: 0, clue: "전 세계의 컴퓨터를 서로 연결하여 정보를 주고받을 수 있게 만든 통신망." },
+      { word: "터미널", dir: "v", r: 3, c: 1, clue: "버스나 기차 따위 노선의 끝 지점. 또는 여러 노선이 모이고 갈라지는 곳." },
+      { word: "승인", dir: "v", r: 4, c: 3, clue: "어떤 사실이나 요청을 마땅하다고 받아들여 허락함." },
+      { word: "널포인터", dir: "h", r: 5, c: 1, clue: "프로그래밍에서, 아무것도 가리키지 않는 빈 주소값을 가진 포인터." },
+    ],
+  },
+  {
+    id: "s3",
+    name: "경제·시사",
+    size: 6,
+    words: [
+      { word: "주식시장", dir: "h", r: 0, c: 0, clue: "주식이 발행되고 사고팔리는 시장." },
+      { word: "식기류", dir: "v", r: 0, c: 1, clue: "음식을 담아 먹는 데 쓰는 그릇 종류를 통틀어 이르는 말." },
+      { word: "장학금", dir: "v", r: 0, c: 3, clue: "학생의 학비를 보태 주기 위하여 단체나 개인이 내놓는 돈." },
+      { word: "분류", dir: "h", r: 2, c: 0, clue: "사물을 종류에 따라서 가름." },
+      { word: "분리수거", dir: "v", r: 2, c: 0, clue: "쓰레기를 종류별로 나누어서 거두어 감." },
+      { word: "금융가", dir: "h", r: 2, c: 3, clue: "은행, 증권 회사 따위의 금융 기관이 모여 있는 거리." },
+      { word: "가계부", dir: "v", r: 2, c: 5, clue: "한 집안의 수입과 지출을 적는 장부." },
+      { word: "정부", dir: "h", r: 4, c: 4, clue: "나라를 다스리기 위한 행정 사무를 맡아 집행하는 기관." },
+      { word: "거래처", dir: "h", r: 5, c: 0, clue: "계속해서 물건이나 서비스를 사고팔거나 돈을 주고받는 상대편." },
+    ],
+  },
+];
+
+
+// 효과음: 음원 파일 없이 Web Audio API로 직접 합성한다.
+const Sound = (() => {
+  let ctx = null;
+  let muted = Store.get("bcw_muted") === "1";
+
+  function audio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  function tone(freq, dur, { type = "sine", vol = 0.12, delay = 0, slide = null } = {}) {
+    const a = audio();
+    if (!a) return;
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(a.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  const seq = (notes, gap, opts) => notes.forEach((f, i) => tone(f, opts.dur, { ...opts, delay: i * gap }));
+
+  const SFX = {
+    tap: () => tone(880, 0.06, { type: "triangle", vol: 0.08 }),
+    select: () => tone(660, 0.04, { vol: 0.05 }),
+    erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
+    correct: () => seq([523, 659, 784], 0.07, { dur: 0.16, type: "triangle", vol: 0.14 }),
+    wrong: () => {
+      tone(180, 0.18, { type: "sawtooth", vol: 0.06 });
+      tone(140, 0.22, { type: "sawtooth", vol: 0.06, delay: 0.09 });
+    },
+    hint: () => tone(1046, 0.14, { vol: 0.1, slide: 1568 }),
+    opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.045 }),
+    ally: () => seq([587, 880], 0.07, { dur: 0.12, type: "triangle", vol: 0.1 }),
+    count: () => tone(587, 0.14, { type: "square", vol: 0.06 }),
+    go: () => tone(1175, 0.35, { type: "square", vol: 0.07 }),
+    tick: () => tone(1320, 0.03, { type: "square", vol: 0.035 }),
+    win: () => seq([523, 659, 784, 1046, 784, 1046], 0.11, { dur: 0.22, type: "triangle", vol: 0.14 }),
+    lose: () => seq([392, 349, 311, 262], 0.16, { dur: 0.26, type: "triangle", vol: 0.12 }),
+    draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
+  };
+
+  // iOS 등은 사용자 터치 안에서 오디오를 깨워야 소리가 난다.
+  ["pointerdown", "keydown"].forEach((ev) =>
+    document.addEventListener(ev, () => !muted && audio(), { once: true, capture: true })
+  );
+
+  return {
+    play(name) {
+      if (muted || !SFX[name]) return;
+      try {
+        SFX[name]();
+      } catch (e) {}
+    },
+    isMuted: () => muted,
+    toggle() {
+      muted = !muted;
+      Store.set("bcw_muted", muted ? "1" : "0");
+      if (!muted) this.play("select");
+      return muted;
+    },
+  };
+})();
+
+
+// 퍼즐판 상태와 규칙 (화면과 무관한 순수 로직)
+// 나중에 온라인 배틀을 붙일 때도 이 파일은 그대로 쓰고, 통신 부분만 따로 붙이면 된다.
+//
+// 규칙
+// - 1번 칸(첫 단어의 첫 글자) 하나만 처음부터 공개(given)
+// - 단어를 통째로 입력해서 맞히면 그 단어가 공개되고 주인이 정해진다
+// - 힌트로 연 글자(hinted)는 나에게만 보인다
+const key = (r, c) => `${r}_${c}`;
+const parseKey = (k) => k.split("_").map(Number);
+
+// 단어 하나를 가리키는 이름표 (방향 + 시작 칸 + 단어). 저장할 때 순번 대신 이것을 쓴다.
+// puzzles.js에서 단어 순서를 바꾸거나 단어를 갈아 끼워도 옛 저장값이 엉뚱한 단어에 붙지 않는다.
+const wordSig = (w) => `${w.dir}${w.r}_${w.c}:${w.word}`;
+// 퍼즐 배치 전체의 이름표. 단어나 위치가 하나라도 바뀌면 달라진다.
+const puzzleSig = (puzzle) => puzzle.words.map(wordSig).sort().join("|");
+
+class Board {
+  constructor(puzzle) {
+    this.puzzle = puzzle;
+    this.size = puzzle.size;
+    this.solution = {}; // 칸 → 정답 글자
+    this.cellWords = {}; // 칸 → 그 칸을 지나는 단어들
+    this.numbers = {}; // 칸 → 번호
+    this.owner = {}; // 단어 id → 맞힌 사람 id (null = 저절로 다 드러난 단어)
+    this.cellOwners = {}; // 칸 → 그 칸을 처음 연 사람 (겹치는 칸의 색은 먼저 맞힌 사람 것)
+    this.given = new Set(); // 처음부터 공개된 칸 (1번 칸 하나)
+    this.hinted = new Set(); // 내가 힌트로 연 칸
+
+    this.words = puzzle.words.map((w, id) => {
+      const cells = [];
+      for (let i = 0; i < w.word.length; i++) {
+        cells.push(key(w.r + (w.dir === "v" ? i : 0), w.c + (w.dir === "h" ? i : 0)));
+      }
+      return { ...w, id, sig: wordSig(w), cells, len: w.word.length };
+    });
+
+    for (const w of this.words) {
+      w.cells.forEach((k, i) => {
+        const ch = w.word[i];
+        if (this.solution[k] !== undefined && this.solution[k] !== ch) {
+          console.warn(`[퍼즐 오류] ${puzzle.id} ${k}: '${this.solution[k]}' vs '${ch}' (${w.word})`);
+        }
+        this.solution[k] = ch;
+        (this.cellWords[k] = this.cellWords[k] || []).push(w);
+      });
+    }
+
+    // 번호 자동 부여: 위→아래, 왼→오른쪽 순
+    const starts = [...new Set(this.words.map((w) => w.cells[0]))].sort((a, b) => {
+      const [ar, ac] = parseKey(a);
+      const [br, bc] = parseKey(b);
+      return ar - br || ac - bc;
+    });
+    starts.forEach((k, i) => (this.numbers[k] = i + 1));
+    this.words.forEach((w) => (w.num = this.numbers[w.cells[0]]));
+
+    // 1번 칸 글자 하나만 처음부터 공개
+    if (starts.length) this.given.add(starts[0]);
+
+    // 목록 표시 순서: 가로 먼저, 번호 순
+    this.ordered = [...this.words].sort((a, b) =>
+      a.dir === b.dir ? a.num - b.num : a.dir === "h" ? -1 : 1
+    );
+  }
+
+  isLetter(k) {
+    return this.solution[k] !== undefined;
+  }
+  wordsAt(k) {
+    return this.cellWords[k] || [];
+  }
+  isSolved(w) {
+    return w.id in this.owner;
+  }
+  // 맞힌 단어에 속한 칸
+  isLocked(k) {
+    return this.wordsAt(k).some((w) => this.isSolved(w));
+  }
+  // 모두에게 보이는 칸
+  isPublic(k) {
+    return this.given.has(k) || this.isLocked(k);
+  }
+  // 나에게 보이는 칸
+  isKnown(k) {
+    return this.isPublic(k) || this.hinted.has(k);
+  }
+  letterAt(k) {
+    return this.isKnown(k) ? this.solution[k] : "";
+  }
+  cellOwner(k) {
+    return this.cellOwners[k];
+  }
+  // 단어의 주인을 정하고, 아직 주인이 없는 칸만 그 사람 색으로 칠한다
+  setOwner(w, ownerId) {
+    this.owner[w.id] = ownerId;
+    for (const k of w.cells) {
+      if (!(k in this.cellOwners)) this.cellOwners[k] = ownerId;
+    }
+  }
+  remaining() {
+    return this.words.filter((w) => !this.isSolved(w));
+  }
+  allSolved() {
+    return this.words.every((w) => this.isSolved(w));
+  }
+
+  claim(w, ownerId) {
+    if (this.isSolved(w)) return false;
+    this.setOwner(w, ownerId);
+    return true;
+  }
+
+  // 공개된 글자만으로 모든 칸이 다 드러난 단어는 자동으로 풀린 것으로 처리한다.
+  // 배틀에서는 아무에게도 점수를 주지 않고(null), 싱글에서는 내 것으로 친다.
+  revealCovered(ownerId) {
+    const newly = [];
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const w of this.words) {
+        if (this.isSolved(w) || !w.cells.every((k) => this.isPublic(k))) continue;
+        this.setOwner(w, ownerId);
+        newly.push(w);
+        changed = true;
+      }
+    }
+    return newly;
+  }
+}
+
+
+// CPU 상대: 단어 하나를 골라 "푸는 시간"만큼 기다렸다가 맞힌다.
+// 이미 공개된 글자가 많은 단어일수록 더 빨리, 더 자주 노린다.
+const BOT_LEVELS = {
+  easy: { label: "쉬움", secPerLetter: [6.5, 9.5] },
+  normal: { label: "보통", secPerLetter: [4.2, 6.2] },
+  hard: { label: "어려움", secPerLetter: [2.6, 3.8] },
+};
+
+class BotRunner {
+  // api: { isRunning(), board(), claim(player, word) }
+  constructor(api, player, level) {
+    this.api = api;
+    this.player = player;
+    this.level = BOT_LEVELS[level] || BOT_LEVELS.normal;
+    this.timer = null;
+    this.target = null;
+  }
+
+  start() {
+    this.plan(1 + Math.random() * 2);
+  }
+
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  pickTarget() {
+    const board = this.api.board();
+    const open = board.remaining();
+    if (!open.length) return null;
+    const weights = open.map((w) => 1 + (3 * w.cells.filter((k) => board.isPublic(k)).length) / w.len);
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < open.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return open[i];
+    }
+    return open[open.length - 1];
+  }
+
+  plan(extraSec) {
+    this.stop();
+    if (!this.api.isRunning()) return;
+    const target = this.pickTarget();
+    if (!target) return;
+    const board = this.api.board();
+    const [lo, hi] = this.level.secPerLetter;
+    const perLetter = lo + Math.random() * (hi - lo);
+    const unknown = Math.max(1, target.cells.filter((k) => !board.isPublic(k)).length);
+    const sec = extraSec + perLetter * unknown + Math.random() * 1.5;
+    this.target = target;
+    this.timer = setTimeout(() => this.act(), sec * 1000);
+  }
+
+  act() {
+    this.timer = null;
+    if (!this.api.isRunning()) return;
+    const board = this.api.board();
+    if (this.target && !board.isSolved(this.target)) {
+      this.api.claim(this.player, this.target);
+    }
+    this.plan(0.6 + Math.random() * 1.2);
+  }
+}
+
+
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- 설정 ----------
+  const BATTLE_SECONDS = 180;
+  const BATTLE_HINTS = 2;
+  const POINTS_PER_LETTER = 10;
+  const NEUTRAL_COLOR = "#64748b";
+  const SINGLE_COLOR = "#10b981";
+
+  const MODES = {
+    single: { title: "싱글" },
+    duel: { title: "1:1 배틀", teams: [0, 1] },
+    ffa4: { title: "1:1:1:1 개인전", teams: [0, 1, 2, 3] },
+    team22: { title: "2:2 팀전", teams: [0, 0, 1, 1], teamMode: true },
+  };
+  const FFA_COLORS = ["#3b82f6", "#ef4444", "#10b981", "#a855f7"];
+  const TEAM_INFO = [
+    { name: "블루팀", colors: ["#3b82f6", "#06b6d4"] },
+    { name: "레드팀", colors: ["#ef4444", "#f97316"] },
+  ];
+  const BOT_PROFILES = [
+    { name: "번개", avatar: "⚡" },
+    { name: "거북", avatar: "🐢" },
+    { name: "올빼미", avatar: "🦉" },
+    { name: "여우", avatar: "🦊" },
+    { name: "판다", avatar: "🐼" },
+    { name: "호랑이", avatar: "🐯" },
+  ];
+
+  // ---------- 상태 ----------
+  const S = {
+    mode: null,
+    board: null,
+    players: [],
+    me: null,
+    sel: { r: 0, c: 0 },
+    dir: "h",
+    running: false,
+    timeLeft: 0,
+    timerId: null,
+    countdownId: null,
+    toastId: null,
+    hintsLeft: 0,
+    bots: [],
+    singleIdx: 0,
+    lastPuzzleId: null,
+    liveId: null,
+    bump: new Set(),
+    modalOpen: false,
+    lastSubmit: { at: 0, text: "" },
+    pendingSubmit: false,
+    level: Store.get("bcw_level", "normal"),
+  };
+  if (!BOT_LEVELS[S.level]) S.level = "normal";
+
+  // ---------- 도우미 ----------
+  const input = $("answerInput");
+  const isBattle = () => !!S.mode && S.mode !== "single";
+  const selKey = () => key(S.sel.r, S.sel.c);
+  const setSel = (k) => ([S.sel.r, S.sel.c] = parseKey(k));
+  const playerById = (id) => S.players.find((p) => p.id === id);
+  const ownerColor = (id) => (id === null ? NEUTRAL_COLOR : (playerById(id) || {}).color || NEUTRAL_COLOR);
+  const vibrate = (ms) => {
+    try {
+      navigator.vibrate && navigator.vibrate(ms);
+    } catch (e) {}
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+  // 내 이름 옆에는 (나) 표시. 닉네임이 기본값 "나"면 그대로
+  const displayName = (p) => esc(p.name) + (p.isBot || p.name === "나" ? "" : " (나)");
+
+  function nickname() {
+    return (Store.get("bcw_name", "") || "").trim() || "나";
+  }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function canPlay() {
+    if (S.modalOpen || !S.board) return false;
+    return isBattle() ? S.running : true;
+  }
+  function normalize(text) {
+    return (text || "").normalize("NFC").replace(/\s+/g, "");
+  }
+
+  function showScreen(name) {
+    ["Home", "Lobby", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
+    window.scrollTo(0, 0);
+  }
+
+  function refreshSoundButtons() {
+    document.querySelectorAll(".sound-toggle").forEach((b) => (b.textContent = Sound.isMuted() ? "🔇" : "🔊"));
+  }
+
+  function toast(msg, color) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.setProperty("--tc", color || "var(--accent)");
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(S.toastId);
+    S.toastId = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  function openModal({ icon, title, desc, bodyHtml = "", primary, secondary }) {
+    input.blur();
+    $("modalIcon").textContent = icon;
+    $("modalTitle").textContent = title;
+    $("modalDesc").innerHTML = desc;
+    $("modalBody").innerHTML = bodyHtml;
+    const p = $("modalPrimary");
+    const s = $("modalSecondary");
+    p.textContent = primary.label;
+    p.onclick = primary.onClick;
+    s.classList.toggle("hidden", !secondary);
+    if (secondary) {
+      s.textContent = secondary.label;
+      s.onclick = secondary.onClick;
+    }
+    $("modal").classList.add("open");
+    S.modalOpen = true;
+    S.modalOpenedAt = Date.now();
+    renderAll();
+  }
+  function closeModal() {
+    $("modal").classList.remove("open");
+    S.modalOpen = false;
+    renderAll();
+  }
+
+  // 저장된 전적이 깨져 있어도(null, 문자열 등) 0부터 다시 센다
+  function readRecord() {
+    const raw = Store.getJSON("bcw_record", null);
+    const rec = raw && typeof raw === "object" ? raw : {};
+    const count = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+    return { w: count(rec.w), l: count(rec.l), d: count(rec.d) };
+  }
+
+  function addRecord(outcome) {
+    const rec = readRecord();
+    rec[outcome === "win" ? "w" : outcome === "lose" ? "l" : "d"]++;
+    Store.setJSON("bcw_record", rec);
+  }
+
+  // 완료 표시는 퍼즐 배치의 이름표로 남긴다. 퍼즐을 고치면 완료 표시가 자동으로 풀린다
+  const isCleared = (p) => Store.get("bcw_cleared_" + p.id) === puzzleSig(p);
+
+  // ---------- 진행 중인 배틀 표시 ----------
+  // 배틀이 시작되면 표시를 남기고, 결과가 나오거나 기권하면 지운다.
+  // 새로고침·탭 닫기로 표시가 남아 있으면 다음에 열 때 패배로 기록한다.
+  const LIVE_KEY = "bcw_live";
+  const live = { chan: null, askedId: null, answered: false };
+  try {
+    // 같은 게임을 연 다른 탭과 주고받는 통로
+    live.chan = new BroadcastChannel("bcw_live");
+    live.chan.onmessage = (e) => {
+      if (e.data === "ask") {
+        if (S.liveId) live.chan.postMessage("alive:" + S.liveId);
+      } else if (e.data === "alive:" + live.askedId) {
+        live.answered = true;
+      }
+    };
+  } catch (e) {}
+
+  function markLive() {
+    S.liveId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    Store.set(LIVE_KEY, S.liveId);
+  }
+  function clearLive() {
+    if (S.liveId && Store.get(LIVE_KEY) === S.liveId) Store.remove(LIVE_KEY);
+    S.liveId = null;
+  }
+  // 끝내지 못한 배틀이 남아 있으면 패배로 기록한다.
+  // 다른 탭에서 지금 하고 있는 배틀일 수 있어서, 먼저 물어보고 대답이 없을 때만 처리한다
+  function settleAbandoned() {
+    const id = Store.get(LIVE_KEY);
+    if (!id) return;
+    live.askedId = id;
+    if (live.chan) live.chan.postMessage("ask");
+    setTimeout(
+      () => {
+        if (live.answered || Store.get(LIVE_KEY) !== id) return;
+        Store.remove(LIVE_KEY);
+        addRecord("lose");
+        renderHomeRecord();
+        toast("지난 배틀을 도중에 나가서 패배로 기록됐어요", "var(--danger)");
+      },
+      live.chan ? 500 : 0
+    );
+  }
+
+  // ---------- 홈 ----------
+  function renderHomeRecord() {
+    const rec = readRecord();
+    $("homeRecord").textContent = `⚔️ 배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+  }
+
+  function goHome() {
+    stopBattle();
+    $("modal").classList.remove("open");
+    S.modalOpen = false;
+    S.mode = null;
+    S.board = null;
+    input.value = "";
+    $("nickname").value = Store.get("bcw_name", "");
+    renderHomeRecord();
+    showScreen("Home");
+  }
+
+  // ---------- 대기실 ----------
+  function buildPlayers(mode) {
+    const cfg = MODES[mode];
+    const profiles = shuffle([...BOT_PROFILES]);
+    return cfg.teams.map((team, i) => {
+      const idxInTeam = cfg.teams.slice(0, i).filter((t) => t === team).length;
+      const color = cfg.teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i];
+      if (i === 0) return { id: "me", name: nickname(), avatar: "😎", team, color, isBot: false, score: 0 };
+      const p = profiles[i - 1];
+      return { id: "bot" + i, name: "CPU " + p.name, avatar: p.avatar, team, color, isBot: true, score: 0 };
+    });
+  }
+
+  function openLobby(mode) {
+    S.mode = mode;
+    S.players = buildPlayers(mode);
+    $("lobbyTitle").textContent = MODES[mode].title;
+    renderLevelSeg();
+    renderLobbySlots();
+    showScreen("Lobby");
+  }
+
+  function renderLevelSeg() {
+    document.querySelectorAll("#levelSeg button").forEach((b) => b.classList.toggle("active", b.dataset.level === S.level));
+  }
+
+  function renderLobbySlots() {
+    const cfg = MODES[S.mode];
+    const el = $("lobbySlots");
+    el.innerHTML = "";
+    S.players.forEach((p, i) => {
+      const prev = S.players[i - 1];
+      if (i > 0 && (!cfg.teamMode || prev.team !== p.team)) {
+        const vs = document.createElement("div");
+        vs.className = "vs-divider";
+        vs.textContent = "VS";
+        el.appendChild(vs);
+      }
+      const row = document.createElement("div");
+      row.className = "slot";
+      row.style.setProperty("--pc", p.color);
+      const tag = cfg.teamMode ? TEAM_INFO[p.team].name : p.isBot ? "CPU" : "나";
+      row.innerHTML = `<span class="slot-avatar">${p.avatar}</span><span class="slot-name">${displayName(p)}</span><span class="slot-tag">${tag}</span>`;
+      el.appendChild(row);
+    });
+  }
+
+  // ---------- 배틀 ----------
+  const botApi = {
+    isRunning: () => S.running,
+    board: () => S.board,
+    claim: (player, w) => claimByBot(player, w),
+  };
+
+  function startBattle() {
+    stopBattle();
+    // 직전 퍼즐은 빼고 고른다. 퍼즐이 하나뿐이면 같은 퍼즐을 다시 쓴다
+    let pool = PUZZLES.filter((p) => p.id !== S.lastPuzzleId);
+    if (!pool.length) pool = PUZZLES;
+    if (!pool.length) return;
+    const puzzle = pool[Math.floor(Math.random() * pool.length)];
+    S.lastPuzzleId = puzzle.id;
+    S.players.forEach((p) => (p.score = 0));
+    S.me = S.players[0];
+    S.me.name = nickname();
+    S.board = new Board(puzzle);
+    S.board.revealCovered(null);
+    S.hintsLeft = BATTLE_HINTS;
+    S.timeLeft = BATTLE_SECONDS;
+    input.value = "";
+    selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)));
+
+    $("gameTitle").textContent = `${MODES[S.mode].title} · ${puzzle.name}`;
+    $("singleHeader").classList.add("hidden");
+    $("battleHeader").classList.remove("hidden");
+    $("resetBtn").classList.add("hidden");
+    showScreen("Game");
+    renderAll();
+
+    runCountdown(() => {
+      S.running = true;
+      markLive();
+      S.bots = S.players.filter((p) => p.isBot).map((p) => new BotRunner(botApi, p, S.level));
+      S.bots.forEach((b) => b.start());
+      // 남은 시간은 호출 횟수가 아니라 마감 시각으로 잰다 (탭이 쉬어도 3분은 3분)
+      S.endsAt = Date.now() + BATTLE_SECONDS * 1000;
+      S.timerId = setInterval(tickTimer, 250);
+      renderAll();
+      focusInput();
+    });
+  }
+
+  function runCountdown(done) {
+    const overlay = $("countdown");
+    const num = $("countdownNum");
+    let n = 3;
+    overlay.classList.remove("hidden");
+    const step = () => {
+      num.textContent = n > 0 ? n : "시작!";
+      num.classList.remove("zoom");
+      void num.offsetWidth;
+      num.classList.add("zoom");
+      Sound.play(n > 0 ? "count" : "go");
+      if (n > 0) {
+        n--;
+        S.countdownId = setTimeout(step, 800);
+      } else {
+        S.countdownId = setTimeout(() => {
+          overlay.classList.add("hidden");
+          done();
+        }, 600);
+      }
+    };
+    step();
+  }
+
+  function stopBattle() {
+    S.running = false;
+    clearLive();
+    S.bots.forEach((b) => b.stop());
+    S.bots = [];
+    clearInterval(S.timerId);
+    S.timerId = null;
+    clearTimeout(S.countdownId);
+    $("countdown").classList.add("hidden");
+  }
+
+  function tickTimer() {
+    if (!S.running) return;
+    const left = Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000));
+    if (left !== S.timeLeft) {
+      S.timeLeft = left;
+      if (left > 0 && left <= 10) Sound.play("tick");
+      renderTimer();
+    }
+    if (left <= 0) endBattle("time");
+  }
+
+  // 마감 시각이 지났으면 경기를 끝내고 true. 타이머가 밀린 사이에 득점되는 것을 막는다
+  function battleExpired() {
+    if (!S.running || Date.now() < S.endsAt) return false;
+    S.timeLeft = 0;
+    endBattle("time");
+    return true;
+  }
+
+  function addScore(player, words) {
+    const pts = words.reduce((s, w) => s + w.len * POINTS_PER_LETTER, 0);
+    if (pts > 0) {
+      player.score += pts;
+      S.bump.add(player.id);
+    }
+    return pts;
+  }
+
+  function claimByBot(player, w) {
+    const b = S.board;
+    if (!S.running || b.isSolved(w)) return;
+    if (battleExpired()) return;
+    const wasMine = activeWord() === w;
+    b.claim(w, player.id);
+    const pts = addScore(player, [w]);
+    const covered = b.revealCovered(null);
+
+    Sound.play(player.team === S.me.team ? "ally" : "opponent");
+    toast(`${player.avatar} ${player.name} '${w.word}' +${pts}`, player.color);
+
+    // 내가 풀던 단어를 뺏겼으면 다음 단어로
+    const aw = activeWord();
+    if (!aw || b.isSolved(aw)) {
+      if (wasMine && normalize(input.value)) toast(`😱 ${player.name}에게 '${w.word}'를 뺏겼어요!`, player.color);
+      input.value = "";
+      moveToNextOpenWord(aw);
+    }
+    renderAll();
+    animateCells([...w.cells, ...covered.flatMap((x) => x.cells)], "pop");
+    if (b.allSolved()) endBattle("all");
+  }
+
+  function computeResult() {
+    const cfg = MODES[S.mode];
+    const row = (p, label) =>
+      `<div class="res-row${p.id === S.me.id ? " me" : ""}" style="--pc:${p.color}">${label ? `<span class="res-rank">${label}</span>` : ""}<span>${p.avatar}</span><span class="res-name">${esc(p.name)}</span><b class="res-score">${p.score}점</b></div>`;
+
+    if (cfg.teamMode) {
+      const totals = [0, 1].map((t) => S.players.filter((p) => p.team === t).reduce((s, p) => s + p.score, 0));
+      const mine = totals[S.me.team];
+      const other = totals[1 - S.me.team];
+      const outcome = mine > other ? "win" : mine < other ? "lose" : "draw";
+      const html = [0, 1]
+        .sort((a, b) => totals[b] - totals[a])
+        .map(
+          (t) =>
+            `<div class="res-team" style="--pc:${TEAM_INFO[t].colors[0]}"><div class="res-team-head"><span>${TEAM_INFO[t].name}${t === S.me.team ? " (우리팀)" : ""}</span><span>${totals[t]}점</span></div>${S.players
+              .filter((p) => p.team === t)
+              .map((p) => row(p, ""))
+              .join("")}</div>`
+        )
+        .join("");
+      const title = { win: "우리팀 승리!", lose: "우리팀 패배...", draw: "무승부" }[outcome];
+      return { outcome, title, html };
+    }
+
+    const rankOf = (p) => 1 + S.players.filter((x) => x.score > p.score).length;
+    const sorted = [...S.players].sort((a, b) => b.score - a.score);
+    const myRank = rankOf(S.me);
+    const tiedTop = S.players.filter((p) => p.score === sorted[0].score).length > 1;
+    const outcome = myRank === 1 ? (tiedTop ? "draw" : "win") : "lose";
+    const medals = ["🥇", "🥈", "🥉"];
+    const html = sorted.map((p) => row(p, medals[rankOf(p) - 1] || `${rankOf(p)}위`)).join("");
+    let title;
+    if (S.mode === "ffa4") title = outcome === "win" ? "1위! 우승" : outcome === "draw" ? "공동 1위!" : `${myRank}위`;
+    else title = { win: "승리!", lose: "패배...", draw: "무승부" }[outcome];
+    return { outcome, title, html };
+  }
+
+  function endBattle(reason) {
+    if (!S.running) return;
+    stopBattle();
+    const res = computeResult();
+    addRecord(res.outcome);
+    Sound.play(res.outcome);
+    openModal({
+      icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
+      title: res.title,
+      desc: reason === "time" ? "⏰ 시간 종료!" : "모든 단어가 공개됐어요!",
+      bodyHtml: res.html,
+      primary: { label: "한 판 더!", onClick: () => { closeModal(); startBattle(); } },
+      secondary: { label: "홈으로", onClick: goHome },
+    });
+  }
+
+  // ---------- 싱글 ----------
+  function startSingle(idx) {
+    stopBattle();
+    S.mode = "single";
+    S.singleIdx = idx;
+    const puzzle = PUZZLES[idx];
+    Store.set("bcw_stage", puzzle.id);
+    S.me = { id: "me", name: nickname(), avatar: "😎", team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
+    S.players = [S.me];
+    S.board = new Board(puzzle);
+
+    // 저장된 진행 상황 불러오기: 맞힌 단어 + 힌트로 연 칸
+    // 지금 퍼즐과 맞지 않거나 깨진 항목은 그 항목만 버린다
+    const saved = Store.getJSON("bcw_prog_" + puzzle.id, null) || {};
+    const list = (v) => (Array.isArray(v) ? v : []);
+    const bySig = new Map(S.board.words.map((w) => [w.sig, w]));
+    list(saved.solved).forEach((v) => {
+      // 예전 저장값은 단어 순번(숫자)이라 그것도 읽어 준다
+      const w = typeof v === "string" ? bySig.get(v) : Number.isInteger(v) ? S.board.words[v] : null;
+      if (w) S.board.claim(w, S.me.id);
+    });
+    list(saved.hints).forEach((v) => {
+      if (typeof v !== "string") return;
+      // "칸:글자" 형태. 그 칸의 정답이 저장할 때와 같을 때만 되살린다 (예전 저장값은 칸만 있다)
+      const [k, ch] = v.split(":");
+      if (S.board.isLetter(k) && (ch === undefined || S.board.solution[k] === ch)) S.board.hinted.add(k);
+    });
+    S.board.revealCovered(S.me.id);
+
+    input.value = "";
+    selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)) || S.board.ordered[0]);
+
+    $("gameTitle").textContent = "싱글";
+    $("singleHeader").classList.remove("hidden");
+    $("battleHeader").classList.add("hidden");
+    $("resetBtn").classList.remove("hidden");
+    showScreen("Game");
+    renderAll();
+  }
+
+  function saveSingle() {
+    if (S.mode !== "single") return;
+    const b = S.board;
+    Store.setJSON("bcw_prog_" + b.puzzle.id, {
+      solved: b.words.filter((w) => b.isSolved(w)).map((w) => w.sig),
+      hints: [...b.hinted].map((k) => `${k}:${b.solution[k]}`),
+    });
+  }
+
+  function onSingleClear() {
+    const puzzle = S.board.puzzle;
+    Store.set("bcw_cleared_" + puzzle.id, puzzleSig(puzzle));
+    Sound.play("win");
+    // 아직 클리어하지 않은 단계를 이번 단계 다음부터 차례로 찾는다. 없으면 전부 정복
+    let next = null;
+    for (let n = 1; n < PUZZLES.length && next === null; n++) {
+      const i = (S.singleIdx + n) % PUZZLES.length;
+      if (!isCleared(PUZZLES[i])) next = i;
+    }
+    const after = next !== null && next > S.singleIdx;
+    openModal({
+      icon: "🎉",
+      title: `${S.singleIdx + 1}단계 클리어!`,
+      desc:
+        next !== null
+          ? `${esc(puzzle.name)}의 모든 단어를 맞혔어요.<br>${after ? "다음" : "아직 남은"} <b>${next + 1}단계 ${esc(PUZZLES[next].name)}</b>에 도전해 볼까요?`
+          : `${esc(nickname())}님, 모든 단계를 정복했어요!<br>이제 배틀에서 실력을 뽐내 보세요 ⚔️`,
+      primary:
+        next !== null
+          ? { label: after ? "다음 단계로" : `${next + 1}단계로`, onClick: () => { closeModal(); startSingle(next); focusInput(); } }
+          : { label: "배틀하러 가기", onClick: goHome },
+      secondary: { label: "닫기", onClick: closeModal },
+    });
+  }
+
+  function resetStage() {
+    openModal({
+      icon: "↺",
+      title: "처음부터 다시 풀까요?",
+      desc: "이 단계에서 맞힌 단어와 힌트가 모두 지워져요.",
+      primary: {
+        label: "처음부터",
+        onClick: () => {
+          closeModal();
+          Store.remove("bcw_prog_" + S.board.puzzle.id);
+          startSingle(S.singleIdx);
+        },
+      },
+      secondary: { label: "취소", onClick: () => { closeModal(); focusInput(); } },
+    });
+  }
+
+  // ---------- 단어 선택 ----------
+  function activeWord() {
+    if (!S.board) return null;
+    const ws = S.board.wordsAt(selKey());
+    return ws.find((w) => w.dir === S.dir) || ws[0] || null;
+  }
+
+  // 단어를 고르고 커서를 아직 안 보이는 첫 칸에 둔다
+  function selectWordStart(w) {
+    if (!w) return;
+    const k = w.cells.find((x) => !S.board.isKnown(x)) || w.cells[0];
+    setSel(k);
+    S.dir = w.dir;
+  }
+
+  function moveToNextOpenWord(fromWord) {
+    const list = S.board.ordered;
+    const start = fromWord ? list.indexOf(fromWord) : -1;
+    for (let n = 1; n <= list.length; n++) {
+      const w = list[(start + n) % list.length];
+      if (!S.board.isSolved(w)) {
+        selectWordStart(w);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function changeWord(fn) {
+    const before = activeWord();
+    fn();
+    if (activeWord() !== before) input.value = "";
+    Sound.play("select");
+    renderAll();
+    focusInput();
+  }
+
+  function onCellClick(r, c) {
+    if (S.modalOpen) return;
+    const k = key(r, c);
+    const ws = S.board.wordsAt(k);
+    if (!ws.length) return;
+    changeWord(() => {
+      if (r === S.sel.r && c === S.sel.c) {
+        const other = ws.find((w) => w.dir !== S.dir);
+        if (other) S.dir = other.dir;
+      } else {
+        setSel(k);
+        // 같은 방향 → 안 푼 단어 → 아무거나 순으로 고른다
+        const pick =
+          ws.find((w) => w.dir === S.dir && !S.board.isSolved(w)) ||
+          ws.find((w) => !S.board.isSolved(w)) ||
+          ws.find((w) => w.dir === S.dir) ||
+          ws[0];
+        S.dir = pick.dir;
+      }
+    });
+  }
+
+  function toggleDirection() {
+    if (!S.board || S.modalOpen) return;
+    const other = S.board.wordsAt(selKey()).find((w) => w.dir !== S.dir);
+    if (!other) return;
+    changeWord(() => (S.dir = other.dir));
+  }
+
+  function skipWord() {
+    if (!canPlay()) return;
+    changeWord(() => moveToNextOpenWord(activeWord()));
+  }
+
+  function focusInput() {
+    if (canPlay()) input.focus({ preventScroll: true });
+  }
+
+  // ---------- 정답 입력 ----------
+  function submitAnswer() {
+    if (!canPlay()) return;
+    if (isBattle() && battleExpired()) return;
+    const text = normalize(input.value);
+    // 한글 입력기 때문에 Enter가 두 번 들어오는 경우를 막는다
+    const now = Date.now();
+    if (now - S.lastSubmit.at < 300 && (text === S.lastSubmit.text || !text)) return;
+    S.lastSubmit = { at: now, text };
+
+    const b = S.board;
+    const w = activeWord();
+    if (!w) return;
+    if (b.isSolved(w)) {
+      changeWord(() => moveToNextOpenWord(w));
+      return;
+    }
+    if (!text) {
+      toast("정답을 입력해 주세요");
+      return;
+    }
+    if ([...text].length !== w.len) {
+      Sound.play("erase");
+      shakeInput();
+      toast(`${w.len}글자 단어예요`);
+      return;
+    }
+    if (text !== w.word) {
+      Sound.play("wrong");
+      vibrate(80);
+      shakeInput();
+      animateCells(w.cells, "shake");
+      toast("땡! 다시 생각해 보세요", "var(--danger)");
+      input.select();
+      return;
+    }
+
+    // 정답
+    b.claim(w, S.me.id);
+    const covered = b.revealCovered(isBattle() ? null : S.me.id);
+    const pts = addScore(S.me, [w]);
+    Sound.play("correct");
+    vibrate(30);
+    toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
+    input.value = "";
+    moveToNextOpenWord(w);
+    saveSingle();
+    renderAll();
+    animateCells([...w.cells, ...covered.flatMap((x) => x.cells)], "pop");
+
+    if (isBattle()) {
+      if (b.allSolved()) endBattle("all");
+    } else if (b.allSolved()) {
+      onSingleClear();
+    }
+  }
+
+  function shakeInput() {
+    input.classList.remove("shake");
+    void input.offsetWidth;
+    input.classList.add("shake");
+  }
+
+  function useHint() {
+    if (!canPlay()) return;
+    const b = S.board;
+    const w = activeWord();
+    if (!w || b.isSolved(w)) {
+      toast("힌트를 쓸 단어를 먼저 골라 주세요");
+      return;
+    }
+    const target = w.cells.find((k) => !b.isKnown(k));
+    if (!target) {
+      toast("글자가 모두 보여요. 입력해 보세요!");
+      focusInput();
+      return;
+    }
+    if (isBattle() && S.hintsLeft <= 0) {
+      Sound.play("wrong");
+      toast("힌트를 모두 사용했어요");
+      focusInput();
+      return;
+    }
+    b.hinted.add(target);
+    if (isBattle()) S.hintsLeft--;
+    Sound.play("hint");
+    saveSingle();
+    renderAll();
+    animateCells([target], "pop");
+    focusInput();
+  }
+
+  // ---------- 그리기 ----------
+  function renderAll() {
+    if (!S.board) return;
+    if (isBattle()) {
+      renderScoreboard();
+      renderTimer();
+      $("hintsLeft").textContent = S.hintsLeft;
+      $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
+    } else {
+      renderSingleHeader();
+      $("hintBtn").textContent = "💡 힌트";
+    }
+    renderClue();
+    renderGrid();
+    renderClueList();
+    const playable = canPlay();
+    $("answerSection").classList.toggle("disabled", !playable);
+    input.disabled = !playable;
+  }
+
+  function renderSingleHeader() {
+    const tabs = $("stageTabs");
+    tabs.style.gridTemplateColumns = `repeat(${PUZZLES.length}, 1fr)`;
+    tabs.innerHTML = "";
+    PUZZLES.forEach((p, i) => {
+      const cleared = isCleared(p);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stage-btn" + (i === S.singleIdx ? " active" : "") + (cleared ? " cleared" : "");
+      btn.innerHTML = `<span>${i + 1}단계 ${esc(p.name)}</span><span class="badge">${cleared ? "완료 ✔️" : i === S.singleIdx ? "진행중" : "도전"}</span>`;
+      btn.onclick = () => {
+        if (i === S.singleIdx) return;
+        Sound.play("select");
+        startSingle(i);
+      };
+      tabs.appendChild(btn);
+    });
+    const solved = S.board.words.filter((w) => S.board.isSolved(w)).length;
+    $("solvedCount").textContent = `${solved}/${S.board.words.length}`;
+    const clearedCount = PUZZLES.filter(isCleared).length;
+    $("clearedCount").textContent = `${clearedCount}/${PUZZLES.length}`;
+  }
+
+  function renderTimer() {
+    const t = Math.max(0, S.timeLeft);
+    const el = $("timer");
+    el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    el.classList.toggle("urgent", S.running && t <= 30);
+  }
+
+  function renderScoreboard() {
+    const cfg = MODES[S.mode];
+    const el = $("scoreboard");
+    el.innerHTML = "";
+    if (cfg.teamMode) {
+      el.style.gridTemplateColumns = "1fr 1fr";
+      [0, 1].forEach((t) => {
+        const members = S.players.filter((p) => p.team === t);
+        const total = members.reduce((s, p) => s + p.score, 0);
+        const box = document.createElement("div");
+        box.className = "team-box" + (t === S.me.team ? " mine" : "") + (members.some((p) => S.bump.has(p.id)) ? " bump" : "");
+        box.style.setProperty("--pc", TEAM_INFO[t].colors[0]);
+        box.innerHTML =
+          `<div class="team-head"><span>${TEAM_INFO[t].name}</span><span class="team-total">${total}</span></div>` +
+          `<div class="team-members">${members
+            .map((p) => `<span class="mini"><span>${p.avatar} ${displayName(p)}</span><b>${p.score}</b></span>`)
+            .join("")}</div>`;
+        el.appendChild(box);
+      });
+    } else {
+      el.style.gridTemplateColumns = `repeat(${S.players.length}, 1fr)`;
+      S.players.forEach((p) => {
+        const chip = document.createElement("div");
+        chip.className = "score-chip" + (p.isBot ? "" : " me") + (S.bump.has(p.id) ? " bump" : "");
+        chip.style.setProperty("--pc", p.color);
+        chip.innerHTML = `<span class="sc-name">${p.avatar} ${esc(p.name)}</span><span class="sc-score">${p.score}</span>`;
+        el.appendChild(chip);
+      });
+    }
+    S.bump.clear();
+  }
+
+  function renderClue() {
+    const w = activeWord();
+    const status = $("clueStatus");
+    if (!w) {
+      $("clueDirectionLabel").textContent = "낱말";
+      $("clueWordLen").textContent = "";
+      $("clueText").textContent = "칸을 눌러 뜻풀이를 확인하세요.";
+      status.classList.add("hidden");
+      return;
+    }
+    const b = S.board;
+    $("clueDirectionLabel").textContent = `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}`;
+    $("clueWordLen").textContent = `(${w.len}글자)`;
+    $("clueText").textContent = w.clue;
+    const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
+    $("dirIcon").textContent = w.dir === "h" ? "↔️" : "↕️";
+    $("dirText").textContent = hasOther ? "방향 전환" : w.dir === "h" ? "가로" : "세로";
+    $("dirBtn").disabled = !hasOther;
+
+    if (b.isSolved(w)) {
+      const o = b.owner[w.id];
+      status.textContent = o === null ? "공개됨" : o === S.me.id ? "✓ 맞힘" : `${playerById(o).name} 획득`;
+      status.style.setProperty("--own", ownerColor(o));
+      status.classList.remove("hidden");
+      input.placeholder = "이미 풀린 단어예요 · Enter로 다음 단어";
+    } else {
+      status.classList.add("hidden");
+      // 아는 글자는 보여주고 모르는 칸은 ○ 로: 예) 자○○
+      const pattern = w.cells.map((k) => b.letterAt(k) || "○").join("");
+      input.placeholder = `${pattern} (${w.len}글자) 입력`;
+    }
+  }
+
+  function renderGrid() {
+    const b = S.board;
+    const el = $("grid");
+    el.style.gridTemplateColumns = `repeat(${b.size}, 1fr)`;
+    el.innerHTML = "";
+    const aw = activeWord();
+    const awCells = aw ? aw.cells : [];
+    const sk = selKey();
+    // 입력 중인 글자를 판에 미리 보여준다
+    const typed = aw && !b.isSolved(aw) ? [...normalize(input.value)] : [];
+
+    for (let r = 0; r < b.size; r++) {
+      for (let c = 0; c < b.size; c++) {
+        const k = key(r, c);
+        const cell = document.createElement("div");
+        cell.className = "grid-cell";
+        if (!b.isLetter(k)) {
+          cell.classList.add("block");
+          el.appendChild(cell);
+          continue;
+        }
+        cell.dataset.k = k;
+        if (b.numbers[k]) {
+          const num = document.createElement("span");
+          num.className = "cell-number";
+          num.textContent = b.numbers[k];
+          cell.appendChild(num);
+        }
+        let letter = b.letterAt(k);
+        const idx = awCells.indexOf(k);
+        if (!letter && idx >= 0 && typed[idx]) {
+          letter = typed[idx];
+          cell.classList.add("preview");
+        }
+        const text = document.createElement("span");
+        text.textContent = letter;
+        cell.appendChild(text);
+
+        const owner = b.cellOwner(k);
+        if (owner !== undefined) {
+          cell.classList.add("owned");
+          cell.style.setProperty("--own", ownerColor(owner));
+        } else if (b.given.has(k)) {
+          cell.classList.add("given");
+        } else if (b.hinted.has(k)) {
+          cell.classList.add("hinted");
+        }
+        if (idx >= 0) cell.classList.add("highlight");
+        if (k === sk) cell.classList.add("active");
+        cell.addEventListener("click", () => onCellClick(r, c));
+        el.appendChild(cell);
+      }
+    }
+  }
+
+  function animateCells(cells, cls) {
+    new Set(cells).forEach((k) => {
+      const c = document.querySelector(`#grid [data-k="${k}"]`);
+      if (!c) return;
+      c.classList.remove(cls);
+      void c.offsetWidth;
+      c.classList.add(cls);
+    });
+  }
+
+  function renderClueList() {
+    const b = S.board;
+    const across = $("acrossClues");
+    const down = $("downClues");
+    across.innerHTML = "";
+    down.innerHTML = "";
+    const aw = activeWord();
+    b.ordered.forEach((w) => {
+      const item = document.createElement("div");
+      item.className = "clue-item";
+      if (aw === w) item.classList.add("active");
+      let dot = "";
+      if (b.isSolved(w)) {
+        item.classList.add("solved");
+        if (isBattle()) {
+          item.style.setProperty("--own", ownerColor(b.owner[w.id]));
+          dot = '<i class="clue-dot"></i>';
+        }
+      }
+      item.innerHTML = `<b>${w.num}.</b><span>${esc(w.clue)}</span>${dot}`;
+      item.addEventListener("click", () => {
+        if (S.modalOpen) return;
+        changeWord(() => selectWordStart(w));
+      });
+      (w.dir === "h" ? across : down).appendChild(item);
+    });
+  }
+
+  let drawerOpen = true;
+  function toggleDrawer() {
+    drawerOpen = !drawerOpen;
+    $("cluesList").classList.toggle("hidden", !drawerOpen);
+    $("drawerArrow").textContent = drawerOpen ? "▼" : "▲";
+  }
+
+  // ---------- 이벤트 연결 ----------
+  document.querySelectorAll(".mode-card").forEach((card) =>
+    card.addEventListener("click", () => {
+      Sound.play("select");
+      const mode = card.dataset.mode;
+      if (mode === "single") {
+        // 마지막으로 하던 단계는 퍼즐 id로 기억한다 (예전 저장값은 단계 순번)
+        const last = Store.get("bcw_stage", "0");
+        let i = PUZZLES.findIndex((p) => p.id === last);
+        if (i < 0) i = parseInt(last, 10);
+        startSingle(PUZZLES[i] ? i : 0);
+        focusInput();
+      } else {
+        openLobby(mode);
+      }
+    })
+  );
+
+  $("nickname").addEventListener("input", (e) => Store.set("bcw_name", e.target.value.trim().slice(0, 8)));
+
+  document.querySelectorAll("#levelSeg button").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      S.level = btn.dataset.level;
+      Store.set("bcw_level", S.level);
+      Sound.play("select");
+      renderLevelSeg();
+    })
+  );
+
+  $("lobbyBack").addEventListener("click", goHome);
+  $("lobbyStart").addEventListener("click", startBattle);
+
+  $("gameBack").addEventListener("click", () => {
+    if (S.modalOpen) return;
+    if (isBattle() && S.running) {
+      openModal({
+        icon: "🏳️",
+        title: "배틀을 그만둘까요?",
+        desc: "지금 나가면 패배로 기록돼요.",
+        primary: { label: "계속하기", onClick: () => { closeModal(); focusInput(); } },
+        secondary: {
+          label: "그만두기",
+          onClick: () => {
+            addRecord("lose");
+            goHome();
+          },
+        },
+      });
+      return;
+    }
+    goHome();
+  });
+
+  document.querySelectorAll(".sound-toggle").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      Sound.toggle();
+      refreshSoundButtons();
+    })
+  );
+
+  // 정답 입력창
+  $("answerForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitAnswer();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      // 한글 조합 중 Enter는 조합이 끝난 뒤에 제출한다
+      if (e.isComposing || e.keyCode === 229) {
+        S.pendingSubmit = true;
+        return;
+      }
+      e.preventDefault();
+      submitAnswer();
+    } else if (e.key === "Tab" && !e.shiftKey) {
+      // Shift+Tab은 막지 않는다 (키보드로 입력창에서 빠져나갈 수 있게)
+      e.preventDefault();
+      skipWord();
+    } else if (e.key === "Escape") {
+      input.value = "";
+      renderGrid();
+    }
+  });
+  input.addEventListener("compositionend", () => {
+    if (!S.pendingSubmit) return;
+    S.pendingSubmit = false;
+    setTimeout(submitAnswer, 0);
+  });
+  input.addEventListener("input", () => {
+    if (S.board) renderGrid();
+  });
+
+  // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
+  ["submitBtn", "hintBtn", "skipBtn"].forEach((id) =>
+    $(id).addEventListener("pointerdown", (e) => e.preventDefault())
+  );
+  $("hintBtn").addEventListener("click", useHint);
+  $("skipBtn").addEventListener("click", skipWord);
+  $("resetBtn").addEventListener("click", resetStage);
+  $("clueBanner").addEventListener("click", toggleDirection);
+  $("drawerHeader").addEventListener("click", toggleDrawer);
+
+  // 입력창 밖에서 Enter → 입력창으로
+  window.addEventListener("keydown", (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const onButton = tag === "BUTTON" || tag === "A" || tag === "SELECT";
+    if (S.modalOpen) {
+      // 팝업 안의 버튼(취소 등)에 포커스가 있으면 그 버튼이 눌리게 둔다
+      if (onButton && $("modal").contains(e.target)) return;
+      // 정답 Enter가 팝업까지 눌러버리지 않도록 잠깐 기다린다
+      if (e.key === "Enter" && Date.now() - S.modalOpenedAt > 500) {
+        e.preventDefault();
+        $("modalPrimary").click();
+      }
+      return;
+    }
+    // 다른 버튼에 포커스가 있으면 Enter는 그 버튼의 것
+    if (onButton) return;
+    if (S.board && e.key === "Enter" && !$("screenGame").classList.contains("hidden")) {
+      e.preventDefault();
+      focusInput();
+    }
+  });
+
+  // 다른 탭에 갔다 돌아오면 남은 시간을 바로 다시 계산한다
+  document.addEventListener("visibilitychange", tickTimer);
+
+  // ---------- 시작 ----------
+  // 예전 완료 표시("1")를 지금 퍼즐 배치의 이름표로 바꿔 둔다
+  PUZZLES.forEach((p) => {
+    if (Store.get("bcw_cleared_" + p.id) === "1") Store.set("bcw_cleared_" + p.id, puzzleSig(p));
+  });
+  refreshSoundButtons();
+  goHome();
+  settleAbandoned();
+})();
+
+</script>
+</body>
+</html>

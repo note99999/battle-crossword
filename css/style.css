@@ -1,0 +1,1123 @@
+:root {
+  --bg: #0f141c;
+  --card-bg: #1a2230;
+  --card-border: #2a364a;
+  --text-main: #f0f4fc;
+  --text-muted: #8d9bb0;
+  --primary: #3b82f6;
+  --accent: #f59e0b;
+  --success: #10b981;
+  --danger: #ef4444;
+  --cell-bg: #222d3f;
+  --cell-border: #33445e;
+  --cell-active: #f59e0b;
+  --cell-highlight: rgba(245, 158, 11, 0.18);
+  --block-bg: #121824;
+  color-scheme: dark;
+}
+
+/* 밝은 테마: 기기 설정이 라이트이거나, 화면에서 라이트를 직접 고른 경우 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --accent: #d97706;
+    --success: #059669;
+    --danger: #dc2626;
+    --cell-bg: #ffffff;
+    --cell-border: #cbd5e1;
+    --cell-active: #d97706;
+    --cell-highlight: rgba(217, 119, 6, 0.15);
+    --block-bg: #e2e8f0;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --primary: #2563eb;
+  --accent: #d97706;
+  --success: #059669;
+  --danger: #dc2626;
+  --cell-bg: #ffffff;
+  --cell-border: #cbd5e1;
+  --cell-active: #d97706;
+  --cell-highlight: rgba(217, 119, 6, 0.15);
+  --block-bg: #e2e8f0;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)) 12px;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.screen {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- 공통 ---------- */
+.bar {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar h2 {
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 15px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+/* ---------- 홈 ---------- */
+.home-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+
+.hero-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--danger), var(--accent));
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.hero-title {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.hero-title .accent {
+  font-size: 40px;
+  background: linear-gradient(90deg, var(--danger), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-sub {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.name-field span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.name-field input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.mode-card::after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  bottom: -40px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: var(--mc);
+  opacity: 0.14;
+}
+
+.mode-card:hover {
+  border-color: var(--mc);
+}
+
+.mode-card:active {
+  transform: scale(0.97);
+}
+
+.mode-icon {
+  font-size: 28px;
+}
+
+.mode-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--mc);
+}
+
+.mode-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.record {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.home-note {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- 대기실 ---------- */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.seg button {
+  padding: 9px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg button.active {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid var(--pc);
+}
+
+.slot-avatar {
+  font-size: 20px;
+}
+
+.slot-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.slot-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pc);
+}
+
+.vs-divider {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+}
+
+.rules ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- 게임 상단 ---------- */
+.header-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stat-pill {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+.stage-tabs {
+  display: grid;
+  gap: 6px;
+  background: var(--card-bg);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+}
+
+.stage-btn {
+  padding: 8px 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.15s ease;
+}
+
+.stage-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.stage-btn .badge {
+  font-size: 10px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+.stage-btn.cleared:not(.active) .badge {
+  color: var(--success);
+  opacity: 1;
+  font-weight: 700;
+}
+
+.battle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.timer {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+.timer.urgent {
+  color: var(--danger);
+  border-color: var(--danger);
+  animation: pulse 1s ease infinite;
+}
+
+.hint-left {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.scoreboard {
+  display: grid;
+  gap: 6px;
+}
+
+.score-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 4px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 4px solid var(--pc);
+}
+
+.score-chip.me {
+  background: color-mix(in srgb, var(--pc) 16%, var(--card-bg));
+}
+
+.sc-name {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-score {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.bump .sc-score,
+.bump .team-total {
+  display: inline-block;
+  animation: bump 0.45s ease;
+}
+
+.team-box {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 4px solid var(--pc);
+}
+
+.team-box.mine {
+  background: color-mix(in srgb, var(--pc) 14%, var(--card-bg));
+}
+
+.team-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.team-total {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.team-members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.mini {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mini b {
+  color: var(--text-main);
+}
+
+/* ---------- 현재 힌트 ---------- */
+.clue-banner {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.clue-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.clue-header {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.clue-status {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  color: #ffffff;
+  background: var(--own, var(--success));
+}
+
+.clue-desc {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.dir-toggle-btn {
+  background: var(--cell-bg);
+  border: 1px solid var(--cell-border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dir-toggle-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- 퍼즐판 ---------- */
+.grid-wrapper {
+  display: flex;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.crossword-grid {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1;
+}
+
+.grid-cell {
+  position: relative;
+  background: var(--cell-bg);
+  border: 1.5px solid var(--cell-border);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(15px, 4.8vw, 20px);
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.grid-cell.block {
+  background: var(--block-bg);
+  border-color: transparent;
+  cursor: default;
+}
+
+.grid-cell.highlight {
+  background: var(--cell-highlight);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.grid-cell.owned {
+  background: color-mix(in srgb, var(--own) 28%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--own) 65%, transparent);
+}
+
+.grid-cell.owned.highlight {
+  border-color: rgba(245, 158, 11, 0.75);
+}
+
+.grid-cell.active {
+  border: 2.5px solid var(--cell-active) !important;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  z-index: 2;
+}
+
+.grid-cell.wrong {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: var(--danger) !important;
+}
+
+.grid-cell.given span:last-child {
+  color: var(--text-muted);
+}
+
+.grid-cell.hinted span:last-child {
+  color: var(--accent);
+}
+
+.grid-cell.preview span:last-child {
+  color: var(--primary);
+  opacity: 0.75;
+}
+
+.grid-cell.pop {
+  animation: pop 0.45s ease;
+}
+
+.grid-cell.shake {
+  animation: shake 0.4s ease;
+}
+
+.cell-number {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* ---------- 정답 입력 ---------- */
+.answer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.2s ease;
+}
+
+.answer-section.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.answer-row {
+  display: flex;
+  gap: 8px;
+}
+
+#answerInput {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 18px; /* 16px 이상이어야 iOS가 확대하지 않는다 */
+  font-weight: 800;
+  letter-spacing: 2px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.15s ease;
+}
+
+#answerInput:focus {
+  border-color: var(--accent);
+}
+
+#answerInput::placeholder {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+#answerInput.shake {
+  animation: shake 0.4s ease;
+  border-color: var(--danger);
+}
+
+.submit-btn {
+  padding: 0 20px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.submit-btn:active {
+  transform: scale(0.96);
+}
+
+.answer-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.answer-tools .action-btn {
+  flex: 1;
+  padding: 8px 6px;
+}
+
+.action-btn {
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.action-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.action-btn.hint-btn {
+  color: var(--accent);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.action-btn.hint-btn:hover {
+  color: #ffffff;
+}
+
+/* ---------- 힌트 목록 ---------- */
+.clues-drawer {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.drawer-header {
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.clues-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.clue-col h3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.clue-item {
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  cursor: pointer;
+  display: flex;
+  gap: 4px;
+}
+
+.clue-item.active {
+  background: var(--cell-highlight);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.clue-item.solved span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+.clue-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--own);
+}
+
+/* ---------- 알림 ---------- */
+.toast {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -20px);
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--tc, var(--accent));
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 200;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- 카운트다운 ---------- */
+.countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.countdown span {
+  font-size: 96px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 6px 30px rgba(59, 130, 246, 0.8);
+}
+
+.countdown span.zoom {
+  animation: zoom 0.8s ease;
+}
+
+/* ---------- 팝업 ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 24px 20px 20px;
+  width: 100%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-icon {
+  font-size: 48px;
+}
+
+.modal-title {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.modal-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.modal-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.modal-body:empty {
+  display: none;
+}
+
+.res-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid var(--pc);
+  font-size: 14px;
+}
+
+.res-row.me {
+  background: color-mix(in srgb, var(--pc) 18%, var(--cell-bg));
+}
+
+.res-rank {
+  width: 32px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.res-name {
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.res-score {
+  color: var(--pc);
+  font-variant-numeric: tabular-nums;
+}
+
+.res-team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.res-team-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--pc);
+}
+
+.modal-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.modal-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-btn.secondary {
+  background: var(--cell-bg);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+}
+
+/* ---------- 애니메이션 ---------- */
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.6; }
+}
+
+@keyframes zoom {
+  0% { transform: scale(2.2); opacity: 0; }
+  35% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.9; }
+}

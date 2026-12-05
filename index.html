@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>배틀 가로세로 낱말맞추기</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- ===== 홈 ===== -->
+  <section class="screen" id="screenHome">
+    <div class="home-top">
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-badge">⚔️ BATTLE</div>
+      <h1 class="hero-title"><span class="accent">배틀</span><br>가로세로 낱말맞추기</h1>
+      <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
+    </div>
+
+    <label class="name-field">
+      <span>닉네임</span>
+      <input id="nickname" maxlength="8" placeholder="닉네임을 입력하세요" autocomplete="off">
+    </label>
+
+    <div class="mode-grid">
+      <button class="mode-card" data-mode="single" type="button" style="--mc:#10b981">
+        <span class="mode-icon">🧩</span>
+        <span class="mode-name">싱글</span>
+        <span class="mode-desc">혼자 차근차근<br>3단계 정복하기</span>
+      </button>
+      <button class="mode-card" data-mode="duel" type="button" style="--mc:#ef4444">
+        <span class="mode-icon">⚔️</span>
+        <span class="mode-name">1:1</span>
+        <span class="mode-desc">한 명과 붙는<br>정면 승부</span>
+      </button>
+      <button class="mode-card" data-mode="ffa4" type="button" style="--mc:#f59e0b">
+        <span class="mode-icon">👑</span>
+        <span class="mode-name">1:1:1:1</span>
+        <span class="mode-desc">4명 개인전<br>최후의 1등은?</span>
+      </button>
+      <button class="mode-card" data-mode="team22" type="button" style="--mc:#3b82f6">
+        <span class="mode-icon">🤝</span>
+        <span class="mode-name">2:2</span>
+        <span class="mode-desc">동료와 힘을 합치는<br>팀 대결</span>
+      </button>
+    </div>
+
+    <div class="record" id="homeRecord"></div>
+    <p class="home-note">지금은 CPU와 대전해요 · 온라인 대전은 준비 중</p>
+  </section>
+
+  <!-- ===== 대기실 ===== -->
+  <section class="screen hidden" id="screenLobby">
+    <header class="bar">
+      <button class="icon-btn" id="lobbyBack" type="button" aria-label="홈으로">←</button>
+      <h2 id="lobbyTitle">1:1 배틀</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <div class="card">
+      <div class="card-label">CPU 난이도</div>
+      <div class="seg" id="levelSeg">
+        <button type="button" data-level="easy">쉬움</button>
+        <button type="button" data-level="normal">보통</button>
+        <button type="button" data-level="hard">어려움</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">참가자</div>
+      <div class="slots" id="lobbySlots"></div>
+    </div>
+
+    <div class="card rules">
+      <div class="card-label">규칙</div>
+      <ul>
+        <li>모두 <b>같은 퍼즐</b>을 동시에 풀어요. 1번 칸 첫 글자만 공개돼요.</li>
+        <li>사전 뜻풀이를 보고 단어를 <b>직접 입력</b>해요.</li>
+        <li>단어를 <b>먼저 맞힌 사람</b>이 점수를 가져가요 (글자당 10점).</li>
+        <li>누군가 맞힌 단어는 모두의 판에 공개돼요.</li>
+        <li>제한시간 3분 · 힌트 2번</li>
+      </ul>
+    </div>
+
+    <button class="primary-btn" id="lobbyStart" type="button">배틀 시작!</button>
+  </section>
+
+  <!-- ===== 게임 ===== -->
+  <section class="screen hidden" id="screenGame">
+    <header class="bar">
+      <button class="icon-btn" id="gameBack" type="button" aria-label="홈으로">←</button>
+      <h2 id="gameTitle">싱글</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <!-- 싱글 전용 -->
+    <div id="singleHeader" class="header-stack">
+      <div class="stats-row">
+        <span class="stat-pill">⭐ <b id="solvedCount">0/0</b></span>
+        <span class="stat-pill">🏅 클리어 <b id="clearedCount">0/0</b></span>
+      </div>
+      <div class="stage-tabs" id="stageTabs"></div>
+    </div>
+
+    <!-- 배틀 전용 -->
+    <div id="battleHeader" class="header-stack hidden">
+      <div class="battle-top">
+        <div class="timer" id="timer">3:00</div>
+        <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
+      </div>
+      <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <!-- 현재 힌트 -->
+    <div class="clue-banner" id="clueBanner">
+      <div class="clue-text-wrap">
+        <div class="clue-header">
+          <span id="clueDirectionLabel">가로 1</span>
+          <span id="clueWordLen">(3글자)</span>
+          <span class="clue-status hidden" id="clueStatus"></span>
+        </div>
+        <div class="clue-desc" id="clueText"></div>
+      </div>
+      <button class="dir-toggle-btn" id="dirBtn" type="button">
+        <span id="dirIcon">↔️</span> <span id="dirText">방향 전환</span>
+      </button>
+    </div>
+
+    <!-- 정답 입력 -->
+    <div class="answer-section" id="answerSection">
+      <form class="answer-row" id="answerForm" autocomplete="off">
+        <input id="answerInput" type="text" lang="ko" inputmode="text" enterkeyhint="done"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               placeholder="정답을 입력하세요">
+        <button class="submit-btn" id="submitBtn" type="submit">확인</button>
+      </form>
+      <div class="answer-tools">
+        <button class="action-btn hint-btn" id="hintBtn" type="button">💡 힌트</button>
+        <button class="action-btn" id="skipBtn" type="button">다음 단어 ›</button>
+        <button class="action-btn" id="resetBtn" type="button">↺ 처음부터</button>
+      </div>
+    </div>
+
+    <!-- 퍼즐판 -->
+    <div class="grid-wrapper">
+      <div class="crossword-grid" id="grid"></div>
+    </div>
+
+    <!-- 전체 힌트 목록 -->
+    <div class="clues-drawer">
+      <div class="drawer-header" id="drawerHeader">
+        <span>📖 전체 뜻풀이 목록</span>
+        <span id="drawerArrow">▼</span>
+      </div>
+      <div class="clues-lists" id="cluesList">
+        <div class="clue-col">
+          <h3>➡️ 가로 열쇠</h3>
+          <div id="acrossClues"></div>
+        </div>
+        <div class="clue-col">
+          <h3>⬇️ 세로 열쇠</h3>
+          <div id="downClues"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 알림 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 카운트다운 -->
+  <div class="countdown hidden" id="countdown"><span id="countdownNum">3</span></div>
+
+  <!-- 결과 / 클리어 팝업 -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal-card">
+      <div class="modal-icon" id="modalIcon">🎉</div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="modalPrimary" type="button"></button>
+        <button class="modal-btn secondary" id="modalSecondary" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/bots.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
