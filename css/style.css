@@ -405,47 +405,57 @@ button {
   border-radius: 20px;
 }
 
-.stage-tabs {
-  display: grid;
+.theme-chips {
+  display: flex;
   gap: 6px;
-  background: var(--card-bg);
-  padding: 4px;
-  border-radius: 12px;
-  border: 1px solid var(--card-border);
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
-.stage-btn {
-  padding: 8px 4px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
+.theme-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card-bg);
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   transition: all 0.15s ease;
 }
 
-.stage-btn.active {
+.theme-chip:hover {
+  color: var(--text-main);
+}
+
+.theme-chip.active {
   background: var(--primary);
+  border-color: var(--primary);
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
 }
 
-.stage-btn .badge {
+.theme-chip i {
+  font-style: normal;
   font-size: 10px;
-  opacity: 0.85;
-  font-weight: 400;
+  font-weight: 700;
+  min-width: 16px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+  color: var(--success);
 }
 
-.stage-btn.cleared:not(.active) .badge {
-  color: var(--success);
-  opacity: 1;
-  font-weight: 700;
+.theme-chip.active i {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
 
 .battle-top {

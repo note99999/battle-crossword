@@ -45,8 +45,8 @@
     toastId: null,
     hintsLeft: 0,
     bots: [],
-    singleIdx: 0,
-    lastPuzzleId: null,
+    singleTheme: Store.get("bcw_theme", RANDOM_THEME), // 싱글에서 고른 주제 ("random" = 매번 아무 주제나)
+    battleTheme: Store.get("bcw_battle_theme", RANDOM_THEME), // 배틀에서 고른 주제
     liveId: null,
     bump: new Set(),
     modalOpen: false,
@@ -55,6 +55,8 @@
     level: Store.get("bcw_level", "normal"),
   };
   if (!BOT_LEVELS[S.level]) S.level = "normal";
+  if (S.singleTheme !== RANDOM_THEME && !themeById(S.singleTheme)) S.singleTheme = RANDOM_THEME;
+  if (S.battleTheme !== RANDOM_THEME && !themeById(S.battleTheme)) S.battleTheme = RANDOM_THEME;
 
   // ---------- 도우미 ----------
   const input = $("answerInput");
@@ -153,8 +155,40 @@
     Store.setJSON("bcw_record", rec);
   }
 
-  // 완료 표시는 퍼즐 배치의 이름표로 남긴다. 퍼즐을 고치면 완료 표시가 자동으로 풀린다
-  const isCleared = (p) => Store.get("bcw_cleared_" + p.id) === puzzleSig(p);
+  // 싱글에서 다 푼 퍼즐 수 { total, byTheme: { 주제id: 개수 } }
+  function readClears() {
+    const raw = Store.getJSON("bcw_clears", null);
+    const byTheme = raw && typeof raw.byTheme === "object" && raw.byTheme ? raw.byTheme : {};
+    return { total: (raw && Number(raw.total)) || 0, byTheme };
+  }
+  function addClear(themeId) {
+    const c = readClears();
+    c.total += 1;
+    c.byTheme[themeId] = (Number(c.byTheme[themeId]) || 0) + 1;
+    Store.setJSON("bcw_clears", c);
+    return c;
+  }
+
+  // 주제 고르기 버튼 줄 (싱글 화면, 배틀 대기실에서 같이 쓴다)
+  function renderThemeChips(el, selected, onPick) {
+    el.innerHTML = "";
+    const counts = readClears().byTheme;
+    [{ id: RANDOM_THEME, emoji: "🎲", name: "랜덤" }, ...THEMES].forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "theme-chip" + (t.id === selected ? " active" : "");
+      const n = Number(counts[t.id]) || 0;
+      btn.innerHTML = `<span>${t.emoji} ${esc(t.name)}</span>${n ? `<i>${n}</i>` : ""}`;
+      btn.onclick = () => {
+        if (t.id === selected) return;
+        Sound.play("select");
+        onPick(t.id);
+      };
+      el.appendChild(btn);
+    });
+    const active = el.querySelector(".active");
+    if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
+  }
 
   // ---------- 진행 중인 배틀 표시 ----------
   // 배틀이 시작되면 표시를 남기고, 결과가 나오거나 기권하면 지운다.
@@ -236,12 +270,21 @@
     S.players = buildPlayers(mode);
     $("lobbyTitle").textContent = MODES[mode].title;
     renderLevelSeg();
+    renderLobbyThemes();
     renderLobbySlots();
     showScreen("Lobby");
   }
 
   function renderLevelSeg() {
     document.querySelectorAll("#levelSeg button").forEach((b) => b.classList.toggle("active", b.dataset.level === S.level));
+  }
+
+  function renderLobbyThemes() {
+    renderThemeChips($("lobbyThemes"), S.battleTheme, (id) => {
+      S.battleTheme = id;
+      Store.set("bcw_battle_theme", id);
+      renderLobbyThemes();
+    });
   }
 
   function renderLobbySlots() {
@@ -274,12 +317,8 @@
 
   function startBattle() {
     stopBattle();
-    // 직전 퍼즐은 빼고 고른다. 퍼즐이 하나뿐이면 같은 퍼즐을 다시 쓴다
-    let pool = PUZZLES.filter((p) => p.id !== S.lastPuzzleId);
-    if (!pool.length) pool = PUZZLES;
-    if (!pool.length) return;
-    const puzzle = pool[Math.floor(Math.random() * pool.length)];
-    S.lastPuzzleId = puzzle.id;
+    // 판은 매번 새로 짠다. 나중에 온라인 대전에서는 seed를 서로 맞추면 같은 판이 된다
+    const puzzle = generatePuzzle(S.battleTheme);
     S.players.forEach((p) => (p.score = 0));
     S.me = S.players[0];
     S.me.name = nickname();
@@ -290,7 +329,7 @@
     input.value = "";
     selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)));
 
-    $("gameTitle").textContent = `${MODES[S.mode].title} · ${puzzle.name}`;
+    $("gameTitle").textContent = `${MODES[S.mode].title} · ${puzzle.emoji} ${puzzle.name}`;
     $("singleHeader").classList.add("hidden");
     $("battleHeader").classList.remove("hidden");
     $("resetBtn").classList.add("hidden");
@@ -451,38 +490,50 @@
   }
 
   // ---------- 싱글 ----------
-  function startSingle(idx) {
+  // 저장된 퍼즐이 게임에 쓸 수 있는 모양인지 확인한다 (깨진 저장값으로 앱이 멈추지 않게)
+  function validPuzzle(p) {
+    return (
+      p && Number.isInteger(p.size) && p.size > 0 && p.size <= 12 && Array.isArray(p.words) && p.words.length > 0 &&
+      p.words.every((w) => w && typeof w.word === "string" && w.word.length > 0 && typeof w.clue === "string" &&
+        (w.dir === "h" || w.dir === "v") && Number.isInteger(w.r) && Number.isInteger(w.c) &&
+        w.r >= 0 && w.c >= 0 && (w.dir === "v" ? w.r : w.c) + w.word.length <= p.size && (w.dir === "v" ? w.c : w.r) < p.size)
+    );
+  }
+
+  // fresh = true면 저장된 퍼즐을 버리고 지금 고른 주제로 새 판을 짠다
+  function startSingle(fresh = false) {
     stopBattle();
     S.mode = "single";
-    S.singleIdx = idx;
-    const puzzle = PUZZLES[idx];
-    Store.set("bcw_stage", puzzle.id);
     S.me = { id: "me", name: nickname(), avatar: "😎", team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
     S.players = [S.me];
-    S.board = new Board(puzzle);
 
-    // 저장된 진행 상황 불러오기: 맞힌 단어 + 힌트로 연 칸
-    // 지금 퍼즐과 맞지 않거나 깨진 항목은 그 항목만 버린다
-    const saved = Store.getJSON("bcw_prog_" + puzzle.id, null) || {};
-    const list = (v) => (Array.isArray(v) ? v : []);
-    const bySig = new Map(S.board.words.map((w) => [w.sig, w]));
-    list(saved.solved).forEach((v) => {
-      // 예전 저장값은 단어 순번(숫자)이라 그것도 읽어 준다
-      const w = typeof v === "string" ? bySig.get(v) : Number.isInteger(v) ? S.board.words[v] : null;
-      if (w) S.board.claim(w, S.me.id);
-    });
-    list(saved.hints).forEach((v) => {
-      if (typeof v !== "string") return;
-      // "칸:글자" 형태. 그 칸의 정답이 저장할 때와 같을 때만 되살린다 (예전 저장값은 칸만 있다)
-      const [k, ch] = v.split(":");
-      if (S.board.isLetter(k) && (ch === undefined || S.board.solution[k] === ch)) S.board.hinted.add(k);
-    });
+    // 하던 퍼즐이 있으면 이어서 푼다: 판 + 맞힌 단어 + 힌트로 연 칸
+    let saved = fresh ? null : Store.getJSON("bcw_single", null);
+    if (!saved || !validPuzzle(saved.puzzle) || saved.theme !== S.singleTheme) saved = null;
+    const puzzle = saved ? saved.puzzle : generatePuzzle(S.singleTheme);
+    S.board = new Board(puzzle);
+    if (saved) {
+      const list = (v) => (Array.isArray(v) ? v : []);
+      const bySig = new Map(S.board.words.map((w) => [w.sig, w]));
+      list(saved.solved).forEach((v) => {
+        const w = bySig.get(v);
+        if (w) S.board.claim(w, S.me.id);
+      });
+      list(saved.hints).forEach((v) => {
+        if (typeof v !== "string") return;
+        const [k, ch] = v.split(":");
+        if (S.board.isLetter(k) && S.board.solution[k] === ch) S.board.hinted.add(k);
+      });
+    }
     S.board.revealCovered(S.me.id);
+    // 다 푼 퍼즐이 저장돼 있으면 새 판으로
+    if (S.board.allSolved()) return startSingle(true);
+    saveSingle();
 
     input.value = "";
     selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)) || S.board.ordered[0]);
 
-    $("gameTitle").textContent = "싱글";
+    $("gameTitle").textContent = `싱글 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
     $("resetBtn").classList.remove("hidden");
@@ -493,7 +544,9 @@
   function saveSingle() {
     if (S.mode !== "single") return;
     const b = S.board;
-    Store.setJSON("bcw_prog_" + b.puzzle.id, {
+    Store.setJSON("bcw_single", {
+      theme: S.singleTheme,
+      puzzle: b.puzzle,
       solved: b.words.filter((w) => b.isSolved(w)).map((w) => w.sig),
       hints: [...b.hinted].map((k) => `${k}:${b.solution[k]}`),
     });
@@ -501,44 +554,41 @@
 
   function onSingleClear() {
     const puzzle = S.board.puzzle;
-    Store.set("bcw_cleared_" + puzzle.id, puzzleSig(puzzle));
+    const clears = addClear(puzzle.themeId);
+    Store.remove("bcw_single");
     Sound.play("win");
-    // 아직 클리어하지 않은 단계를 이번 단계 다음부터 차례로 찾는다. 없으면 전부 정복
-    let next = null;
-    for (let n = 1; n < PUZZLES.length && next === null; n++) {
-      const i = (S.singleIdx + n) % PUZZLES.length;
-      if (!isCleared(PUZZLES[i])) next = i;
-    }
-    const after = next !== null && next > S.singleIdx;
     openModal({
       icon: "🎉",
-      title: `${S.singleIdx + 1}단계 클리어!`,
-      desc:
-        next !== null
-          ? `${esc(puzzle.name)}의 모든 단어를 맞혔어요.<br>${after ? "다음" : "아직 남은"} <b>${next + 1}단계 ${esc(PUZZLES[next].name)}</b>에 도전해 볼까요?`
-          : `${esc(nickname())}님, 모든 단계를 정복했어요!<br>이제 배틀에서 실력을 뽐내 보세요 ⚔️`,
-      primary:
-        next !== null
-          ? { label: after ? "다음 단계로" : `${next + 1}단계로`, onClick: () => { closeModal(); startSingle(next); focusInput(); } }
-          : { label: "배틀하러 가기", onClick: goHome },
-      secondary: { label: "닫기", onClick: closeModal },
+      title: "퍼즐 완성!",
+      desc: `${esc(puzzle.emoji || "")} ${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>`,
+      primary: { label: "🎲 새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
+      secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
   }
 
-  function resetStage() {
+  // 지금 퍼즐을 버리고 새로 짤 때, 풀던 게 있으면 먼저 물어본다
+  function confirmNewPuzzle(run) {
+    const b = S.board;
+    const started = b && !b.allSolved() && (b.words.some((w) => b.owner[w.id] === S.me.id) || b.hinted.size > 0);
+    if (!started) return run();
     openModal({
-      icon: "↺",
-      title: "처음부터 다시 풀까요?",
-      desc: "이 단계에서 맞힌 단어와 힌트가 모두 지워져요.",
-      primary: {
-        label: "처음부터",
-        onClick: () => {
-          closeModal();
-          Store.remove("bcw_prog_" + S.board.puzzle.id);
-          startSingle(S.singleIdx);
-        },
-      },
+      icon: "🎲",
+      title: "새 퍼즐을 시작할까요?",
+      desc: "지금 풀던 퍼즐은 사라져요.",
+      primary: { label: "새 퍼즐", onClick: () => { closeModal(); run(); focusInput(); } },
       secondary: { label: "취소", onClick: () => { closeModal(); focusInput(); } },
+    });
+  }
+
+  function newSinglePuzzle() {
+    confirmNewPuzzle(() => startSingle(true));
+  }
+
+  function pickSingleTheme(id) {
+    confirmNewPuzzle(() => {
+      S.singleTheme = id;
+      Store.set("bcw_theme", id);
+      startSingle(true);
     });
   }
 
@@ -730,26 +780,10 @@
   }
 
   function renderSingleHeader() {
-    const tabs = $("stageTabs");
-    tabs.style.gridTemplateColumns = `repeat(${PUZZLES.length}, 1fr)`;
-    tabs.innerHTML = "";
-    PUZZLES.forEach((p, i) => {
-      const cleared = isCleared(p);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "stage-btn" + (i === S.singleIdx ? " active" : "") + (cleared ? " cleared" : "");
-      btn.innerHTML = `<span>${i + 1}단계 ${esc(p.name)}</span><span class="badge">${cleared ? "완료 ✔️" : i === S.singleIdx ? "진행중" : "도전"}</span>`;
-      btn.onclick = () => {
-        if (i === S.singleIdx) return;
-        Sound.play("select");
-        startSingle(i);
-      };
-      tabs.appendChild(btn);
-    });
+    renderThemeChips($("stageTabs"), S.singleTheme, pickSingleTheme);
     const solved = S.board.words.filter((w) => S.board.isSolved(w)).length;
     $("solvedCount").textContent = `${solved}/${S.board.words.length}`;
-    const clearedCount = PUZZLES.filter(isCleared).length;
-    $("clearedCount").textContent = `${clearedCount}/${PUZZLES.length}`;
+    $("clearedCount").textContent = `${readClears().total}개`;
   }
 
   function renderTimer() {
@@ -930,11 +964,7 @@
       Sound.play("select");
       const mode = card.dataset.mode;
       if (mode === "single") {
-        // 마지막으로 하던 단계는 퍼즐 id로 기억한다 (예전 저장값은 단계 순번)
-        const last = Store.get("bcw_stage", "0");
-        let i = PUZZLES.findIndex((p) => p.id === last);
-        if (i < 0) i = parseInt(last, 10);
-        startSingle(PUZZLES[i] ? i : 0);
+        startSingle();
         focusInput();
       } else {
         openLobby(mode);
@@ -1022,7 +1052,7 @@
   );
   $("hintBtn").addEventListener("click", useHint);
   $("skipBtn").addEventListener("click", skipWord);
-  $("resetBtn").addEventListener("click", resetStage);
+  $("resetBtn").addEventListener("click", newSinglePuzzle);
   $("clueBanner").addEventListener("click", toggleDirection);
   $("drawerHeader").addEventListener("click", toggleDrawer);
 
@@ -1053,10 +1083,12 @@
   document.addEventListener("visibilitychange", tickTimer);
 
   // ---------- 시작 ----------
-  // 예전 완료 표시("1")를 지금 퍼즐 배치의 이름표로 바꿔 둔다
-  PUZZLES.forEach((p) => {
-    if (Store.get("bcw_cleared_" + p.id) === "1") Store.set("bcw_cleared_" + p.id, puzzleSig(p));
+  // 예전 버전(고정 퍼즐 3개)의 저장값은 이제 안 쓰니 지운다
+  ["s1", "s2", "s3"].forEach((id) => {
+    Store.remove("bcw_prog_" + id);
+    Store.remove("bcw_cleared_" + id);
   });
+  Store.remove("bcw_stage");
   refreshSoundButtons();
   goHome();
   settleAbandoned();

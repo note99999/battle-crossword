@@ -1,79 +1,114 @@
-// 퍼즐 데이터 검사기
+// 단어장 + 랜덤 퍼즐 생성기 검사기
 // 사용법: node tools/check_puzzles.js   (게임 폴더에서 실행, Node.js 필요)
+//         node tools/check_puzzles.js 1000   (주제마다 판을 1000개씩 짜 본다. 기본 100)
 //
 // 확인하는 것
-// - 겹치는 칸끼리 글자가 맞는지
-// - 판 밖으로 나가는 단어가 없는지 (음수 좌표 포함), dir·r·c 값이 올바른지
-// - 같은 방향 단어끼리 칸을 같이 쓰지 않는지
-// - 시작부터 저절로 다 보이는 단어가 없는지
-// - 판 모양과 번호 미리보기
+// - 단어장: 한글만 썼는지, 글자 수(2~5), 같은 주제 안 중복, 뜻풀이에 정답이 들어 있는지
+// - 생성기: 판 밖으로 나가는 단어, 겹치는 칸 글자 충돌, 판에 없는 가짜 단어처럼 붙은 칸,
+//           단어 수가 너무 적은 판, 같은 seed면 같은 판이 나오는지
+// - 주제마다 판 하나를 미리 보여준다
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
+const runs = Number(process.argv[2]) || 100;
 const warnings = [];
-const ctx = { console: { warn: (m) => warnings.push(m), log: console.log } };
+const ctx = { console: { warn: (m) => warnings.push(m), log: console.log }, Math, JSON };
 vm.createContext(ctx);
-for (const f of ["js/puzzles.js", "js/board.js"]) {
+for (const f of ["js/wordbank.js", "js/board.js", "js/generator.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx);
 }
+const THEMES = vm.runInContext("THEMES", ctx);
+const generatePuzzle = vm.runInContext("generatePuzzle", ctx);
+const Board = vm.runInContext("Board", ctx);
+const MIN_WORDS = vm.runInContext("PUZZLE_MIN_WORDS", ctx);
 
-const result = vm.runInContext(`
-  const report = [];
-  const ids = new Set();
-  for (const p of PUZZLES) {
-    const problems = [];
-    if (ids.has(p.id)) problems.push("id가 겹침: " + p.id);
-    ids.add(p.id);
-    if (!Number.isInteger(p.size) || p.size < 1) problems.push("size가 1 이상의 정수가 아님: " + p.size);
-    // 값이 잘못된 단어는 따로 알리고, 나머지 단어만으로 판을 만들어 검사를 이어 간다
-    const usable = [];
-    for (const w of p.words) {
-      const label = typeof w.word === "string" && w.word ? w.word : JSON.stringify(w);
-      if (typeof w.word !== "string" || !w.word) problems.push("word가 비어 있음: " + label);
-      else if (w.dir !== "h" && w.dir !== "v") problems.push('dir은 "h" 또는 "v"여야 함: ' + label);
-      else if (!Number.isInteger(w.r) || !Number.isInteger(w.c)) problems.push("r, c는 정수여야 함: " + label);
-      else usable.push(w);
+const problems = [];
+const notes = [];
+
+// ---- 단어장 ----
+const themeIds = new Set();
+for (const t of THEMES) {
+  if (themeIds.has(t.id)) problems.push(`주제 id가 겹침: ${t.id}`);
+  themeIds.add(t.id);
+  const seen = new Set();
+  for (const entry of t.words) {
+    const [word, clue] = entry;
+    const where = `[${t.id}] ${word}`;
+    if (!/^[가-힣]{2,5}$/.test(word)) problems.push(`${where}: 한글 2~5글자가 아님`);
+    if (seen.has(word)) problems.push(`${where}: 중복`);
+    seen.add(word);
+    if (typeof clue !== "string" || clue.length < 6) problems.push(`${where}: 뜻풀이가 없거나 너무 짧음`);
+    else {
+      if (clue.includes(word)) problems.push(`${where}: 뜻풀이에 정답이 들어 있음`);
+      else if (word.length >= 3 && clue.includes(word.slice(0, 2))) notes.push(`${where}: 뜻풀이에 앞 두 글자 '${word.slice(0, 2)}'가 들어 있음`);
     }
-    const b = new Board({ ...p, words: usable });
-    for (const w of b.words) {
-      const outside = w.cells.some((k) => {
-        const [r, c] = parseKey(k);
-        return r < 0 || c < 0 || r >= p.size || c >= p.size;
-      });
-      if (outside) problems.push("판 밖으로 나감: " + w.word);
+  }
+}
+
+// ---- 생성기 ----
+function checkPuzzle(p) {
+  const out = [];
+  const before = warnings.length;
+  const b = new Board(p);
+  if (warnings.length > before) out.push(...warnings.splice(before));
+  for (const w of b.words) {
+    for (const k of w.cells) {
+      const [r, c] = k.split("_").map(Number);
+      if (r < 0 || c < 0 || r >= p.size || c >= p.size) out.push(`판 밖으로 나감: ${w.word}`);
     }
-    // 같은 방향 단어 둘이 한 칸을 같이 쓰면 게임에서 둘을 구별해 고를 수 없다
-    const clash = new Set();
-    for (const k of Object.keys(b.cellWords)) {
-      for (const dir of ["h", "v"]) {
-        const same = b.cellWords[k].filter((w) => w.dir === dir);
-        if (same.length > 1) clash.add(same.map((w) => w.word).sort().join(" / "));
+  }
+  // 옆으로 붙은 두 칸은 반드시 같은 단어 안에 있어야 한다
+  for (let r = 0; r < p.size; r++) {
+    for (let c = 0; c < p.size; c++) {
+      const k = `${r}_${c}`;
+      if (!b.isLetter(k)) continue;
+      for (const [dr, dc, dir] of [[0, 1, "h"], [1, 0, "v"]]) {
+        const n = `${r + dr}_${c + dc}`;
+        if (b.isLetter(n) && !b.wordsAt(k).some((w) => w.dir === dir && w.cells.includes(n))) {
+          out.push(`가짜 단어처럼 붙은 칸: ${k}-${n}`);
+        }
       }
     }
-    clash.forEach((m) => problems.push("같은 방향으로 겹침: " + m));
-    const auto = b.revealCovered(null).map((w) => w.word);
-    if (auto.length) problems.push("시작부터 다 보이는 단어: " + auto.join(", "));
-    const rows = [];
-    for (let r = 0; r < b.size; r++) {
-      let row = "";
-      for (let c = 0; c < b.size; c++) row += b.solution[key(r, c)] || "■";
-      rows.push("  " + row);
-    }
-    const list = b.ordered.map((w) => (w.dir === "h" ? "가로" : "세로") + w.num + " " + w.word).join(" | ");
-    report.push({ id: p.id, name: p.name, rows, list, problems });
   }
-  report;
-`, ctx);
-
-for (const p of result) {
-  console.log(`\n[${p.id}] ${p.name}`);
-  console.log(p.rows.join("\n"));
-  console.log("  " + p.list);
-  p.problems.forEach((m) => console.log("  ⚠️ " + m));
+  if (b.words.length < MIN_WORDS) out.push(`단어가 ${b.words.length}개뿐`);
+  return out;
 }
-warnings.forEach((m) => console.log("⚠️ " + m));
-const bad = warnings.length + result.reduce((n, p) => n + p.problems.length, 0);
-console.log(bad ? `\n문제 ${bad}개 발견` : "\n✅ 문제 없음");
-process.exit(bad ? 1 : 0);
+
+const stats = [];
+for (const t of THEMES) {
+  let min = Infinity, max = 0, sum = 0;
+  const bad = new Map();
+  for (let seed = 1; seed <= runs; seed++) {
+    const p = generatePuzzle(t.id, seed);
+    const n = p.words.length;
+    min = Math.min(min, n);
+    max = Math.max(max, n);
+    sum += n;
+    for (const m of checkPuzzle(p)) bad.set(m, (bad.get(m) || 0) + 1);
+  }
+  const again = JSON.stringify(generatePuzzle(t.id, 42)) === JSON.stringify(generatePuzzle(t.id, 42));
+  if (!again) problems.push(`[${t.id}] 같은 seed인데 다른 판이 나옴`);
+  for (const [m, cnt] of bad) problems.push(`[${t.id}] ${m} (${cnt}번)`);
+  stats.push({ t, min, max, avg: (sum / runs).toFixed(1) });
+}
+
+// ---- 출력 ----
+for (const { t, min, max, avg } of stats) {
+  const p = generatePuzzle(t.id, 7);
+  const b = new Board(p);
+  console.log(`\n${t.emoji} [${t.id}] ${t.name} · 단어장 ${t.words.length}개 · 한 판 단어 수 평균 ${avg} (최소 ${min}, 최대 ${max})`);
+  for (let r = 0; r < b.size; r++) {
+    let row = "";
+    for (let c = 0; c < b.size; c++) row += b.solution[`${r}_${c}`] || "■";
+    console.log("  " + row);
+  }
+}
+if (notes.length) {
+  console.log(`\n참고 (실패 아님, 뜻풀이가 정답을 너무 드러내는지 한번 볼 것) ${notes.length}개`);
+  notes.forEach((m) => console.log("  · " + m));
+}
+problems.forEach((m) => console.log("⚠️ " + m));
+console.log(problems.length ? `\n문제 ${problems.length}개 발견` : `\n✅ 문제 없음 (주제 ${THEMES.length}개, 주제마다 판 ${runs}개씩 검사)`);
+process.exit(problems.length ? 1 : 0);

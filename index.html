@@ -28,7 +28,7 @@
       <button class="mode-card" data-mode="single" type="button" style="--mc:#10b981">
         <span class="mode-icon">🧩</span>
         <span class="mode-name">싱글</span>
-        <span class="mode-desc">혼자 차근차근<br>3단계 정복하기</span>
+        <span class="mode-desc">주제 골라서<br>매번 새 퍼즐</span>
       </button>
       <button class="mode-card" data-mode="duel" type="button" style="--mc:#ef4444">
         <span class="mode-icon">⚔️</span>
@@ -69,6 +69,11 @@
     </div>
 
     <div class="card">
+      <div class="card-label">주제</div>
+      <div class="theme-chips" id="lobbyThemes" aria-label="주제 고르기"></div>
+    </div>
+
+    <div class="card">
       <div class="card-label">참가자</div>
       <div class="slots" id="lobbySlots"></div>
     </div>
@@ -76,7 +81,8 @@
     <div class="card rules">
       <div class="card-label">규칙</div>
       <ul>
-        <li>모두 <b>같은 퍼즐</b>을 동시에 풀어요. 1번 칸 첫 글자만 공개돼요.</li>
+        <li>판은 매번 <b>랜덤</b>으로 새로 짜여요. 모두 같은 판을 동시에 풀어요.</li>
+        <li>1번 칸 첫 글자만 공개돼요.</li>
         <li>사전 뜻풀이를 보고 단어를 <b>직접 입력</b>해요.</li>
         <li>단어를 <b>먼저 맞힌 사람</b>이 점수를 가져가요 (글자당 10점).</li>
         <li>누군가 맞힌 단어는 모두의 판에 공개돼요.</li>
@@ -99,9 +105,9 @@
     <div id="singleHeader" class="header-stack">
       <div class="stats-row">
         <span class="stat-pill">⭐ <b id="solvedCount">0/0</b></span>
-        <span class="stat-pill">🏅 클리어 <b id="clearedCount">0/0</b></span>
+        <span class="stat-pill">🧩 푼 퍼즐 <b id="clearedCount">0개</b></span>
       </div>
-      <div class="stage-tabs" id="stageTabs"></div>
+      <div class="theme-chips" id="stageTabs" aria-label="주제 고르기"></div>
     </div>
 
     <!-- 배틀 전용 -->
@@ -139,7 +145,7 @@
       <div class="answer-tools">
         <button class="action-btn hint-btn" id="hintBtn" type="button">💡 힌트</button>
         <button class="action-btn" id="skipBtn" type="button">다음 단어 ›</button>
-        <button class="action-btn" id="resetBtn" type="button">↺ 처음부터</button>
+        <button class="action-btn" id="resetBtn" type="button">🎲 새 퍼즐</button>
       </div>
     </div>
 
@@ -188,9 +194,10 @@
   </div>
 
   <script src="js/store.js"></script>
-  <script src="js/puzzles.js"></script>
+  <script src="js/wordbank.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/board.js"></script>
+  <script src="js/generator.js"></script>
   <script src="js/bots.js"></script>
   <script src="js/app.js"></script>
 </body>

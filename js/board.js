@@ -9,10 +9,8 @@ const key = (r, c) => `${r}_${c}`;
 const parseKey = (k) => k.split("_").map(Number);
 
 // 단어 하나를 가리키는 이름표 (방향 + 시작 칸 + 단어). 저장할 때 순번 대신 이것을 쓴다.
-// puzzles.js에서 단어 순서를 바꾸거나 단어를 갈아 끼워도 옛 저장값이 엉뚱한 단어에 붙지 않는다.
+// 판을 다시 불러와도 저장값이 엉뚱한 단어에 붙지 않는다.
 const wordSig = (w) => `${w.dir}${w.r}_${w.c}:${w.word}`;
-// 퍼즐 배치 전체의 이름표. 단어나 위치가 하나라도 바뀌면 달라진다.
-const puzzleSig = (puzzle) => puzzle.words.map(wordSig).sort().join("|");
 
 class Board {
   constructor(puzzle) {
