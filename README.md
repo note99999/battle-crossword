@@ -21,9 +21,9 @@
 |---|---|
 | claude.ai 링크: https://claude.ai/artifact/PhMjkBMfwRwBRoc1Sh7gsc | 비공개. 친구한테 보내려면 페이지의 공유(Share) 메뉴에서 공개 링크로 바꾸거나 이메일로 초대해야 한다 |
 | GitHub Pages: https://note99999.github.io/battle-crossword/ | 공개. 로그인 없이 누구나 열림. 코드: https://github.com/note99999/battle-crossword |
-| Cloudflare Pages: https://battle-crossword.pages.dev/ | 공개. 같은 코드를 한 번 더 올린 주소. 스토어·광고 심사에는 이 주소의 `/privacy.html`을 내면 된다 |
-| 게임 가이드: https://battle-crossword.pages.dev/guide.html | 규칙·아이템·계급·주제·FAQ 정리 (애드센스 '콘텐츠 부족' 예방용) |
-| 개인정보처리방침: https://battle-crossword.pages.dev/privacy.html | 구글 플레이·애드센스 심사용 |
+| Cloudflare Pages: https://battle-crossword.pages.dev/ | 공개. 같은 코드를 한 번 더 올린 주소. 스토어·광고 심사에는 이 주소의 `/privacy`를 내면 된다 (`/privacy.html`은 `/privacy`로 308 이동) |
+| 게임 가이드: https://battle-crossword.pages.dev/guide | 규칙·아이템·계급·주제·FAQ 정리 (애드센스 '콘텐츠 부족' 예방용) |
+| 개인정보처리방침: https://battle-crossword.pages.dev/privacy | 구글 플레이·애드센스 심사용 |
 
 ---
 

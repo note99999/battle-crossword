@@ -141,7 +141,7 @@ npm run android:release
 3. `app-release.aab`를 **테스트 → 비공개 테스트** 트랙에 업로드.
 4. 테스터 이메일을 12명 이상 등록하고 **14일 연속** 테스트를 진행한다(신규 개인 계정 요건, 정책이 바뀌면 콘솔 안내를 따른다).
    - 테스터는 Play 스토어의 초대 링크로 설치해야 한다. APK 직접 설치만으로는 요건이 채워지지 않는다.
-5. 스토어 등록정보(스크린샷, 설명, 아이콘 512×512)와 **개인정보처리방침 URL**(`https://battle-crossword.pages.dev/privacy.html`), 콘텐츠 등급 설문을 채운다.
+5. 스토어 등록정보(스크린샷, 설명, 아이콘 512×512)와 **개인정보처리방침 URL**(`https://battle-crossword.pages.dev/privacy`), 콘텐츠 등급 설문을 채운다.
 6. 14일 뒤 프로덕션 출시를 신청한다. 심사는 보통 1~7일.
 
 스토어 아이콘은 `assets/icon-512.png`, 그래픽 이미지는 `assets/splash.png`를 쓰면 된다.
@@ -160,7 +160,7 @@ npm run android:release
 - [ ] 싱글·CPU 배틀은 비행기 모드에서도 되는가 (친구 대전만 인터넷 필요)
 - [ ] 친구 대전: 앱에서 만든 방 코드로 웹 브라우저 참가자가 들어와 함께 플레이되는가
 - [ ] 키보드가 정답 입력창을 가리지 않는가 (`AndroidManifest.xml`의 `android:windowSoftInputMode="adjustResize"`)
-- [ ] 개인정보처리방침(`https://battle-crossword.pages.dev/privacy.html`)과 게임 가이드(`/guide.html`)가 열리는가 — 앱 안 풋터 링크도 같이 확인
+- [ ] 개인정보처리방침(`https://battle-crossword.pages.dev/privacy`)과 게임 가이드(`/guide`)가 열리는가 — 앱 안 풋터 링크도 같이 확인
 
 ---
 
