@@ -147,6 +147,8 @@ package.json      Capacitor 의존성 + 빌드 스크립트 (앱 패키징용)
 capacitor.config.json   앱 ID·이름·webDir·스플래시 설정
 resources/        앱 아이콘·스플래시 원본 (@capacitor/assets 입력)
 docs/ANDROID_DEPLOY.md   맥북에서 .apk/.aab 뽑아 플레이 스토어에 올리는 절차
+docs/APPS_IN_TOSS_DEPLOY.md   앱인토스(.ait) 번들 빌드·콘솔 업로드·게임 등급분류·사업자 등록 절차
+apps-in-toss.config.ts   앱인토스 SDK 3.x 설정 (appName batte-garosaero, webBundleDir www)
 js/config.js      카카오 JavaScript 키 · GA4 측정 ID (둘 다 비어 있어도 게임은 그대로 동작)
 js/analytics.js   GA4 연결 헬퍼 (GA4_ID가 있을 때만 gtag.js를 불러온다)
 js/store.js       브라우저 저장소 래퍼 (저장이 막혀도 앱이 안 멈추게)
@@ -282,6 +284,18 @@ npm run android:open    # Android Studio에서 실행
 - 서명 키 만들기, `.aab` 뽑기, 플레이 스토어 비공개 테스트(12명 14일) 절차는 **`docs/ANDROID_DEPLOY.md`** 참고.
 - 웹 코드를 고친 뒤에는 항상 `npm run cap:sync` (앱에 옛 화면이 남지 않게).
 - `www/`, `android/`, `node_modules/`는 git에 올라가지 않는다.
+
+### 토스 앱 안의 미니앱(앱인토스)으로도 낼 수 있다
+
+같은 `www/`를 앱인토스 WebView 번들로 묶는다. 콘솔 appName은 **`batte-garosaero`**(`battle` 아님 · `l` 없음).
+
+```
+npm install
+npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-garosaero.ait (약 0.55MB)
+```
+
+- 콘솔 업로드·토스앱 QR 테스트·게임 등급분류(스토어 먼저 출시 후 URL 연동 권장)·사업자 등록(수익 5,000원 기준) 절차는 **`docs/APPS_IN_TOSS_DEPLOY.md`** 참고.
+- `*.ait`는 `.gitignore`에 있어 저장소에 올라가지 않는다. 웹 사이트·Capacitor 앱 동작은 이 설정과 무관하게 그대로다.
 
 ---
 
