@@ -10,6 +10,18 @@
   const NEUTRAL_COLOR = "#64748b";
   const SINGLE_COLOR = "#10b981";
 
+  // ---- 배틀 아이템 ----
+  // 단어를 맞히면 아이템 1개를 받는다 (2·4·6콤보는 하나 더). 아이템은 배틀에서만 쓴다
+  const ITEM_SLOTS = 4;
+  const ITEMS = {
+    hint: { icon: "👁️", label: "글자 힌트", desc: "지금 단어의 모르는 글자 1개를 바로 열어요 (힌트 횟수는 그대로)", color: "#f59e0b", self: true },
+    x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
+    ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
+    freeze: { icon: "❄️", label: "얼리기", desc: "상대 입력을 3.5초 동안 잠가요", color: "#38bdf8", self: false, ms: 3500 },
+  };
+  const ITEM_KINDS = Object.keys(ITEMS);
+  const BOT_ITEM_CHANCE = { easy: 0.12, normal: 0.26, hard: 0.45 };
+
   const MODES = {
     single: { title: "싱글" },
     duel: { title: "1:1 배틀", teams: [0, 1] },
@@ -91,9 +103,21 @@
     }
     return arr;
   }
+  function frozenNow(player) {
+    return !!player && Date.now() < (player.freezeUntil || 0);
+  }
   function canPlay() {
     if (S.modalOpen || !S.board) return false;
+    if (isBattle() && frozenNow(S.me)) return false; // 얼리기 아이템에 맞은 동안은 입력 잠금
     return isBattle() ? S.running : true;
+  }
+  // 아이템으로 공격할 상대: 1:1이면 그 상대, 다인전이면 상대 중 1위(점수가 가장 높은 사람)
+  function opponentsOf(player) {
+    const cfg = modeCfg();
+    return S.players.filter((p) => p.id !== player.id && (cfg.teamMode ? p.team !== player.team : true));
+  }
+  function pickAttackTarget(player) {
+    return [...opponentsOf(player)].sort((a, b) => b.score - a.score)[0] || null;
   }
   function normalize(text) {
     return (text || "").normalize("NFC").replace(/\s+/g, "");
@@ -330,7 +354,18 @@
   // 배틀 공통 시작 (CPU 배틀, 온라인 대전). S.players와 S.me는 미리 정해 둔다
   function beginBattle(puzzle) {
     stopBattle();
-    S.players.forEach((p) => (p.score = 0));
+    S.players.forEach((p) => {
+      p.score = 0;
+      p.items = [];
+      p.combo = 0;
+      p.doubleNext = false;
+      p.inkUntil = 0;
+      p.freezeUntil = 0;
+    });
+    $("clueBanner").classList.remove("inked");
+    $("answerSection").classList.remove("frozen");
+    const gw = $("grid").parentElement;
+    if (gw) gw.classList.remove("inked");
     S.board = new Board(puzzle);
     S.board.revealCovered(null);
     S.hintsLeft = BATTLE_HINTS;
@@ -385,6 +420,15 @@
 
   function stopBattle() {
     S.running = false;
+    // 아이템 효과(먹물·얼음)가 남아 있으면 지우고 시작한다
+    S.players.forEach((p) => {
+      p.inkUntil = 0;
+      p.freezeUntil = 0;
+    });
+    $("clueBanner").classList.remove("inked");
+    $("answerSection").classList.remove("frozen");
+    const gw = $("grid").parentElement;
+    if (gw) gw.classList.remove("inked");
     clearLive();
     S.bots.forEach((b) => b.stop());
     S.bots = [];
@@ -421,12 +465,172 @@
   }
 
   function addScore(player, words) {
-    const pts = words.reduce((s, w) => s + w.len * POINTS_PER_LETTER, 0);
+    let pts = words.reduce((s, w) => s + w.len * POINTS_PER_LETTER, 0);
+    // ⚡ 점수 2배 아이템: 다음에 맞히는 단어 하나만 두 배
+    if (pts > 0 && player.doubleNext) {
+      pts *= 2;
+      player.doubleNext = false;
+    }
     if (pts > 0) {
       player.score += pts;
       S.bump.add(player.id);
     }
     return pts;
+  }
+
+  // ---------- 배틀 아이템 ----------
+  const randomItemKind = () => ITEM_KINDS[Math.floor(Math.random() * ITEM_KINDS.length)];
+
+  // 아이템 받기 (칸이 4개 차면 더 안 들어간다)
+  function gainItems(player, count = 1) {
+    if (!isBattle() || !player) return [];
+    if (!Array.isArray(player.items)) player.items = [];
+    const got = [];
+    for (let n = 0; n < count && player.items.length < ITEM_SLOTS; n++) {
+      const kind = randomItemKind();
+      player.items.push(kind);
+      got.push(kind);
+    }
+    if (got.length && isMe(player)) {
+      Sound.play("item");
+      const txt = got.map((k) => `${ITEMS[k].icon} ${ITEMS[k].label}`).join(" · ");
+      // 점수 알림을 먼저 보여주고 아이템 알림은 잠깐 뒤에
+      setTimeout(() => S.running && toast(`🎁 ${txt} 획득!`, player.color), 800);
+      if (S.board) renderItemBar();
+    }
+    return got;
+  }
+
+  // 단어를 맞힌 사람의 콤보·아이템. (자동으로 드러난 단어는 부르지 않는다)
+  function rewardSolve(player) {
+    if (!player) return;
+    player.combo = (player.combo || 0) + 1;
+    gainItems(player, player.combo >= 2 && player.combo % 2 === 0 ? 2 : 1);
+  }
+
+  // 아이템으로 모르는 글자 하나 열기. 열 글자가 없으면 false
+  function revealOneLetter() {
+    const b = S.board;
+    const w = activeWord();
+    if (!b || !w || b.isSolved(w)) return false;
+    const k = w.cells.find((x) => !b.isKnown(x));
+    if (!k) return false;
+    b.hinted.add(k);
+    animateCells([k], "pop");
+    return true;
+  }
+
+  function delayBot(player, ms) {
+    const runner = S.bots.find((r) => r.player.id === player.id);
+    if (runner) runner.delay(ms);
+  }
+
+  // 아이템 효과 적용. kind, 쓴 사람, 당한 사람(자신용이면 null)
+  function applyItem(kind, byId, toId) {
+    const item = ITEMS[kind];
+    const by = playerById(byId);
+    if (!item || !by) return false;
+
+    if (kind === "hint") {
+      if (by.id !== S.me.id) return true; // 남의 힌트는 내 화면과 상관없다
+      if (!revealOneLetter()) return false;
+      Sound.play("hint");
+      toast("👁️ 아이템으로 글자 하나를 열었어요", by.color);
+      renderAll();
+      focusInput();
+      return true;
+    }
+    if (kind === "x2") {
+      by.doubleNext = true;
+      Sound.play("item");
+      if (by.id === S.me.id) toast("⚡ 다음 단어는 점수 2배!", by.color);
+      else toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+      renderAll();
+      return true;
+    }
+
+    const to = playerById(toId);
+    if (!to || to.id === by.id) return false;
+    to[kind === "ink" ? "inkUntil" : "freezeUntil"] = Date.now() + item.ms;
+    if (to.isBot) delayBot(to, kind === "ink" ? 1800 : item.ms);
+    if (to.id === S.me.id) {
+      Sound.play(kind);
+      if (kind === "freeze") vibrate(120);
+      toast(
+        kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
+        "var(--danger)"
+      );
+    } else {
+      toast(`${item.icon} ${by.name} → ${to.name} ${item.label}!`, by.color);
+    }
+    renderAll();
+    setTimeout(renderAll, item.ms + 80);
+    return true;
+  }
+
+  // 내 아이템 칸 i 사용
+  function useItemAt(i) {
+    if (!isBattle() || !S.running || S.modalOpen) return;
+    const items = (S.me && S.me.items) || [];
+    const kind = items[i];
+    if (!kind) return;
+    const item = ITEMS[kind];
+    if (item.self) {
+      if (kind === "hint" && !revealOneLetter()) {
+        toast("지금은 열 수 있는 글자가 없어요");
+        return;
+      }
+      items.splice(i, 1);
+      if (kind === "hint") {
+        Sound.play("hint");
+        toast("👁️ 아이템으로 글자 하나를 열었어요", S.me.color);
+        renderAll();
+        focusInput();
+      } else {
+        applyItem(kind, S.me.id, null);
+      }
+      sendItemMessage(kind, null);
+      renderAll();
+      return;
+    }
+    const target = pickAttackTarget(S.me);
+    if (!target) return;
+    items.splice(i, 1);
+    applyItem(kind, S.me.id, target.id);
+    sendItemMessage(kind, target.id);
+    renderAll();
+  }
+
+  // 온라인 대전: 아이템 사용을 모두에게 알린다 (점수 2배도 함께 알려야 점수가 서로 맞는다)
+  function sendItemMessage(kind, toId) {
+    if (!isOnline() || !ON.room || !ON.gameId) return;
+    // by를 같이 보내야 받는 사람 화면에서 "누가 썼는지"를 알 수 있다 (from은 통신용)
+    const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId };
+    if (toId) msg.to = toId;
+    sendRoom(msg);
+  }
+
+  // CPU 로봇이 아이템을 쓴다 (주로 먹물·얼리기, 가끔 점수 2배)
+  function maybeBotItem(bot) {
+    if (!isBattle() || !S.running || !bot.items || !bot.items.length) return;
+    let chance = BOT_ITEM_CHANCE[S.level] != null ? BOT_ITEM_CHANCE[S.level] : 0.32;
+    // 이미 앞서고 있으면 더 몰아치지 않는다
+    const bestOpp = Math.max(0, ...opponentsOf(bot).map((p) => p.score));
+    if (bot.score > bestOpp) chance *= 0.5;
+    if (Math.random() > chance) return;
+    let idx = bot.items.findIndex((k) => !ITEMS[k].self);
+    if (idx < 0) idx = bot.items.indexOf("x2");
+    if (idx < 0) return;
+    setTimeout(() => {
+      if (!S.running || !S.board || !bot.items) return;
+      const kind = bot.items[idx];
+      if (!kind) return;
+      const target = ITEMS[kind].self ? null : pickAttackTarget(bot);
+      if (!ITEMS[kind].self && !target) return;
+      bot.items.splice(idx, 1);
+      applyItem(kind, bot.id, target ? target.id : null);
+      renderAll();
+    }, 900 + Math.random() * 1500);
   }
 
   function claimByBot(player, w) {
@@ -436,6 +640,8 @@
     const wasMine = activeWord() === w;
     b.claim(w, player.id);
     const pts = addScore(player, [w]);
+    rewardSolve(player);
+    if (player.isBot) maybeBotItem(player);
     const covered = b.revealCovered(null);
 
     Sound.play(player.team === S.me.team ? "ally" : "opponent");
@@ -755,6 +961,7 @@
       return;
     }
     if (text !== w.word) {
+      if (isBattle()) S.me.combo = 0; // 틀리면 콤보가 끊긴다
       Sound.play("wrong");
       vibrate(80);
       shakeInput();
@@ -772,6 +979,7 @@
     b.claim(w, S.me.id);
     const covered = b.revealCovered(isBattle() ? null : S.me.id);
     const pts = addScore(S.me, [w]);
+    if (isBattle()) rewardSolve(S.me);
     Sound.play("correct");
     vibrate(30);
     toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
@@ -828,6 +1036,8 @@
     if (!S.board) return;
     if (isBattle()) {
       renderScoreboard();
+      renderItemBar();
+      renderBattleEffects();
       renderTimer();
       $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
@@ -857,36 +1067,113 @@
     el.classList.toggle("urgent", S.running && t <= 30);
   }
 
+  // 참가자별 7×7 미니보드 (그 사람이 연 칸은 그 사람 색으로 채운다)
+  function miniBoardHtml(p) {
+    const b = S.board;
+    const cells = [];
+    for (let r = 0; r < b.size; r++) {
+      for (let c = 0; c < b.size; c++) {
+        const k = key(r, c);
+        let cls = "mmc";
+        if (!b.isLetter(k)) cls += " blank";
+        else if (b.cellOwner(k) === p.id) cls += " own";
+        else if (b.cellOwner(k) !== undefined) cls += " taken";
+        else if (b.given.has(k)) cls += " given";
+        cells.push(`<i class="${cls}"></i>`);
+      }
+    }
+    return `<div class="mm" style="--pc:${p.color};--cols:${b.size}" aria-hidden="true">${cells.join("")}</div>`;
+  }
+
+  function playerChipHtml(p) {
+    const now = Date.now();
+    const inked = now < (p.inkUntil || 0);
+    const frozen = now < (p.freezeUntil || 0);
+    const cls = [
+      "score-chip",
+      isMe(p) ? "me" : "",
+      p.offline ? "offline" : "",
+      S.bump.has(p.id) ? "bump" : "",
+      inked ? "inked" : "",
+      frozen ? "frozen" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `<div class="${cls}" style="--pc:${p.color}">
+      <span class="sc-name">${p.avatar} ${esc(p.name)}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
+      <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
+      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}</span>
+    </div>`;
+  }
+
   function renderScoreboard() {
     const cfg = modeCfg();
     const el = $("scoreboard");
-    el.innerHTML = "";
     if (cfg.teamMode) {
-      el.style.gridTemplateColumns = "1fr 1fr";
-      [0, 1].forEach((t) => {
-        const members = S.players.filter((p) => p.team === t);
-        const total = members.reduce((s, p) => s + p.score, 0);
-        const box = document.createElement("div");
-        box.className = "team-box" + (t === S.me.team ? " mine" : "") + (members.some((p) => S.bump.has(p.id)) ? " bump" : "");
-        box.style.setProperty("--pc", TEAM_INFO[t].colors[0]);
-        box.innerHTML =
-          `<div class="team-head"><span>${TEAM_INFO[t].name}</span><span class="team-total">${total}</span></div>` +
-          `<div class="team-members">${members
-            .map((p) => `<span class="mini"><span>${p.avatar} ${displayName(p)}</span><b>${p.score}</b></span>`)
-            .join("")}</div>`;
-        el.appendChild(box);
-      });
+      const totals = [0, 1].map((t) => S.players.filter((p) => p.team === t).reduce((s, p) => s + p.score, 0));
+      const head = [0, 1]
+        .map(
+          (t) =>
+            `<div class="team-total-box${t === S.me.team ? " mine" : ""}" style="--pc:${TEAM_INFO[t].colors[0]}"><span>${TEAM_INFO[t].name}</span><b>${totals[t]}</b></div>`
+        )
+        .join("");
+      el.className = "scoreboard team-mode";
+      el.style.gridTemplateColumns = "1fr";
+      el.innerHTML = `<div class="team-totals">${head}</div><div class="team-players" style="grid-template-columns:repeat(${S.players.length}, 1fr)">${S.players
+        .map((p) => playerChipHtml(p))
+        .join("")}</div>`;
     } else {
+      el.className = "scoreboard";
       el.style.gridTemplateColumns = `repeat(${S.players.length}, 1fr)`;
-      S.players.forEach((p) => {
-        const chip = document.createElement("div");
-        chip.className = "score-chip" + (isMe(p) ? " me" : "") + (p.offline ? " offline" : "") + (S.bump.has(p.id) ? " bump" : "");
-        chip.style.setProperty("--pc", p.color);
-        chip.innerHTML = `<span class="sc-name">${p.avatar} ${esc(p.name)}</span><span class="sc-score">${p.score}</span>`;
-        el.appendChild(chip);
-      });
+      el.innerHTML = S.players.map((p) => playerChipHtml(p)).join("");
     }
     S.bump.clear();
+  }
+
+  // 내 아이템 칸 (4개). 누르면 바로 사용
+  let itemBarSig = "";
+  function renderItemBar() {
+    const el = $("itemBar");
+    if (!el) return;
+    const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
+    // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
+    const sig = mine.join("|");
+    if (sig === itemBarSig && el.childElementCount === ITEM_SLOTS) return;
+    itemBarSig = sig;
+    el.innerHTML = "";
+    for (let i = 0; i < ITEM_SLOTS; i++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const kind = mine[i];
+      if (!kind) {
+        btn.className = "item-slot empty";
+        btn.disabled = true;
+        btn.setAttribute("aria-label", "빈 아이템 칸");
+        btn.innerHTML = '<span class="it-icon">·</span>';
+      } else {
+        const item = ITEMS[kind];
+        btn.className = "item-slot";
+        btn.style.setProperty("--ic", item.color);
+        btn.title = `${item.label} — ${item.desc}`;
+        btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
+        btn.innerHTML = `<span class="it-icon">${item.icon}</span><span class="it-name">${item.label}</span>`;
+        // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
+        btn.addEventListener("pointerdown", (e) => e.preventDefault());
+        btn.addEventListener("click", () => useItemAt(i));
+      }
+      el.appendChild(btn);
+    }
+  }
+
+  // 내 화면의 아이템 효과 (먹물 가림, 입력 얼음)
+  function renderBattleEffects() {
+    const now = Date.now();
+    const inked = now < ((S.me && S.me.inkUntil) || 0);
+    const frozen = now < ((S.me && S.me.freezeUntil) || 0);
+    $("clueBanner").classList.toggle("inked", inked);
+    const wrap = $("grid").parentElement;
+    if (wrap) wrap.classList.toggle("inked", inked);
+    $("answerSection").classList.toggle("frozen", frozen);
   }
 
   function renderClue() {
@@ -900,7 +1187,10 @@
       return;
     }
     const b = S.board;
-    $("clueDirectionLabel").textContent = `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}`;
+    // 고른 주제 단어만으로 판을 못 채워 빌려 온 단어는 숨기지 않고 표시한다
+    $("clueDirectionLabel").innerHTML =
+      `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
+      (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `(${w.len}글자)`;
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
@@ -1008,7 +1298,7 @@
           dot = '<i class="clue-dot"></i>';
         }
       }
-      item.innerHTML = `<b>${w.num}.</b><span>${esc(w.clue)}</span>${dot}`;
+      item.innerHTML = `<b>${w.num}.</b><span>${esc(w.clue)}${w.extra ? '<em class="tag-extra">다른 주제</em>' : ""}</span>${dot}`;
       item.addEventListener("click", () => {
         if (S.modalOpen) return;
         changeWord(() => selectWordStart(w));
@@ -1270,6 +1560,16 @@
     } else if (m.t === "claim") {
       if (p) p.seen = Date.now();
       hostJudge(m.from, m.g, m.w, m.a);
+    } else if (m.t === "item") {
+      // 손님이 쓴 아이템: 방장이 확인하고 모두에게 중계한다 (먹물·얼리기가 서로 실제로 오간다)
+      if (p) p.seen = Date.now();
+      if (!p || !S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
+      const to = m.to && S.players.some((x) => x.id === m.to) && m.to !== m.from ? m.to : null;
+      if (!ITEMS[m.k].self && !to) return;
+      const msg = { t: "item", g: ON.gameId, k: m.k, by: m.from };
+      if (to) msg.to = to;
+      applyItem(m.k, m.from, to);
+      sendRoom(msg);
     }
   }
 
@@ -1308,6 +1608,14 @@
     if (m.t === "start") return startOnlineBattle(m);
     if (m.t === "claimed") {
       if (m.g === ON.gameId) applyClaim(m.w, m.by);
+      return;
+    }
+    if (m.t === "item") {
+      // 방장이 중계한 아이템 (내가 쓴 것은 이미 적용했으니 건너뛴다)
+      if (!S.running || m.g !== ON.gameId || !ITEMS[m.k] || m.by === ON.myId) return;
+      const to = m.to && playerById(m.to) ? m.to : null;
+      if (!ITEMS[m.k].self && !to) return;
+      applyItem(m.k, m.by, to);
       return;
     }
     if (m.t === "end") {
@@ -1495,6 +1803,7 @@
 
     b.claim(w, by);
     const pts = addScore(player, [w]);
+    rewardSolve(player);
     const covered = b.revealCovered(null);
     if (by === S.me.id) {
       Sound.play("correct");
@@ -1702,5 +2011,10 @@
       toast("닉네임을 적고 '입장'을 눌러 주세요");
       $("onlineName").focus();
     }
+  }
+
+  // 테스트용: 주소에 ?debug=1을 붙이면 내부 상태를 열어 둔다 (일반 실행에는 아무 영향 없음)
+  if (new URLSearchParams(location.search).get("debug") === "1") {
+    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll };
   }
 })();

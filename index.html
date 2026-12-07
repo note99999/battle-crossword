@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>배틀 가로세로 낱말맞추기</title>
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207c">
+  <link rel="stylesheet" href="css/style.css?v=20261207d">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -150,6 +150,8 @@
         <li>사전 뜻풀이를 보고 단어를 <b>직접 입력</b>해요.</li>
         <li>단어를 <b>먼저 맞힌 사람</b>이 점수를 가져가요 (글자당 10점).</li>
         <li>누군가 맞힌 단어는 모두의 판에 공개돼요.</li>
+        <li>단어를 맞히면 <b>아이템</b>을 하나 받아요 (최대 4개). 눌러서 힌트·점수 2배·먹물·얼리기를 써요.</li>
+        <li>점수판 아래 <b>미니보드</b>에서 누가 어떤 칸을 열었는지 실시간으로 보여요.</li>
         <li>제한시간 3분 · 힌트 2번</li>
       </ul>
     </div>
@@ -181,6 +183,7 @@
         <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
       </div>
       <div class="scoreboard" id="scoreboard"></div>
+      <div class="item-bar" id="itemBar" aria-label="내 아이템"></div>
     </div>
 
     <!-- 현재 힌트 -->
@@ -257,13 +260,13 @@
     </div>
   </div>
 
-  <script src="js/store.js?v=20261207c"></script>
-  <script src="js/wordbank.js?v=20261207c"></script>
-  <script src="js/sound.js?v=20261207c"></script>
-  <script src="js/board.js?v=20261207c"></script>
-  <script src="js/generator.js?v=20261207c"></script>
-  <script src="js/net.js?v=20261207c"></script>
-  <script src="js/bots.js?v=20261207c"></script>
-  <script src="js/app.js?v=20261207c"></script>
+  <script src="js/store.js?v=20261207d"></script>
+  <script src="js/wordbank.js?v=20261207d"></script>
+  <script src="js/sound.js?v=20261207d"></script>
+  <script src="js/board.js?v=20261207d"></script>
+  <script src="js/generator.js?v=20261207d"></script>
+  <script src="js/net.js?v=20261207d"></script>
+  <script src="js/bots.js?v=20261207d"></script>
+  <script src="js/app.js?v=20261207d"></script>
 </body>
 </html>

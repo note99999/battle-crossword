@@ -14,6 +14,7 @@ class BotRunner {
     this.level = BOT_LEVELS[level] || BOT_LEVELS.normal;
     this.timer = null;
     this.target = null;
+    this.dueAt = 0; // 이번에 답할 시각 (아이템에 맞으면 뒤로 밀린다)
   }
 
   start() {
@@ -49,7 +50,22 @@ class BotRunner {
     const unknown = Math.max(1, target.cells.filter((k) => !board.isPublic(k)).length);
     const sec = extraSec + perLetter * unknown + Math.random() * 1.5;
     this.target = target;
+    this.dueAt = Date.now() + sec * 1000;
     this.timer = setTimeout(() => this.act(), sec * 1000);
+  }
+
+  // 아이템(얼리기·먹물)에 맞은 만큼 답할 시각을 미룬다
+  delay(ms) {
+    if (!this.api.isRunning()) return;
+    if (!this.timer) {
+      if (this.dueAt) this.dueAt += ms;
+      return;
+    }
+    clearTimeout(this.timer);
+    this.timer = null;
+    const wait = Math.max(400, (this.dueAt || Date.now()) + ms - Date.now());
+    this.dueAt = Date.now() + wait;
+    this.timer = setTimeout(() => this.act(), wait);
   }
 
   act() {
