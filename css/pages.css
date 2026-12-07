@@ -47,11 +47,9 @@ html {
 
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(900px 480px at 50% -8%, rgba(59, 130, 246, 0.14), transparent 70%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text-main);
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: "Tossface", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   line-height: 1.72;
   font-size: 16px;
   /* 긴 글은 복사해서 읽을 수 있어야 한다 (게임 화면과 다른 점) */

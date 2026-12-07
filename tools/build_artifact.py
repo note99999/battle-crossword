@@ -31,9 +31,13 @@ js = js.replace("assets/bgm-", f"{SITE}/assets/bgm-").replace("assets/sfx-", f"{
 assert "</script" not in js.lower() and "</style" not in css.lower()
 
 if standalone:
+    face = (
+        '  <link rel="preconnect" href="https://cdn.jsdelivr.net" />\n'
+        '  <link href="https://cdn.jsdelivr.net/gh/toss/tossface/dist/tossface.css" rel="stylesheet" type="text/css" />\n'
+    )
     doc = (
         '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n'
-        f"  {viewport}\n  <title>{title}</title>\n  <style>\n{css}\n  </style>\n</head>\n"
+        f"  {viewport}\n  <title>{title}</title>\n{face}  <style>\n{css}\n  </style>\n</head>\n"
         f"<body>\n{body}\n<script>\n{js}\n</script>\n</body>\n</html>\n"
     )
 else:
