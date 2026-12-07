@@ -30,8 +30,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="배틀가로세로">
+  <!-- 검색에 잡히는 대표 주소 -->
+  <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207o">
+  <link rel="stylesheet" href="css/style.css?v=20261207p">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -99,6 +101,13 @@
     <div class="record" id="homeRecord"></div>
     <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
     <p class="home-note">위 4개는 CPU와 대전 · 친구와 대전은 링크로 초대</p>
+
+    <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
+    <footer class="home-footer">
+      <a href="guide.html">게임 가이드</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="privacy.html">개인정보처리방침</a>
+    </footer>
   </section>
 
   <!-- ===== 친구와 대전 ===== -->
@@ -350,15 +359,17 @@
 
   <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
-  <!-- 카톡 공유 키는 이 파일 한 줄만 고치면 된다 -->
-  <script src="js/config.js?v=20261207o"></script>
-  <script src="js/store.js?v=20261207o"></script>
-  <script src="js/wordbank.js?v=20261207o"></script>
-  <script src="js/sound.js?v=20261207o"></script>
-  <script src="js/board.js?v=20261207o"></script>
-  <script src="js/generator.js?v=20261207o"></script>
-  <script src="js/net.js?v=20261207o"></script>
-  <script src="js/bots.js?v=20261207o"></script>
-  <script src="js/app.js?v=20261207o"></script>
+  <!-- 카톡 공유 키 · GA4 측정 ID는 이 파일 한 줄만 고치면 된다 -->
+  <script src="js/config.js?v=20261207p"></script>
+  <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
+  <script src="js/analytics.js?v=20261207p"></script>
+  <script src="js/store.js?v=20261207p"></script>
+  <script src="js/wordbank.js?v=20261207p"></script>
+  <script src="js/sound.js?v=20261207p"></script>
+  <script src="js/board.js?v=20261207p"></script>
+  <script src="js/generator.js?v=20261207p"></script>
+  <script src="js/net.js?v=20261207p"></script>
+  <script src="js/bots.js?v=20261207p"></script>
+  <script src="js/app.js?v=20261207p"></script>
 </body>
 </html>

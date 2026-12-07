@@ -2207,3 +2207,32 @@ html {
   font-weight: 800;
   color: #ec4899;
 }
+
+/* ---------- 홈 풋터 (게임 가이드 · 개인정보처리방침) ---------- */
+.home-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-border);
+  font-size: 12px;
+}
+
+.home-footer a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+}
+
+.home-footer a:hover,
+.home-footer a:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.home-footer .dot {
+  color: var(--card-border);
+}

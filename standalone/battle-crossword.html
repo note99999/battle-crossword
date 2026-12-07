@@ -2215,6 +2215,35 @@ html {
   color: #ec4899;
 }
 
+/* ---------- 홈 풋터 (게임 가이드 · 개인정보처리방침) ---------- */
+.home-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-border);
+  font-size: 12px;
+}
+
+.home-footer a {
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 4px 2px;
+  border-bottom: 1px solid transparent;
+}
+
+.home-footer a:hover,
+.home-footer a:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.home-footer .dot {
+  color: var(--card-border);
+}
+
   </style>
 </head>
 <body>
@@ -2283,6 +2312,13 @@ html {
     <div class="record" id="homeRecord"></div>
     <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
     <p class="home-note">위 4개는 CPU와 대전 · 친구와 대전은 링크로 초대</p>
+
+    <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
+    <footer class="home-footer">
+      <a href="guide.html">게임 가이드</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="privacy.html">개인정보처리방침</a>
+    </footer>
   </section>
 
   <!-- ===== 친구와 대전 ===== -->
@@ -2534,7 +2570,8 @@ html {
 
   <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
-  <!-- 카톡 공유 키는 이 파일 한 줄만 고치면 된다 -->
+  <!-- 카톡 공유 키 · GA4 측정 ID는 이 파일 한 줄만 고치면 된다 -->
+  <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
 <script>
 // ============================================================
 //  배틀 가로세로 - 공유 설정
@@ -2550,10 +2587,90 @@ html {
 //  자동으로 넘어가므로, 지금 상태로도 사이트는 정상 동작한다.
 //  (JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다.
 //   REST API 키·Admin 키는 절대 여기에 넣지 말 것.)
+//
+//  ── Google Analytics 4 (선택) ──
+//  방문·게임 시작·CLEAR·공유 횟수를 보고 싶을 때만 아래 GA4_ID 따옴표 안에
+//  측정 ID(G-로 시작)를 붙여넣으면 된다. analytics.google.com → 관리 → 데이터 스트림.
+//  비어 있으면 분석 스크립트를 아예 받지 않는다(추적 0).
+//  측정 ID도 브라우저에 보이는 값이라 저장소에 올라가도 된다.
 // ============================================================
 window.BCW_CONFIG = {
   KAKAO_JS_KEY: "ed88eef796536433a784fd1d1c2b8814",
+  GA4_ID: "",
 };
+
+
+// ============================================================
+//  GA4(Google Analytics 4) 연결 헬퍼 — 선택 사항
+//
+//  js/config.js 의 GA4_ID 에 측정 ID("G-XXXXXXXXXX")를 넣으면 그때만
+//  구글 애널리틱스 스크립트를 불러오고 게임 이벤트를 보낸다.
+//  비어 있으면 스크립트도 받지 않고, 쿠키도 굽지 않고, 아무것도 보내지 않는다.
+//
+//  쓰는 법 (게임 코드에서):
+//    window.BCWAnalytics && window.BCWAnalytics.track("game_start", { mode: "single" });
+//
+//  보내는 이벤트
+//    game_start   게임 시작 (mode, theme, level)
+//    round_clear  한 판을 다 풀어 CLEAR (mode, round)
+//    share_kakao  공유 버튼 (channel, method)
+//
+//  측정 ID는 브라우저에 그대로 보이는 값이라 저장소에 올라가도 된다.
+// ============================================================
+(function () {
+  "use strict";
+
+  const cfg = window.BCW_CONFIG || {};
+  const ID = String(cfg.GA4_ID || "").trim();
+  const VALID = /^G-[A-Z0-9]{4,20}$/i.test(ID); // 측정 ID 모양
+  const HTTP = /^https?:$/.test(location.protocol); // 파일로 직접 열었을 때(file:)는 끈다
+
+  // 다른 코드는 항상 이 객체만 본다. 꺼져 있으면 track이 조용히 아무 일도 하지 않는다
+  const api = {
+    id: ID,
+    enabled: VALID && HTTP,
+    track: track,
+  };
+  window.BCWAnalytics = api;
+
+  if (!api.enabled) {
+    if (ID && !VALID) console.warn("[GA4] 측정 ID 모양이 아니어서 분석을 켜지 않았습니다:", ID);
+    return;
+  }
+
+  // gtag 표준 큐. 스크립트가 늦게 도착해도 그전 이벤트가 유실되지 않는다
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    window.dataLayer.push(arguments);
+  }
+  window.gtag = window.gtag || gtag;
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(ID);
+  script.onerror = () => {
+    // 광고 차단기 등으로 못 받아 와도 게임은 그대로 돈다
+    api.enabled = false;
+  };
+  document.head.appendChild(script);
+
+  gtag("js", new Date());
+  // IP 익명화 + 광고 신호 끔: 맞춤 광고·리마케팅 없이 이용 현황만 센다
+  gtag("config", ID, {
+    anonymize_ip: true,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
+
+  function track(name, params) {
+    if (!api.enabled || !name) return;
+    try {
+      gtag("event", String(name), params || {});
+    } catch (e) {
+      /* 분석 실패가 게임을 막지 않게 */
+    }
+  }
+})();
 
 
 // localStorage 래퍼: 저장소를 쓸 수 없는 환경(사파리 개인정보 보호 모드 등)에서도 앱이 멈추지 않게 한다.
@@ -6162,6 +6279,13 @@ class BotRunner {
     } catch (e) {}
   };
 
+  // GA4 이벤트 (js/analytics.js). config.js의 GA4_ID가 비어 있으면 아무 일도 하지 않는다
+  const track = (name, params) => {
+    try {
+      window.BCWAnalytics && window.BCWAnalytics.track(name, params);
+    } catch (e) {}
+  };
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
@@ -6602,6 +6726,12 @@ class BotRunner {
     // 친구와 대전은 방장이 CLEAR와 다음 판을 정해서 보낸다
     S.race = { round: 1, clears: 0 };
     S.clearing = false;
+    track("game_start", {
+      mode: S.mode || "battle",
+      theme: String(puzzle.themeId || "random"),
+      level: isOnline() ? "online" : S.level,
+      players: S.players.length,
+    });
     S.players.forEach((p) => {
       p.score = 0;
       p.items = [];
@@ -6736,6 +6866,7 @@ class BotRunner {
     }
     S.race.clears += 1;
     const round = S.race.round;
+    track("round_clear", { mode: S.mode || "battle", round, by_me: !!(S.me && by && by.id === S.me.id) });
     Sound.play("clear");
     vibrate([40, 50, 80]);
     const left = S.endsAt - Date.now();
@@ -7157,6 +7288,7 @@ class BotRunner {
     const inRoom = isOnline() && ON.room && ON.code;
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
+      channel: "result",
       title,
       description: desc,
       buttonTitle: inRoom ? "이 방에서 붙어보기" : "나도 도전하기",
@@ -7214,6 +7346,7 @@ class BotRunner {
     selectWordStart(firstWord());
 
     $("gameTitle").textContent = `싱글 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    track("game_start", { mode: "single", theme: String(puzzle.themeId || "random"), resumed: !!saved });
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
     $("resetBtn").classList.remove("hidden");
@@ -7311,6 +7444,7 @@ class BotRunner {
     S.lastRaceTick = 0;
     Store.set("bcw_single_mode", "race");
     newSingleBoard();
+    track("game_start", { mode: "single_race", theme: String((S.board && S.board.puzzle && S.board.puzzle.themeId) || S.singleTheme) });
     input.value = "";
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
@@ -7342,6 +7476,7 @@ class BotRunner {
     S.clearing = true;
     r.clears += 1;
     S.me.score += RACE_BONUS; // 클리어 보너스
+    track("round_clear", { mode: "single_race", round: r.round });
     r.base += S.me.score;
     S.me.score = 0;
     Sound.play("clear");
@@ -8460,27 +8595,30 @@ class BotRunner {
   // 주소에 ?share=copy 를 붙이면 시스템 공유창 없이 링크 복사만 해 본다 (동작 확인용)
   const SHARE_FORCE_COPY = /[?&]share=copy(&|$)/.test(location.search);
 
-  // 키가 없거나 SDK를 못 불러왔을 때: 폰 기본 공유창 → 링크 복사
+  // 키가 없거나 SDK를 못 불러왔을 때: 폰 기본 공유창 → 링크 복사. 실제로 쓴 방법을 돌려준다
   async function shareFallback(url, text) {
     if (navigator.share && !SHARE_FORCE_COPY) {
       try {
         await navigator.share({ title: SHARE_TITLE, text, url });
-        return;
+        return "web_share";
       } catch (e) {
-        if (e && e.name === "AbortError") return; // 사용자가 그냥 닫은 것
+        if (e && e.name === "AbortError") return "canceled"; // 사용자가 그냥 닫은 것
       }
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
       toast("초대 링크를 복사했어요! 카톡에 붙여넣기 하세요", "var(--accent)");
+      return "copy";
     } catch (e) {
       toast("아래 주소를 길게 눌러 복사해 주세요", "var(--danger)");
+      return "failed";
     }
   }
 
   // 카톡 말풍선(피드 카드)으로 보내기. 버튼은 항상 넘겨받은 링크로 연결된다
   async function shareToKakao(opts) {
     const url = opts.url;
+    const channel = opts.channel || "home";
     const link = { mobileWebUrl: url, webUrl: url };
     if (kakaoReady() && window.Kakao.Share && window.Kakao.Share.sendDefault) {
       try {
@@ -8494,12 +8632,14 @@ class BotRunner {
           },
           buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
         });
+        track("share_kakao", { channel, method: "kakao" });
         return;
       } catch (e) {
         console.warn("[공유] 카카오 공유 실패, 다른 방법으로 보냅니다", e);
       }
     }
-    await shareFallback(url, opts.text || SHARE_TITLE + " 같이 하자!");
+    const method = await shareFallback(url, opts.text || SHARE_TITLE + " 같이 하자!");
+    track("share_kakao", { channel, method });
   }
 
   const inviteText = () => `배틀 가로세로 낱말맞추기 같이 하자! 방 코드 ${ON.code}`;
@@ -8512,6 +8652,7 @@ class BotRunner {
     if (!ON.code) return;
     await shareToKakao({
       url: inviteUrl(),
+      channel: "invite",
       description: `방 코드 ${ON.code} · 링크를 누르면 바로 참가돼요`,
       buttonTitle: "지금 바로 참가하기",
       text: inviteText(),
@@ -8519,7 +8660,7 @@ class BotRunner {
   }
 
   async function shareHome() {
-    await shareToKakao({ url: sharePageUrl(), buttonTitle: "플레이하기" });
+    await shareToKakao({ url: sharePageUrl(), channel: "home", buttonTitle: "플레이하기" });
   }
 
   // ----- 대전 -----
