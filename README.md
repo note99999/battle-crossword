@@ -119,7 +119,8 @@
 - `Tab` 또는 다음 단어 버튼: 단어 넘기기
 - `Esc`: 입력 지우기
 - 칸을 누르면 그 단어 선택, 같은 칸을 한 번 더 누르면 가로/세로 전환
-- 🔊 버튼: 효과음 켜기/끄기
+- 🔊 버튼: 효과음 켜기/끄기 (클릭음·승패 보이스 포함해 전부 꺼진다)
+- 화면의 모든 버튼·카드·주제 칩·캐릭터·열쇠 줄·판 칸을 누르면 짧은 "톡" 클릭음이 난다.
 
 ---
 
@@ -160,7 +161,9 @@ js/generator.js   랜덤 판 생성기 (같은 seed + 같은 최근 단어 목�
                   최근 5~6판에 나온 단어(주제별 60개)는 무게를 4%로 낮추고 점수에서 −12점씩 깎아 잘 안 나오게 한다
 js/board.js       게임 규칙 (화면과 무관). 온라인 대전을 붙여도 그대로 재사용
 js/bots.js        CPU 상대 (난이도별 속도)
-js/sound.js       효과음(Web Audio 합성) + 상황별 배경음악 3트랙(lobby·play·fever) 제어
+js/sound.js       효과음(Web Audio 합성 + 승패 보이스 mp3) + 상황별 배경음악 3트랙(lobby·play·fever) 제어
+assets/sfx-win/lose/draw.mp3   승패 아나운서 보이스("You win!"·"You lose."·"Draw!") + 짧은 팡파레. 각 10~12KB
+tools/make_sfx.py  승패 보이스 생성기 (edge-tts + numpy 팡파레 + ffmpeg 믹싱)
 js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, 결과)
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
@@ -398,3 +401,8 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
 - [ ] 친구와 실제 폰으로 온라인 대전 해보기 (지금은 같은 컴퓨터 탭 두 개로만 시험함)
 - [ ] 사람이 많아지면 중계를 Supabase로 바꾸기
 - [ ] (선택) 매일 퍼즐 + 결과 공유 기능
+- 2026-12-08 **버튼 클릭음 + 승패 보이스**:
+  - 문서 전체 클릭 위임(`TAP_SELECTOR`) 하나로 버튼·주제 칩·캐릭터·열쇠 줄·판 칸마다 "톡"이 울린다. 같은 클릭으로 정답·오답·아이템 효과음이 나면 그 소리만 난다(중복 방지).
+  - `tap`/`select`를 0.05초 팝(노이즈 클릭 + 520→300Hz 몸통)으로 다듬었다.
+  - 승패는 `assets/sfx-win/lose/draw.mp3`(아나운서 보이스 + 팡파레)를 재생하고, 실패하면 기존 Web Audio 합성음으로 폴백. 음소거면 재생하지 않는다.
+  - 싱글 타임어택 종료는 최고 기록이면 승리 보이스, 아니면 CLEAR 팡파레(무승부 보이스는 공동 1위일 때만).
