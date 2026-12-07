@@ -12,7 +12,7 @@
 const PUZZLE_SIZE = 7; // 판 크기 (7×7)
 const PUZZLE_TARGET_WORDS = 11; // 한 판에 넣으려고 하는 단어 수
 const PUZZLE_MIN_WORDS = 6; // 검사기(tools/check_puzzles.js)가 이보다 적은 판이 나오는지 확인한다
-const PUZZLE_ATTEMPTS = 600; // 판을 몇 번 짜 보고 고를지 (최근 단어를 피하다 보면 단어 수가 꽉 찬 판이 드물어서 넉넉히 짠다. 한 판 30~60ms)
+const PUZZLE_ATTEMPTS = 400; // 판을 몇 번 짜 보고 고를지 (최근 단어를 피하면 단어 수가 꽉 찬 판이 드물어서 넉넉히 짠다. 판 하나 0.15~0.2초)
 const PUZZLE_MAX_EXTRA = 0; // 평소에는 다른 주제 단어를 섞지 않는다 (고른 주제 단어만으로 판을 짠다)
 const PUZZLE_RESCUE_EXTRA = 4; // 그래도 단어가 PUZZLE_MIN_WORDS보다 적으면 그때만 다른 주제 단어를 최대 몇 개 빌릴지 (UI에 [다른 주제] 표시)
 const PUZZLE_CANDIDATES = 12; // 마지막에 고를 상위 후보 수 (이 중에서 랜덤으로 하나)
