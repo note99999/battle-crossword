@@ -1288,6 +1288,29 @@ button {
   -webkit-user-select: text;
 }
 
+.kakao-share-btn {
+  width: 100%;
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: none;
+  background: #fee500;
+  color: #191600;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(254, 229, 0, 0.18);
+}
+
+.kakao-share-btn:active {
+  transform: scale(0.985);
+}
+
+.kakao-share-btn.small {
+  padding: 10px;
+  font-size: 13.5px;
+  box-shadow: none;
+}
+
 .invite-btn {
   width: 100%;
   padding: 12px;

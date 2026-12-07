@@ -110,8 +110,10 @@ docs/CONVERSATION_NOTES.md   대화 전체 정리 (질문별 답, 비교표, 결
 standalone/battle-crossword.html   파일 하나짜리 게임. 이것만 보내도 실행됨
 original/crossword_quiz_code_20261203.zip   처음 받은 원본 코드
 
-index.html        화면 뼈대 (홈 / 대기실 / 게임 화면 / 팝업)
+index.html        화면 뼈대 (홈 / 대기실 / 게임 화면 / 팝업) + 카톡 미리보기(OG) 메타 태그
 css/style.css     디자인 (다크·라이트 테마 자동)
+assets/og-thumb.png   카톡·문자 링크 미리보기 썸네일 (1200×630, tools/gen_og_thumb.py로 생성)
+js/config.js      카카오 JavaScript 키 한 줄 (비어 있으면 링크 공유로 자동 대체)
 js/store.js       브라우저 저장소 래퍼 (저장이 막혀도 앱이 안 멈추게)
 js/wordbank.js    주제별 단어장 (단어 + 뜻풀이)  ← 단어·주제를 추가할 때는 여기만 고치면 된다
 js/net.js         온라인 대전 통신 (공개 중계 서버 접속, 방 코드)
@@ -125,6 +127,7 @@ js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, �
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
+tools/gen_og_thumb.py     카톡 미리보기 썸네일(assets/og-thumb.png) 생성 (Python Pillow)
 ```
 
 코드를 고친 뒤 `standalone/battle-crossword.html`도 새로 만들려면:
@@ -174,6 +177,14 @@ node tools/check_puzzles.js
 - `BATTLE_SECONDS = 180` 배틀 제한시간(초)
 - `BATTLE_HINTS = 2` 배틀 힌트 횟수
 - `POINTS_PER_LETTER = 10` 글자당 점수
+
+### 카톡 초대 카드 · 공유 (`js/config.js`)
+- 카톡 말풍선 카드로 초대하려면 카카오 **JavaScript 키**를 `js/config.js`의 `KAKAO_JS_KEY` 한 곳에 넣으면 된다.
+- 키 발급: https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가 → **앱 설정 > 플랫폼 > Web**에 `https://note99999.github.io` 등록 → **앱 키 > JavaScript 키** 복사.
+- 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
+- 카드 그림은 `assets/og-thumb.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()`에서 고친다.
+- 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
+- JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
 ### CPU 속도 (`js/bots.js`의 `BOT_LEVELS`)
 - `secPerLetter: [최소, 최대]` 모르는 글자 하나당 걸리는 시간(초). 숫자를 키우면 느려진다.

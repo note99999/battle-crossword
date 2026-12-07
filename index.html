@@ -4,8 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>배틀 가로세로 낱말맞추기</title>
+  <meta name="description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.">
+  <!-- 링크를 카톡·문자에 붙였을 때 뜨는 미리보기 카드 -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
+  <meta property="og:title" content="배틀 가로세로 낱말맞추기">
+  <meta property="og:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.">
+  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-thumb.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="배틀 가로세로 낱말맞추기 - 7×7 낱말 배틀">
+  <meta property="og:url" content="https://note99999.github.io/battle-crossword/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="배틀 가로세로 낱말맞추기">
+  <meta name="twitter:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전!">
+  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-thumb.png">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207i">
+  <link rel="stylesheet" href="css/style.css?v=20261207j">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -71,6 +86,7 @@
     </div>
 
     <div class="record" id="homeRecord"></div>
+    <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
     <p class="home-note">위 4개는 CPU와 대전 · 친구와 대전은 링크로 초대</p>
   </section>
 
@@ -92,6 +108,7 @@
         <div class="card-label">방 만들기</div>
         <p class="online-help">방을 만들고 초대 링크를 카톡으로 보내세요. 2~4명이 함께할 수 있어요.</p>
         <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
+        <button class="kakao-share-btn small" id="entryShareBtn" type="button">💬 카톡으로 게임 링크 공유</button>
       </div>
       <div class="card">
         <div class="card-label">코드로 들어가기</div>
@@ -107,7 +124,8 @@
       <div class="card room-code-card">
         <div class="card-label">방 코드</div>
         <div class="room-code" id="roomCode">-----</div>
-        <button class="invite-btn" id="inviteBtn" type="button">🔗 친구 초대하기 (링크 보내기)</button>
+        <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">💬 카톡으로 초대하기</button>
+        <button class="invite-btn" id="inviteBtn" type="button">🔗 링크 복사 · 다른 앱으로 보내기</button>
         <div class="invite-url" id="inviteUrl"></div>
       </div>
       <div class="card">
@@ -302,13 +320,17 @@
     </div>
   </div>
 
-  <script src="js/store.js?v=20261207i"></script>
-  <script src="js/wordbank.js?v=20261207i"></script>
-  <script src="js/sound.js?v=20261207i"></script>
-  <script src="js/board.js?v=20261207i"></script>
-  <script src="js/generator.js?v=20261207i"></script>
-  <script src="js/net.js?v=20261207i"></script>
-  <script src="js/bots.js?v=20261207i"></script>
-  <script src="js/app.js?v=20261207i"></script>
+  <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
+  <!-- 카톡 공유 키는 이 파일 한 줄만 고치면 된다 -->
+  <script src="js/config.js?v=20261207j"></script>
+  <script src="js/store.js?v=20261207j"></script>
+  <script src="js/wordbank.js?v=20261207j"></script>
+  <script src="js/sound.js?v=20261207j"></script>
+  <script src="js/board.js?v=20261207j"></script>
+  <script src="js/generator.js?v=20261207j"></script>
+  <script src="js/net.js?v=20261207j"></script>
+  <script src="js/bots.js?v=20261207j"></script>
+  <script src="js/app.js?v=20261207j"></script>
 </body>
 </html>
