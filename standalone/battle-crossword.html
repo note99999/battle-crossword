@@ -1429,6 +1429,11 @@ button {
 }
 
 /* ❄️ 입력 얼리기: 입력창과 버튼을 잠시 잠근다 */
+/* 얼음 동안은 입력칸을 흐리게(disabled) 두지 않고 얼음판이 또렷하게 보이게 */
+.answer-section.frozen {
+  opacity: 1 !important;
+}
+
 .answer-section.frozen::after {
   content: "❄️ 입력 얼음!";
   position: absolute;
