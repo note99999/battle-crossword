@@ -117,6 +117,19 @@ for cx, cy, dx, dy in [(26, 26, 1, 1), (W - 26, 26, -1, 1), (26, H - 26, 1, -1),
     d.line([(cx, cy), (cx + dx * 48, cy)], fill=AMBER, width=2)
     d.line([(cx, cy), (cx, cy + dy * 48)], fill=AMBER, width=2)
 
+# ---------- 스캔라인 · 비네트 (카드 위에 덮지 않고 배경에만) ----------
+scan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+sdw = ImageDraw.Draw(scan)
+for y in range(0, H, 4):
+    sdw.line([(0, y), (W, y)], fill=(0, 0, 0, 16))
+img = Image.alpha_composite(img.convert("RGBA"), scan).convert("RGB")
+
+vign = Image.new("L", (W, H), 0)
+vd = ImageDraw.Draw(vign)
+vd.rounded_rectangle([10, 8, W - 10, H - 8], radius=200, fill=255)
+vign = vign.filter(ImageFilter.GaussianBlur(80))
+img = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img, vign.point(lambda v: 255 - int(v * 0.62)))
+
 # ---------- 카드 ----------
 # 카드 뒤 앰버 글로우
 pg = Image.new("RGB", (W, H), (0, 0, 0))
@@ -190,10 +203,10 @@ d.rounded_rectangle([CX - 40, title_y + 96, CX + 40, title_y + 99], radius=2, fi
 
 # ---------- 미니 7x7 격자 ----------
 N = 7
-cell, gap = 39, 4.5
+cell, gap = 37, 4
 bw = N * cell + (N - 1) * gap  # 289
 bx = CX - bw / 2
-by = PY + 170
+by = PY + 172
 
 # 격자 그림자
 sh = Image.new("RGB", (W, H), (0, 0, 0))
@@ -240,7 +253,7 @@ img = screen(img, ag.filter(ImageFilter.GaussianBlur(24)))
 d = ImageDraw.Draw(img)
 
 # ---------- 태그라인 ----------
-d.text((CX, PY + 488), "뜻풀이를 보고 단어를 먼저 맞히는", font=f_tag, fill=MUTED, anchor="mm")
+d.text((CX, PY + 475), "뜻풀이를 보고 단어를 먼저 맞히는", font=f_tag, fill=MUTED, anchor="mm")
 
 # ---------- 칩 ----------
 chips = [("2~4명 실시간 대전", GREEN), ("링크만 누르면 참가", BLUE), ("무료", AMBER_LIGHT)]
@@ -248,7 +261,7 @@ pad_x, chip_h, chip_gap = 15, 33, 10
 widths = [d.textlength(t, font=f_chip) + pad_x * 2 for t, _ in chips]
 total_w = sum(widths) + chip_gap * (len(chips) - 1)
 cx0 = CX - total_w / 2
-cy0 = PY + 508
+cy0 = PY + 497
 for (label, color), cw in zip(chips, widths):
     d.rounded_rectangle([cx0, cy0, cx0 + cw, cy0 + chip_h], radius=chip_h / 2,
                         fill=(color[0] // 8, color[1] // 8, color[2] // 8), outline=color, width=1)
@@ -273,18 +286,6 @@ def side_label(x, text, color):
 side_label(240, "REALTIME WORD BATTLE", (150, 118, 58, 230))
 side_label(960, "2~4 PLAYERS", (150, 118, 58, 230))
 
-# ---------- 스캔라인 · 비네트 ----------
-scan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-sdw = ImageDraw.Draw(scan)
-for y in range(0, H, 4):
-    sdw.line([(0, y), (W, y)], fill=(0, 0, 0, 14))
-img = Image.alpha_composite(img.convert("RGBA"), scan).convert("RGB")
-
-vign = Image.new("L", (W, H), 0)
-vd = ImageDraw.Draw(vign)
-vd.rounded_rectangle([10, 8, W - 10, H - 8], radius=200, fill=255)
-vign = vign.filter(ImageFilter.GaussianBlur(80))
-img = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img, vign.point(lambda v: 255 - int(v * 0.45)))
 
 OUT_WIDE.parent.mkdir(parents=True, exist_ok=True)
 img.save(OUT_WIDE, "PNG", optimize=True)
