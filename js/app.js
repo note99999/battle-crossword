@@ -2195,23 +2195,93 @@
     }
   }
 
-  async function invite() {
-    const url = inviteUrl();
-    const text = `배틀 가로세로 낱말맞추기 같이 하자! 방 코드 ${ON.code}`;
-    if (navigator.share) {
+  // ---------- 공유 (카톡 카드 · 링크) ----------
+  const SHARE_TITLE = "배틀 가로세로 낱말맞추기";
+  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀! 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
+  const SHARE_IMG = SHARE_BASE + "assets/og-thumb.png";
+
+  // 지금 열린 주소(초대 링크) 그대로. 파일로 직접 열었을 때는 배포 주소를 쓴다
+  function sharePageUrl() {
+    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : SHARE_BASE;
+  }
+
+  // js/config.js 에 키를 넣었을 때만 카톡 SDK를 쓴다. 키가 없으면 false
+  function kakaoReady() {
+    const cfg = window.BCW_CONFIG || {};
+    const key = String(cfg.KAKAO_JS_KEY || "").trim();
+    if (!key || !window.Kakao) return false;
+    try {
+      if (!window.Kakao.isInitialized()) window.Kakao.init(key);
+      return !!window.Kakao.isInitialized();
+    } catch (e) {
+      console.warn("[공유] 카카오 초기화 실패", e);
+      return false;
+    }
+  }
+
+  // 주소에 ?share=copy 를 붙이면 시스템 공유창 없이 링크 복사만 해 본다 (동작 확인용)
+  const SHARE_FORCE_COPY = /[?&]share=copy(&|$)/.test(location.search);
+
+  // 키가 없거나 SDK를 못 불러왔을 때: 폰 기본 공유창 → 링크 복사
+  async function shareFallback(url, text) {
+    if (navigator.share && !SHARE_FORCE_COPY) {
       try {
-        await navigator.share({ title: "배틀 가로세로 낱말맞추기", text, url });
+        await navigator.share({ title: SHARE_TITLE, text, url });
         return;
       } catch (e) {
-        if (e && e.name === "AbortError") return;
+        if (e && e.name === "AbortError") return; // 사용자가 그냥 닫은 것
       }
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      toast("초대 링크를 복사했어요. 카톡에 붙여넣기 하세요!");
+      toast("초대 링크를 복사했어요! 카톡에 붙여넣기 하세요", "var(--accent)");
     } catch (e) {
-      toast("아래 주소를 길게 눌러 복사해 주세요");
+      toast("아래 주소를 길게 눌러 복사해 주세요", "var(--danger)");
     }
+  }
+
+  // 카톡 말풍선(피드 카드)으로 보내기. 버튼은 항상 넘겨받은 링크로 연결된다
+  async function shareToKakao(opts) {
+    const url = opts.url;
+    const link = { mobileWebUrl: url, webUrl: url };
+    if (kakaoReady() && window.Kakao.Share && window.Kakao.Share.sendDefault) {
+      try {
+        window.Kakao.Share.sendDefault({
+          objectType: "feed",
+          content: {
+            title: opts.title || SHARE_TITLE,
+            description: opts.description || SHARE_DESC,
+            imageUrl: SHARE_IMG,
+            link,
+          },
+          buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
+        });
+        return;
+      } catch (e) {
+        console.warn("[공유] 카카오 공유 실패, 다른 방법으로 보냅니다", e);
+      }
+    }
+    await shareFallback(url, opts.text || SHARE_TITLE + " 같이 하자!");
+  }
+
+  const inviteText = () => `배틀 가로세로 낱말맞추기 같이 하자! 방 코드 ${ON.code}`;
+
+  async function invite() {
+    await shareFallback(inviteUrl(), inviteText());
+  }
+
+  async function inviteKakao() {
+    if (!ON.code) return;
+    await shareToKakao({
+      url: inviteUrl(),
+      description: `방 코드 ${ON.code} · 링크를 누르면 바로 참가돼요`,
+      buttonTitle: "지금 바로 참가하기",
+      text: inviteText(),
+    });
+  }
+
+  async function shareHome() {
+    await shareToKakao({ url: sharePageUrl(), buttonTitle: "플레이하기" });
   }
 
   // ----- 대전 -----
@@ -2431,6 +2501,9 @@
     joinRoom($("joinCode").value);
   });
   $("inviteBtn").addEventListener("click", invite);
+  $("kakaoInviteBtn").addEventListener("click", inviteKakao);
+  $("homeShareBtn").addEventListener("click", shareHome);
+  $("entryShareBtn").addEventListener("click", shareHome);
   $("roomStart").addEventListener("click", hostStart);
   $("onlineName").addEventListener("input", (e) => Store.set("bcw_name", e.target.value.trim().slice(0, 8)));
   document.querySelectorAll("#roomModeSeg button").forEach((btn) =>
