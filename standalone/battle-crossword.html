@@ -7677,9 +7677,15 @@ class BotRunner {
   function setOnlineStatus(text) {
     $("onlineStatus").textContent = text || "무료 공개 중계 서버로 연결돼요. 닉네임과 게임 진행만 오가요.";
   }
+  // 앱(Capacitor) 안에서 도는지. 앱 안의 화면 주소는 https://localhost 라서 그대로 공유하면 친구가 못 연다
+  const isNativeApp = () =>
+    !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  // 공유·초대 링크의 바탕 주소: 웹에서 열었으면 지금 주소, 앱이나 파일로 열었으면 배포 주소
+  function shareBaseUrl() {
+    return /^https?:$/.test(location.protocol) && !isNativeApp() ? location.origin + location.pathname : SHARE_BASE;
+  }
   function inviteUrl() {
-    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : SHARE_BASE;
-    return `${base}?room=${ON.code}`;
+    return `${shareBaseUrl()}?room=${ON.code}`;
   }
 
   function openOnline(prefillCode) {
@@ -8044,9 +8050,9 @@ class BotRunner {
   const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀! 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
   const SHARE_IMG = SHARE_BASE + "assets/og-thumb.png";
 
-  // 지금 열린 주소(초대 링크) 그대로. 파일로 직접 열었을 때는 배포 주소를 쓴다
+  // 지금 열린 주소 그대로. 앱이나 파일로 열었을 때는 배포 주소를 쓴다
   function sharePageUrl() {
-    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : SHARE_BASE;
+    return shareBaseUrl();
   }
 
   // js/config.js 에 키를 넣었을 때만 카톡 SDK를 쓴다. 키가 없으면 false
