@@ -8931,7 +8931,7 @@ class BotRunner {
       const rank = me ? rankInfo(readProfile()).rank : s.rank;
       const acts = [];
       // 팀 이동: 방장은 누구든, 손님은 자기 자리만 (방장이 실제로 옮긴다)
-      if (ON.rmode === "team22" && ON.phase !== "game" && (ON.isHost || me)) {
+      if (ON.rmode === "team22" && ON.phase !== "game" && !s.bot && (ON.isHost || me)) {
         acts.push(`<button type="button" class="mini-btn move" data-move="${esc(s.id)}">팀 이동</button>`);
       }
       if (ON.isHost && s.bot && ON.phase !== "game") {
