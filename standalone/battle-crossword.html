@@ -3271,7 +3271,7 @@ class BotRunner {
     S.hintsLeft = BATTLE_HINTS;
     S.timeLeft = BATTLE_SECONDS;
     input.value = "";
-    selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)));
+    selectWordStart(firstWord());
 
     $("gameTitle").textContent = `${MODES[S.mode].title} · ${puzzle.emoji} ${puzzle.name}`;
     $("singleHeader").classList.add("hidden");
@@ -3475,7 +3475,7 @@ class BotRunner {
     saveSingle();
 
     input.value = "";
-    selectWordStart(S.board.ordered.find((w) => !S.board.isSolved(w)) || S.board.ordered[0]);
+    selectWordStart(firstWord());
 
     $("gameTitle").textContent = `싱글 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
     $("singleHeader").classList.remove("hidden");
@@ -3544,6 +3544,14 @@ class BotRunner {
   }
 
   // 단어를 고르고 커서를 아직 안 보이는 첫 칸에 둔다
+  // 처음 고를 단어: 첫 글자가 공개된 1번 칸에서 시작하는 단어 (가로가 있으면 가로).
+  // 이미 풀었으면 아직 안 푼 단어 중 첫 번째
+  function firstWord() {
+    const b = S.board;
+    const open = b.ordered.filter((w) => !b.isSolved(w));
+    return open.find((w) => b.given.has(w.cells[0])) || open[0] || b.ordered[0];
+  }
+
   function selectWordStart(w) {
     if (!w) return;
     const k = w.cells.find((x) => !S.board.isKnown(x)) || w.cells[0];
