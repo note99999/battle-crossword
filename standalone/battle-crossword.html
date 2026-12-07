@@ -4214,7 +4214,8 @@ class BotRunner {
   // 온라인 대전: 아이템 사용을 모두에게 알린다 (점수 2배도 함께 알려야 점수가 서로 맞는다)
   function sendItemMessage(kind, toId) {
     if (!isOnline() || !ON.room || !ON.gameId) return;
-    const msg = { t: "item", g: ON.gameId, k: kind };
+    // by를 같이 보내야 받는 사람 화면에서 "누가 썼는지"를 알 수 있다 (from은 통신용)
+    const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId };
     if (toId) msg.to = toId;
     sendRoom(msg);
   }
