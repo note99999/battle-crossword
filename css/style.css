@@ -1131,3 +1131,121 @@ button {
   35% { transform: scale(1); opacity: 1; }
   100% { transform: scale(0.9); opacity: 0.9; }
 }
+
+/* ---------- 친구와 대전 ---------- */
+.mode-card.wide {
+  grid-column: 1 / -1;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.online-help {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.join-row {
+  display: flex;
+  gap: 8px;
+}
+
+.join-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--card-border);
+  background: var(--bg);
+  color: var(--text-main);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.join-row input:focus {
+  border-color: var(--primary);
+}
+
+.join-btn {
+  padding: 0 20px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.room-code-card {
+  align-items: center;
+  text-align: center;
+}
+
+.room-code {
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: var(--accent);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.invite-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid #fee500;
+  background: color-mix(in srgb, #fee500 18%, transparent);
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.invite-url {
+  font-size: 11px;
+  color: var(--text-muted);
+  word-break: break-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.label-note {
+  font-weight: 500;
+}
+
+.seg.seg2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.seg button:disabled {
+  cursor: default;
+}
+
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.online-wait {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 8px 0;
+}
+
+.slot.offline {
+  opacity: 0.45;
+}

@@ -45,10 +45,73 @@
         <span class="mode-name">2:2</span>
         <span class="mode-desc">동료와 힘을 합치는<br>팀 대결</span>
       </button>
+      <button class="mode-card wide" data-mode="online" type="button" style="--mc:#ec4899">
+        <span class="mode-icon">🌐</span>
+        <span class="mode-name">친구와 대전</span>
+        <span class="mode-desc">방 만들고 링크 보내면 끝! 2~4명이 함께해요</span>
+      </button>
     </div>
 
     <div class="record" id="homeRecord"></div>
-    <p class="home-note">지금은 CPU와 대전해요 · 온라인 대전은 준비 중</p>
+    <p class="home-note">위 4개는 CPU와 대전 · 친구와 대전은 링크로 초대</p>
+  </section>
+
+  <!-- ===== 친구와 대전 ===== -->
+  <section class="screen hidden" id="screenOnline">
+    <header class="bar">
+      <button class="icon-btn" id="onlineBack" type="button" aria-label="홈으로">←</button>
+      <h2>🌐 친구와 대전</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <!-- 방에 들어가기 전 -->
+    <div class="stack" id="onlineEntry">
+      <label class="name-field">
+        <span>닉네임</span>
+        <input id="onlineName" maxlength="8" placeholder="친구가 알아볼 이름" autocomplete="off">
+      </label>
+      <div class="card">
+        <div class="card-label">방 만들기</div>
+        <p class="online-help">방을 만들고 초대 링크를 카톡으로 보내세요. 2~4명이 함께할 수 있어요.</p>
+        <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
+      </div>
+      <div class="card">
+        <div class="card-label">코드로 들어가기</div>
+        <form class="join-row" id="joinForm">
+          <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="join-btn" id="joinBtn" type="submit">입장</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 방 안 (대기실) -->
+    <div class="stack hidden" id="onlineRoom">
+      <div class="card room-code-card">
+        <div class="card-label">방 코드</div>
+        <div class="room-code" id="roomCode">-----</div>
+        <button class="invite-btn" id="inviteBtn" type="button">🔗 친구 초대하기 (링크 보내기)</button>
+        <div class="invite-url" id="inviteUrl"></div>
+      </div>
+      <div class="card">
+        <div class="card-label">주제 <span class="label-note" id="themeNote"></span></div>
+        <div class="theme-chips" id="roomThemes"></div>
+      </div>
+      <div class="card hidden" id="roomModeCard">
+        <div class="card-label">방식 (4명일 때)</div>
+        <div class="seg seg2" id="roomModeSeg">
+          <button type="button" data-team="0">개인전</button>
+          <button type="button" data-team="1">2:2 팀전</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">참가자 <span id="roomCount"></span></div>
+        <div class="slots" id="roomSlots"></div>
+      </div>
+      <button class="primary-btn" id="roomStart" type="button">시작!</button>
+      <p class="online-wait hidden" id="roomWait"></p>
+    </div>
+
+    <p class="home-note" id="onlineStatus">무료 공개 중계 서버로 연결돼요. 닉네임과 게임 진행만 오가요.</p>
   </section>
 
   <!-- ===== 대기실 ===== -->
@@ -198,6 +261,7 @@
   <script src="js/sound.js"></script>
   <script src="js/board.js"></script>
   <script src="js/generator.js"></script>
+  <script src="js/net.js"></script>
   <script src="js/bots.js"></script>
   <script src="js/app.js"></script>
 </body>
