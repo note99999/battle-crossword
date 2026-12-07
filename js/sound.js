@@ -42,6 +42,16 @@ const Sound = (() => {
       tone(140, 0.22, { type: "sawtooth", vol: 0.06, delay: 0.09 });
     },
     hint: () => tone(1046, 0.14, { vol: 0.1, slide: 1568 }),
+    item: () => seq([784, 988, 1319], 0.06, { dur: 0.13, type: "triangle", vol: 0.11 }),
+    ink: () => {
+      tone(240, 0.32, { type: "sawtooth", vol: 0.05, slide: 90 });
+      tone(150, 0.26, { type: "sine", vol: 0.05, delay: 0.1, slide: 70 });
+    },
+    freeze: () => {
+      tone(1568, 0.1, { type: "sine", vol: 0.08 });
+      tone(2093, 0.16, { type: "sine", vol: 0.06, delay: 0.07 });
+      tone(1046, 0.2, { type: "sine", vol: 0.05, delay: 0.16 });
+    },
     opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.045 }),
     ally: () => seq([587, 880], 0.07, { dur: 0.12, type: "triangle", vol: 0.1 }),
     count: () => tone(587, 0.14, { type: "square", vol: 0.06 }),

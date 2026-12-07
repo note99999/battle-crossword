@@ -9,8 +9,9 @@
 const PUZZLE_SIZE = 7; // 판 크기 (7×7)
 const PUZZLE_TARGET_WORDS = 11; // 한 판에 넣으려고 하는 단어 수
 const PUZZLE_MIN_WORDS = 6; // 검사기(tools/check_puzzles.js)가 이보다 적은 판이 나오는지 확인한다
-const PUZZLE_ATTEMPTS = 150; // 판을 몇 번 짜 보고 가장 좋은 것을 고를지
-const PUZZLE_MAX_EXTRA = 3; // 주제 단어로 더 이을 데가 없을 때 다른 주제 단어를 최대 몇 개 빌려 올지
+const PUZZLE_ATTEMPTS = 240; // 판을 몇 번 짜 보고 가장 좋은 것을 고를지
+const PUZZLE_MAX_EXTRA = 0; // 평소에는 다른 주제 단어를 섞지 않는다 (고른 주제 단어만으로 판을 짠다)
+const PUZZLE_RESCUE_EXTRA = 4; // 그래도 단어가 PUZZLE_MIN_WORDS보다 적으면 그때만 다른 주제 단어를 최대 몇 개 빌릴지 (UI에 [다른 주제] 표시)
 const RANDOM_THEME = "random";
 
 // 시드를 받는 난수 (mulberry32)
@@ -34,8 +35,8 @@ const rngShuffle = (arr, rng) => {
 };
 const themeById = (id) => THEMES.find((t) => t.id === id);
 
-// 판 한 번 짜기
-function layoutOnce(entries, extras, size, rng) {
+// 판 한 번 짜기 (maxExtra: 이번 판에서 다른 주제 단어를 빌릴 수 있는 최대 개수)
+function layoutOnce(entries, extras, size, rng, maxExtra = 0) {
   const grid = {}; // 칸 → { ch, h, v } (h/v: 그 방향 단어가 지나가는지)
   const at = (r, c) => grid[key(r, c)];
   const placed = [];
@@ -117,7 +118,7 @@ function layoutOnce(entries, extras, size, rng) {
     let options = collect(pool);
     let extra = false;
     // 주제 단어로는 더 이을 데가 없으면 다른 주제 단어를 조금 빌려 온다
-    if (!options.length && extraUsed < PUZZLE_MAX_EXTRA && extras.length) {
+    if (!options.length && extraUsed < maxExtra && extras.length) {
       options = collect(extras);
       extra = true;
     }
@@ -142,18 +143,28 @@ function generatePuzzle(themeId, seed = newSeed()) {
   const rng = makeRng(seed);
   const theme = themeId === RANDOM_THEME || !themeById(themeId) ? THEMES[Math.floor(rng() * THEMES.length)] : themeById(themeId);
   const entries = theme.words.map(([word, clue]) => ({ word, clue }));
-  // 빌려 올 수 있는 다른 주제 단어 (주제 단어와 같은 단어는 뺀다)
+  // 빌려 올 수 있는 다른 주제 단어 (주제 단어와 같은 단어는 뺀다).
+  // 평소에는 쓰지 않고, 주제 단어만으로 최소 개수를 못 채울 때만 구제용으로 쓴다.
   const own = new Set(theme.words.map(([w]) => w));
   const extras = rngShuffle(
-    THEMES.filter((t) => t !== theme).flatMap((t) => t.words.filter(([w]) => !own.has(w)).map(([word, clue]) => ({ word, clue }))),
+    THEMES.filter((t) => t !== theme).flatMap((t) =>
+      t.words.filter(([w]) => !own.has(w)).map(([word, clue]) => ({ word, clue, extra: true, fromTheme: t.name }))
+    ),
     rng
   ).slice(0, 250);
 
+  // 단어 수가 많은 판을 우선하고, 같으면 겹침이 많은 판을 고른다
+  const better = (a, b) => (a.placed.length !== b.placed.length ? a.placed.length > b.placed.length : a.score > b.score);
   let best = null;
-  for (let i = 0; i < PUZZLE_ATTEMPTS; i++) {
-    const res = layoutOnce(entries, extras, PUZZLE_SIZE, rng);
-    if (!best || res.score > best.score) best = res;
-    if (res.placed.length >= PUZZLE_TARGET_WORDS && i >= 15) break;
+  for (let round = 0; round < 2; round++) {
+    const maxExtra = round === 0 ? PUZZLE_MAX_EXTRA : PUZZLE_RESCUE_EXTRA;
+    // 1차에서 이미 최소 단어 수를 넘겼으면 다른 주제 단어는 쓰지 않는다
+    if (round === 1 && (!best || best.placed.length >= PUZZLE_MIN_WORDS || !PUZZLE_RESCUE_EXTRA)) break;
+    for (let i = 0; i < PUZZLE_ATTEMPTS; i++) {
+      const res = layoutOnce(entries, extras, PUZZLE_SIZE, rng, maxExtra);
+      if (!best || better(res, best)) best = res;
+      if (res.placed.length >= PUZZLE_TARGET_WORDS && i >= 15) break;
+    }
   }
 
   // 판 가운데로 옮긴다
@@ -175,6 +186,14 @@ function generatePuzzle(themeId, seed = newSeed()) {
     emoji: theme.emoji,
     seed,
     size: PUZZLE_SIZE,
-    words: best.placed.map((p) => ({ word: p.entry.word, dir: p.dir, r: p.r + offR, c: p.c + offC, clue: p.entry.clue })),
+    mixed: best.placed.some((p) => p.entry.extra),
+    words: best.placed.map((p) => ({
+      word: p.entry.word,
+      dir: p.dir,
+      r: p.r + offR,
+      c: p.c + offC,
+      clue: p.entry.clue,
+      ...(p.entry.extra ? { extra: true, fromTheme: p.entry.fromTheme } : {}),
+    })),
   };
 }
