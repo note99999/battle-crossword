@@ -92,6 +92,7 @@
   const RANK_MIN = [0, 1000, 3000, 6000, 10000, 15000, 22000, 30000, 40000, 52000, 70000];
   const PROFILE_KEY = "bcw_profile";
   const RACE_BONUS = 200; // 라운드 클리어 보너스
+  const CLEAR_PAUSE = 2200; // CLEAR! 연출을 보여 주는 시간
   const SINGLE_RACE_SECONDS = 180; // 싱글 타임어택 3분
 
   // ---------- 상태 ----------
@@ -694,11 +695,12 @@
       }, 1200);
       return;
     }
+    const pause = Number(S.clearPause) > 0 ? Number(S.clearPause) : CLEAR_PAUSE;
     S.roundTimer = setTimeout(() => {
       hideClearFx();
       if (!S.running) return;
       nextRound();
-    }, 2200);
+    }, pause);
   }
 
   function nextRound() {
@@ -1209,6 +1211,7 @@
       }, 1200);
       return;
     }
+    const pause = Number(S.clearPause) > 0 ? Number(S.clearPause) : CLEAR_PAUSE;
     S.roundTimer = setTimeout(() => {
       hideClearFx();
       if (!r.active) return;
@@ -1217,7 +1220,7 @@
       S.clearing = false;
       renderAll();
       focusInput();
-    }, 2200);
+    }, pause);
   }
 
   function endSingleRace() {
