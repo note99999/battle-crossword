@@ -698,7 +698,7 @@
       hideClearFx();
       if (!S.running) return;
       nextRound();
-    }, 1500);
+    }, 2200);
   }
 
   function nextRound() {
@@ -1217,7 +1217,7 @@
       S.clearing = false;
       renderAll();
       focusInput();
-    }, 1500);
+    }, 2200);
   }
 
   function endSingleRace() {
