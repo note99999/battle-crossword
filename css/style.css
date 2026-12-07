@@ -1439,7 +1439,7 @@ button {
 }
 
 .answer-section.frozen::after {
-  content: "❄️ 입력 얼음!";
+  content: "❄️ 얼음! 잠깐 못 내요";
   position: absolute;
   inset: -2px;
   z-index: 6;
@@ -1944,4 +1944,86 @@ button {
     width: 40px;
     height: 40px;
   }
+}
+
+/* ---------- 폰에서 판이 아래로 밀리지 않게: 점수판을 한 줄로 ----------
+   미니보드는 왼쪽에 작게, 이름·점수는 오른쪽에 두 줄로 */
+.score-chip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "mid name" "mid score";
+  align-items: center;
+  justify-items: start;
+  column-gap: 6px;
+  row-gap: 0;
+  padding: 5px 6px;
+  border-top: 1px solid var(--card-border);
+  border-left: 4px solid var(--pc);
+}
+
+.score-chip .sc-mid {
+  grid-area: mid;
+  width: 38px;
+  max-width: 38px;
+}
+
+.score-chip .mm {
+  padding: 1px;
+  border-radius: 4px;
+}
+
+.score-chip .mm-fx {
+  font-size: 15px;
+}
+
+.score-chip .sc-name {
+  grid-area: name;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.score-chip .sc-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-chip .sc-score {
+  grid-area: score;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 17px;
+  line-height: 1.15;
+}
+
+.score-chip .sc-score .pclear,
+.score-chip .sc-score .combo {
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.score-chip .sc-score .combo {
+  color: var(--accent);
+}
+
+/* 4명일 때는 칸이 좁으니 미니보드를 줄이고 캐릭터·계급은 빼서 이름이 보이게 */
+.scoreboard.many .score-chip {
+  column-gap: 4px;
+  padding: 4px 4px 4px 5px;
+}
+
+.scoreboard.many .score-chip .sc-mid {
+  width: 30px;
+  max-width: 30px;
+}
+
+.scoreboard.many .score-chip .avatar-badge,
+.scoreboard.many .score-chip .avatar-emoji,
+.scoreboard.many .score-chip .rank-badge {
+  display: none;
+}
+
+.scoreboard.many .score-chip .sc-score {
+  font-size: 15px;
 }

@@ -11,13 +11,14 @@
   const SINGLE_COLOR = "#10b981";
 
   // ---- 배틀 아이템 ----
-  // 단어를 맞히면 아이템 1개를 받는다 (2·4·6콤보는 하나 더). 아이템은 배틀에서만 쓴다
+  // 단어를 2개 맞힐 때마다 아이템 1개, 3·6·9콤보마다 1개 더. 아이템은 배틀에서만 쓴다
+  // (예전엔 1단어마다 + 2콤보마다 줘서 3단어 만에 4칸이 다 찼다)
   const ITEM_SLOTS = 4;
   const ITEMS = {
-    hint: { icon: "👁️", label: "글자 힌트", desc: "지금 단어의 모르는 글자 1개를 바로 열어요 (힌트 횟수는 그대로)", color: "#f59e0b", self: true },
+    hint: { icon: "💡", label: "힌트 +1", desc: "💡 힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
     x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
     ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
-    freeze: { icon: "❄️", label: "얼리기", desc: "상대 입력을 3.5초 동안 잠가요", color: "#38bdf8", self: false, ms: 3500 },
+    freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
   };
   const ITEM_KINDS = Object.keys(ITEMS);
   const BOT_ITEM_CHANCE = { easy: 0.12, normal: 0.26, hard: 0.45 };
@@ -181,6 +182,20 @@
     Store.setJSON(RECENT_KEY, store);
   }
   // 최근 단어를 피해서 새 판을 짜고, 나온 단어를 최근 목록에 기록한다
+  // 다음 판을 CLEAR! 연출이 떠 있는 동안 미리 짜 둔다.
+  // 판 짜기가 폰에서 0.5초쯤 걸려서, 연출이 끝나는 순간 짜면 화면이 멈칫한다
+  let preparedPuzzle = null;
+  function preparePuzzle(themeId) {
+    preparedPuzzle = null;
+    setTimeout(() => {
+      preparedPuzzle = { themeId, puzzle: freshPuzzle(themeId) };
+    }, 120); // 연출이 먼저 화면에 그려지게 잠깐 뒤에
+  }
+  function takePuzzle(themeId) {
+    const p = preparedPuzzle;
+    preparedPuzzle = null;
+    return p && p.themeId === themeId ? p.puzzle : freshPuzzle(themeId);
+  }
   function freshPuzzle(themeId) {
     const puzzle = generatePuzzle(themeId, newSeed(), (tid) => recentWordsFor(tid));
     rememberPuzzleWords(puzzle);
@@ -192,8 +207,17 @@
   function canPlay() {
     if (S.modalOpen || !S.board || S.clearing) return false;
     if (S.singleRace && S.singleRace.active && Date.now() >= S.singleRace.endsAt) return false;
-    if (isBattle() && frozenNow(S.me)) return false; // 얼리기 아이템에 맞은 동안은 입력 잠금
     return isBattle() ? S.running : true;
+  }
+  // 얼리기 아이템에 맞은 동안은 정답 제출·힌트·넘기기만 막는다.
+  // 입력창 자체를 끄면 폰 키보드가 내려가 버려서, 입력창은 켜 둔다 (미리 타이핑은 된다)
+  function blockedByFreeze() {
+    if (!isBattle() || !frozenNow(S.me)) return false;
+    const left = Math.max(0.1, (S.me.freezeUntil - Date.now()) / 1000);
+    Sound.play("erase");
+    shakeInput();
+    toast(`❄️ 얼어 있어요! ${left.toFixed(1)}초 뒤에 낼 수 있어요`, "#38bdf8");
+    return true;
   }
   // 아이템으로 공격할 상대: 1:1이면 그 상대, 다인전이면 상대 중 1위(점수가 가장 높은 사람)
   function opponentsOf(player) {
@@ -560,6 +584,7 @@
       p.score = 0;
       p.items = [];
       p.combo = 0;
+      p.solves = 0;
       p.doubleNext = false;
       p.inkUntil = 0;
       p.freezeUntil = 0;
@@ -648,13 +673,14 @@
   }
 
   // ---------- CLEAR! 라운드 진행 ----------
-  function showClearFx(round, name, bonus) {
+  // last = 남은 시간이 모자라 다음 판 없이 끝나는 경우
+  function showClearFx(round, name, bonus, last = false) {
     const el = $("clearFx");
     if (!el) return;
     $("clearRound").textContent = `ROUND ${round}`;
     $("clearName").textContent = name ? `${name} 마지막 단어!` : "퍼즐 올 클리어!";
     $("clearBonus").textContent = `+${bonus} 보너스`;
-    $("clearNext").textContent = `다음 ROUND ${round + 1} 준비!`;
+    $("clearNext").textContent = last ? "⏰ 시간이 다 됐어요!" : `다음 ROUND ${round + 1} 준비!`;
     el.classList.remove("hidden");
     el.classList.remove("show");
     void el.offsetWidth;
@@ -683,10 +709,11 @@
     const round = S.race.round;
     Sound.play("clear");
     vibrate([40, 50, 80]);
-    showClearFx(round, by ? by.name : "", RACE_BONUS);
+    const left = S.endsAt - Date.now();
+    showClearFx(round, by ? by.name : "", RACE_BONUS, left < 2600);
+    if (left >= 2600) preparePuzzle(S.battleTheme);
     renderAll();
     clearTimeout(S.roundTimer);
-    const left = S.endsAt - Date.now();
     if (left < 2600) {
       // 다음 판을 시작하기엔 시간이 너무 적다 → 바로 마무리
       S.roundTimer = setTimeout(() => {
@@ -706,7 +733,7 @@
   function nextRound() {
     if (!S.running || !S.race) return;
     S.race.round += 1;
-    const puzzle = freshPuzzle(S.battleTheme);
+    const puzzle = takePuzzle(S.battleTheme);
     S.board = new Board(puzzle);
     S.board.revealCovered(null);
     S.hintsLeft = BATTLE_HINTS;
@@ -786,7 +813,9 @@
   function rewardSolve(player) {
     if (!player) return;
     player.combo = (player.combo || 0) + 1;
-    gainItems(player, player.combo >= 2 && player.combo % 2 === 0 ? 2 : 1);
+    player.solves = (player.solves || 0) + 1;
+    const n = (player.solves % 2 === 0 ? 1 : 0) + (player.combo % 3 === 0 ? 1 : 0);
+    if (n) gainItems(player, n);
   }
 
   // 아이템으로 모르는 글자 하나 열기. 열 글자가 없으면 false
@@ -813,10 +842,10 @@
     if (!item || !by) return false;
 
     if (kind === "hint") {
-      if (by.id !== S.me.id) return true; // 남의 힌트는 내 화면과 상관없다
-      if (!revealOneLetter()) return false;
+      if (by.id !== S.me.id) return true; // 남의 힌트 충전은 내 화면과 상관없다
+      S.hintsLeft += 1;
       Sound.play("hint");
-      toast("👁️ 아이템으로 글자 하나를 열었어요", by.color);
+      toast("💡 힌트 1번 충전!", by.color);
       renderAll();
       focusInput();
       return true;
@@ -857,19 +886,8 @@
     if (!kind) return;
     const item = ITEMS[kind];
     if (item.self) {
-      if (kind === "hint" && !revealOneLetter()) {
-        toast("지금은 열 수 있는 글자가 없어요");
-        return;
-      }
       items.splice(i, 1);
-      if (kind === "hint") {
-        Sound.play("hint");
-        toast("👁️ 아이템으로 글자 하나를 열었어요", S.me.color);
-        renderAll();
-        focusInput();
-      } else {
-        applyItem(kind, S.me.id, null);
-      }
+      applyItem(kind, S.me.id, null);
       sendItemMessage(kind, null);
       renderAll();
       return;
@@ -886,7 +904,7 @@
   function sendItemMessage(kind, toId) {
     if (!isOnline() || !ON.room || !ON.gameId) return;
     // by를 같이 보내야 받는 사람 화면에서 "누가 썼는지"를 알 수 있다 (from은 통신용)
-    const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId };
+    const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId, ...(ON.isHost ? scoreSnap() : {}) };
     if (toId) msg.to = toId;
     sendRoom(msg);
   }
@@ -985,7 +1003,7 @@
     const online = isOnline();
     // 온라인 방장은 모두에게 끝났다고 알린다 (최종 주인 목록을 같이 보내서 빠진 것이 있어도 맞춘다)
     if (online && ON.isHost) {
-      sendRoom({ t: "end", g: ON.gameId, reason, owners: ownersMap() });
+      sendRoom({ t: "end", g: ON.gameId, reason, owners: ownersMap(), ...scoreSnap() });
       ON.phase = "lobby"; // 판이 끝났으니 새로 들어오는 사람도 다음 판에 낄 수 있다
     }
     stopBattle();
@@ -1100,12 +1118,19 @@
     const puzzle = S.board.puzzle;
     const clears = addClear(puzzle.themeId);
     Store.remove("bcw_single");
-    addProfile({ clears: 1 });
+    // 자유 모드는 힌트가 무제한이라, 힌트를 많이 쓴 판은 계급 점수에 넣지 않는다 (힌트로 계급 올리기 방지)
+    const letters = Object.keys(S.board.solution).length;
+    const hintLimit = Math.floor(letters / 4);
+    const hintsUsed = S.board.hinted.size;
+    const counted = hintsUsed <= hintLimit;
+    if (counted) addProfile({ clears: 1 });
     Sound.play("win");
     openModal({
       icon: "🎉",
       title: "퍼즐 완성!",
-      desc: `${esc(puzzle.emoji || "")} ${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>`,
+      desc:
+        `${esc(puzzle.emoji || "")} ${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>` +
+        (counted ? "" : `<br><small>힌트를 ${hintsUsed}번 써서 이번 판은 계급 점수에 안 들어가요 (${hintLimit}번까지 인정)</small>`),
       primary: { label: "🎲 새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
@@ -1144,7 +1169,7 @@
   }
 
   function newSingleBoard() {
-    const puzzle = freshPuzzle(S.singleTheme);
+    const puzzle = takePuzzle(S.singleTheme);
     S.board = new Board(puzzle);
     S.board.revealCovered(S.me.id);
     S.hintsLeft = 0;
@@ -1200,10 +1225,11 @@
     S.me.score = 0;
     Sound.play("clear");
     vibrate([40, 50, 80]);
-    showClearFx(r.round, "", RACE_BONUS);
+    const left = r.endsAt - Date.now();
+    showClearFx(r.round, "", RACE_BONUS, left < 2600);
+    if (left >= 2600) preparePuzzle(S.singleTheme);
     renderAll();
     clearTimeout(S.roundTimer);
-    const left = r.endsAt - Date.now();
     if (left < 2600) {
       S.roundTimer = setTimeout(() => {
         hideClearFx();
@@ -1344,6 +1370,7 @@
 
   function skipWord() {
     if (!canPlay()) return;
+    if (blockedByFreeze()) return;
     changeWord(() => moveToNextOpenWord(activeWord()));
   }
 
@@ -1354,6 +1381,7 @@
   // ---------- 정답 입력 ----------
   function submitAnswer() {
     if (!canPlay()) return;
+    if (blockedByFreeze()) return;
     if (isBattle() && battleExpired()) return;
     const text = normalize(input.value);
     // 한글 입력기 때문에 Enter가 두 번 들어오는 경우를 막는다
@@ -1426,6 +1454,7 @@
 
   function useHint() {
     if (!canPlay()) return;
+    if (blockedByFreeze()) return;
     const b = S.board;
     const w = activeWord();
     if (!w || b.isSolved(w)) {
@@ -1554,9 +1583,9 @@
       .join(" ");
     const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
     return `<div class="${cls}" style="--pc:${p.color}">
-      <span class="sc-name">${avatarHtml(p, "sm")} ${esc(p.name)}${rank ? rankBadge(rank, "sm") : ""}${p.roundClears ? `<b class="pclear">🏁${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
-      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}</span>
+      <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
+      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">🏁${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
     </div>`;
   }
 
@@ -1571,13 +1600,13 @@
             `<div class="team-total-box${t === S.me.team ? " mine" : ""}" style="--pc:${TEAM_INFO[t].colors[0]}"><span>${TEAM_INFO[t].name}</span><b>${totals[t]}</b></div>`
         )
         .join("");
-      el.className = "scoreboard team-mode";
+      el.className = "scoreboard team-mode" + (S.players.length >= 4 ? " many" : "");
       el.style.gridTemplateColumns = "1fr";
       el.innerHTML = `<div class="team-totals">${head}</div><div class="team-players" style="grid-template-columns:repeat(${S.players.length}, 1fr)">${S.players
         .map((p) => playerChipHtml(p))
         .join("")}</div>`;
     } else {
-      el.className = "scoreboard";
+      el.className = "scoreboard" + (S.players.length >= 4 ? " many" : "");
       el.style.gridTemplateColumns = `repeat(${S.players.length}, 1fr)`;
       el.innerHTML = S.players.map((p) => playerChipHtml(p)).join("");
     }
@@ -1954,6 +1983,7 @@
       players: ON.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, rank: p.rank })),
       g: ON.phase === "game" ? ON.gameId : null,
       owners: ON.phase === "game" ? ownersMap() : null,
+      ...(ON.phase === "game" && S.running ? scoreSnap() : {}),
     });
   }
 
@@ -2022,16 +2052,16 @@
       broadcastLobby();
     } else if (m.t === "claim") {
       if (p) p.seen = Date.now();
-      hostJudge(m.from, m.g, m.w, m.a);
+      hostJudge(m.from, m.g, m.w, m.a, m.c);
     } else if (m.t === "item") {
       // 손님이 쓴 아이템: 방장이 확인하고 모두에게 중계한다 (먹물·얼리기가 서로 실제로 오간다)
       if (p) p.seen = Date.now();
       if (!p || !S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
       const to = m.to && S.players.some((x) => x.id === m.to) && m.to !== m.from ? m.to : null;
       if (!ITEMS[m.k].self && !to) return;
-      const msg = { t: "item", g: ON.gameId, k: m.k, by: m.from };
-      if (to) msg.to = to;
       applyItem(m.k, m.from, to);
+      const msg = { t: "item", g: ON.gameId, k: m.k, by: m.from, ...scoreSnap() };
+      if (to) msg.to = to;
       sendRoom(msg);
     }
   }
@@ -2069,26 +2099,37 @@
         sendRoom({ t: "hello", name: Store.get("bcw_name", "") || "손님" });
       }
       // 게임 중이면 빠진 득점 소식을 맞춰 넣는다
-      if (isOnline() && S.running && m.g === ON.gameId && m.owners) syncOwners(m.owners);
+      if (isOnline() && S.running && m.g === ON.gameId && m.owners) {
+        syncOwners(m.owners);
+        applyScoreSnap(m);
+        renderAll();
+      }
       if (ON.phase === "lobby" && !$("screenOnline").classList.contains("hidden")) renderOnline();
       return;
     }
     if (m.t === "start") return startOnlineBattle(m);
     if (m.t === "claimed") {
-      if (m.g === ON.gameId) applyClaim(m.w, m.by);
+      if (m.g !== ON.gameId) return;
+      if (S.running && S.board && S.board.words[m.w] && S.board.isSolved(S.board.words[m.w])) applyScoreSnap(m); // 이미 반영된 단어면 점수표만 맞춘다
+      else applyClaim(m.w, m.by, m);
+      renderAll();
       return;
     }
     if (m.t === "item") {
       // 방장이 중계한 아이템 (내가 쓴 것은 이미 적용했으니 건너뛴다)
-      if (!S.running || m.g !== ON.gameId || !ITEMS[m.k] || m.by === ON.myId) return;
-      const to = m.to && playerById(m.to) ? m.to : null;
-      if (!ITEMS[m.k].self && !to) return;
-      applyItem(m.k, m.by, to);
+      if (!S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
+      if (m.by !== ON.myId) {
+        const to = m.to && playerById(m.to) ? m.to : null;
+        if (ITEMS[m.k].self || to) applyItem(m.k, m.by, to);
+      }
+      applyScoreSnap(m); // 점수 2배 같은 상태는 방장 값을 따른다 (내가 쓴 것도)
+      renderAll();
       return;
     }
     if (m.t === "end") {
       if (m.g !== ON.gameId || !isOnline()) return;
       if (m.owners) syncOwners(m.owners);
+      applyScoreSnap(m); // 최종 점수는 방장 것으로
       ON.hostPhase = "lobby";
       if (S.running) endBattle(m.reason === "all" ? "all" : "time");
     }
@@ -2236,7 +2277,7 @@
     if (ON.isHost) {
       hostJudge(ON.myId, ON.gameId, w.id, w.word);
     } else {
-      sendRoom({ t: "claim", g: ON.gameId, w: w.id, a: w.word });
+      sendRoom({ t: "claim", g: ON.gameId, w: w.id, a: w.word, c: (S.me.combo || 0) + 1 });
       // 확인이 안 오면 다시 입력할 수 있게 풀어 준다
       ON.pending.set(
         w.id,
@@ -2253,30 +2294,60 @@
   }
 
   // 방장: 먼저 도착한 정답만 인정한다
-  function hostJudge(pid, g, wid, answer) {
+  function hostJudge(pid, g, wid, answer, combo) {
     if (!S.running || g !== ON.gameId || !S.board) return;
     if (Date.now() > S.endsAt + 1500) return;
     const w = S.board.words[wid];
     if (!w || S.board.isSolved(w) || normalize(answer) !== w.word) return;
     if (!S.players.some((p) => p.id === pid)) return;
-    sendRoom({ t: "claimed", g, w: wid, by: pid });
-    applyClaim(wid, pid);
+    // 방장 화면에서 먼저 점수를 매기고, 그 결과(점수·2배 대기)를 그대로 보낸다.
+    // 손님 화면은 이 값을 따르므로 점수 2배가 끼어도 모두의 점수가 같다
+    const pts = applyClaim(wid, pid, { c: Number.isInteger(combo) ? combo : undefined });
+    const solver = playerById(pid);
+    sendRoom({ t: "claimed", g, w: wid, by: pid, pts, c: solver ? solver.combo : 0, ...scoreSnap() });
+    if (S.running && S.board.allSolved()) endBattle("all");
   }
 
-  function applyClaim(wid, by) {
+  // 방장이 가진 점수표 (손님은 이것을 그대로 따른다)
+  function scoreSnap() {
+    const sc = {};
+    S.players.forEach((p) => (sc[p.id] = p.score));
+    return { sc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id) };
+  }
+  function applyScoreSnap(m) {
+    if (!m || !m.sc || typeof m.sc !== "object") return;
+    const dx = Array.isArray(m.dx) ? m.dx : [];
+    for (const p of S.players) {
+      const v = Number(m.sc[p.id]);
+      if (Number.isFinite(v) && v >= 0) {
+        if (v !== p.score) S.bump.add(p.id);
+        p.score = v;
+      }
+      p.doubleNext = dx.includes(p.id);
+    }
+  }
+
+  // info: 방장이 보낸 claimed 메시지 (pts·점수표·콤보). 방장 자신이 부를 때는 { c: 맞힌 사람 콤보 }
+  function applyClaim(wid, by, info = null) {
     const b = S.board;
-    if (!S.running || !b) return;
+    if (!S.running || !b) return 0;
     const w = b.words[wid];
     const player = playerById(by);
-    if (!w || !player || b.isSolved(w)) return;
+    if (!w || !player || b.isSolved(w)) return 0;
     const wasActive = activeWord() === w;
     const pendingMine = ON.pending.has(w.id);
     clearTimeout(ON.pending.get(w.id));
     ON.pending.delete(w.id);
 
     b.claim(w, by);
-    const pts = addScore(player, [w]);
+    let pts = addScore(player, [w]);
     rewardSolve(player);
+    // 남의 콤보는 그 사람이 보낸 값으로 (틀린 답은 남에게 안 전해져서 내 화면에서 셀 수 없다)
+    if (by !== S.me.id && info && Number.isInteger(info.c)) player.combo = info.c;
+    if (info && info.sc) {
+      applyScoreSnap(info);
+      if (Number.isFinite(Number(info.pts))) pts = Number(info.pts);
+    }
     const covered = b.revealCovered(null);
     if (by === S.me.id) {
       Sound.play("correct");
@@ -2294,7 +2365,7 @@
     }
     renderAll();
     animateCells([...w.cells, ...covered.flatMap((x) => x.cells)], "pop");
-    if (ON.isHost && b.allSolved()) endBattle("all");
+    return pts;
   }
 
   // 방장이 보낸 주인 목록과 내 판이 다르면 맞춘다 (메시지가 빠졌을 때)
