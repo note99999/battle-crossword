@@ -1,33 +1,96 @@
 // 효과음: 음원 파일 없이 Web Audio API로 직접 합성한다.
 const Sound = (() => {
   let ctx = null;
+  let master = null; // 전체 볼륨 + 클리핑 방지 컴프레서
   let muted = Store.get("bcw_muted") === "1";
+  let silentPlayed = false; // iOS 잠금 해제용 무음 1샘플을 이미 재생했는지
 
-  function audio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
+  // 모바일 스피커에서도 들리도록 전체 게인을 올린다 (컴프레서가 과한 피크를 눌러 준다)
+  const VOL_BOOST = 1.9;
+
+  function ensureCtx() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
       ctx = new AC();
+    } catch (e) {
+      return null;
     }
-    if (ctx.state === "suspended") ctx.resume();
+    // master(볼륨) → compressor(피크 제한) → 출력
+    master = ctx.createGain();
+    master.gain.value = VOL_BOOST;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12;
+    comp.knee.value = 10;
+    comp.ratio.value = 6;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.25;
+    master.connect(comp).connect(ctx.destination);
     return ctx;
   }
 
-  function tone(freq, dur, { type = "sine", vol = 0.12, delay = 0, slide = null } = {}) {
-    const a = audio();
+  // iOS Safari/WebView는 사용자 제스처 안에서 무음을 한 번 재생해야 오디오가 열린다.
+  function unlock() {
+    const a = ensureCtx();
     if (!a) return;
-    const t0 = a.currentTime + delay;
-    const osc = a.createOscillator();
-    const gain = a.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(a.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
+    if (!silentPlayed) {
+      silentPlayed = true;
+      try {
+        const buf = a.createBuffer(1, 1, 22050); // 1샘플 무음
+        const src = a.createBufferSource();
+        src.buffer = buf;
+        src.connect(master);
+        src.start(0);
+      } catch (e) {}
+    }
+    if (a.state !== "running" && typeof a.resume === "function") {
+      try {
+        a.resume().catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  // 일시정지(suspended/interrupted) 상태면 resume이 끝난 뒤에 소리를 낸다.
+  function withRunningCtx(fn) {
+    const a = ensureCtx();
+    if (!a || !master) return;
+    if (a.state === "running") {
+      fn(a);
+      return;
+    }
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      try {
+        fn(a);
+      } catch (e) {}
+    };
+    try {
+      // resume이 늦게 끝나도 소리가 사라지지 않게 150ms 뒤 한 번 더 시도한다
+      a.resume().then(go, go);
+    } catch (e) {
+      go();
+    }
+    setTimeout(go, 150);
+  }
+
+  function tone(freq, dur, { type = "sine", vol = 0.12, delay = 0, slide = null } = {}) {
+    withRunningCtx((a) => {
+      const t0 = a.currentTime + delay;
+      const osc = a.createOscillator();
+      const gain = a.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    });
   }
 
   const seq = (notes, gap, opts) => notes.forEach((f, i) => tone(f, opts.dur, { ...opts, delay: i * gap }));
@@ -70,15 +133,25 @@ const Sound = (() => {
     draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
   };
 
-  // iOS 등은 사용자 터치 안에서 오디오를 깨워야 소리가 난다.
-  ["pointerdown", "keydown"].forEach((ev) =>
-    document.addEventListener(ev, () => !muted && audio(), { once: true, capture: true })
+  // iOS·안드로이드 WebView: 첫 터치 계열 이벤트마다 오디오 잠금을 풀어 둔다.
+  // (전화 수신 등으로 interrupted가 된 뒤 다시 열리는 경우도 있어 once로 걸지 않는다)
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((ev) =>
+    document.addEventListener(
+      ev,
+      () => {
+        if (muted) return;
+        unlock();
+      },
+      { capture: true, passive: true }
+    )
   );
 
   return {
     play(name) {
       if (muted || !SFX[name]) return;
       try {
+        // 재생 직전에도 잠금을 확인한다 (백그라운드에서 돌아온 경우)
+        unlock();
         SFX[name]();
       } catch (e) {}
     },

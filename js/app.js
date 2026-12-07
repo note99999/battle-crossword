@@ -1168,22 +1168,32 @@
   }
 
   // 결과를 카톡 카드로 자랑. 친구와 대전이면 같은 방 초대 링크가 같이 간다
+  // 문구는 짧고 또렷하게: 점수 + 순위 + 한 줄 권유. (라운드·연속 CLEAR 같은 잔숫자는 카드에서 뺀다)
   function shareResult(res) {
     const me = S.me;
     if (!me) return;
+    const score = me.score || 0;
+    const n = S.players.length;
     const rank = 1 + S.players.filter((x) => x.score > me.score).length;
-    const head = { win: "🏆", lose: "😤", draw: "🤝" }[res.outcome] || "🎮";
-    const title = `${head} ${res.title} · ${me.score}점`;
-    const parts = [isOnline() ? `${S.players.length}명 친구 대전 ${rank}위` : `${modeCfg().title} ${rank}위`];
-    if (S.race) parts.push(`ROUND ${S.race.round} · CLEAR ${S.race.clears}번`);
-    const desc = `${parts.join(" · ")} — 너도 붙어볼래?`;
     const inRoom = isOnline() && ON.room && ON.code;
+    const win = res.outcome === "win";
+    const draw = res.outcome === "draw";
+    let title, desc;
+    if (isOnline() && n > 1) {
+      title = win ? `🏆 ${score}점으로 1위!` : draw ? `🤝 ${score}점 공동 1위` : `😤 ${score}점 · ${n}명 중 ${rank}위`;
+      desc = win
+        ? `친구 ${n - 1}명 제치고 7×7 낱말 배틀 완승. 너도 붙어볼래?`
+        : `방금 7×7 낱말 배틀 한 판. 너라면 이길 수 있어?`;
+    } else {
+      title = win ? `🏆 ${score}점 달성!` : `${draw ? "🤝" : "😤"} ${score}점 기록`;
+      desc = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 너는 몇 점 나와?";
+    }
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
       channel: "result",
       title,
       description: desc,
-      buttonTitle: inRoom ? "이 방에서 붙어보기" : "나도 도전하기",
+      buttonTitle: inRoom ? "이 방에서 나와 대결" : "나도 도전하기",
       text: `${title}\n${desc}`,
     });
   }
@@ -1964,8 +1974,8 @@
     phase: "idle", // idle | connecting | joining | lobby | game
     players: [], // 사람 참가자 (ON.seats에서 뽑아 유지한다)
     seats: [null, null, null, null], // 자리 0·1 = 블루팀, 2·3 = 레드팀 (개인전은 4자리)
-    rmode: "team22", // 대전 방식: duel(1:1) | ffa(1:1:1:1) | team22(2:2)
-    createMode: Store.get("bcw_online_mode", "team22"),
+    rmode: "duel", // 대전 방식: duel(1:1) | ffa(1:1:1:1) | team22(2:2)
+    createMode: Store.get("bcw_online_mode", "duel"),
     theme: Store.get("bcw_online_theme", RANDOM_THEME),
     gameId: null,
     hostSeen: 0,
@@ -1984,8 +1994,8 @@
   const ROOM_MODES = ["duel", "ffa", "team22"];
   const ROOM_MODE_LABEL = { duel: "1:1 맞대결", ffa: "1:1:1:1 개인전", team22: "2:2 팀전" };
   const ROOM_MODE_SHORT = { duel: "1:1", ffa: "4인", team22: "2:2" };
-  if (!ROOM_MODES.includes(ON.createMode)) ON.createMode = "team22";
-  const roomModeLabel = (m) => ROOM_MODE_LABEL[m] || ROOM_MODE_LABEL.team22;
+  if (!ROOM_MODES.includes(ON.createMode)) ON.createMode = "duel";
+  const roomModeLabel = (m) => ROOM_MODE_LABEL[m] || ROOM_MODE_LABEL.duel;
   const roomCapacity = () => (ON.rmode === "duel" ? 2 : 4);
   const seatTeamOf = (seat) => (ON.rmode === "team22" ? (seat < 2 ? 0 : 1) : seat);
   const participantCount = () => ON.seats.filter(Boolean).length;
@@ -2023,9 +2033,14 @@
   }
 
   function openOnline(prefillCode) {
+    // 친구와 대전에 들어올 때마다 방 만들기 방식은 항상 1:1로 시작한다
+    // (지난번에 2:2·1:1:1:1을 골랐어도 새로 들어오면 1:1이 선택돼 있다)
+    ON.createMode = "duel";
+    Store.set("bcw_online_mode", "duel");
     showScreen("Online");
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
+    renderCreateModeSeg();
     renderOnline();
     // 열린 방 목록을 듣기 시작한다
     lobbyConnect().then(renderOpenRooms);
@@ -2081,7 +2096,7 @@
     ON.hostId = ON.myId;
     const prof = readProfile();
     // 방을 만들 때 고른 방식으로 자리를 준비한다 (사람은 첫 자리에)
-    ON.rmode = ROOM_MODES.includes(ON.createMode) ? ON.createMode : "team22";
+    ON.rmode = ROOM_MODES.includes(ON.createMode) ? ON.createMode : "duel";
     ON.seats = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }, null, null, null];
     syncPlayers();
     ON.phase = "lobby";
@@ -2681,8 +2696,11 @@
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
   const SHARE_TITLE = "배틀 가로세로 낱말맞추기";
-  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀! 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
-  const SHARE_IMG = SHARE_BASE + "assets/og-thumb.png";
+  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
+  // 새 파일명(og-card-v2)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v2.png";
+  const SHARE_IMG_W = 1200;
+  const SHARE_IMG_H = 630;
 
   // 지금 열린 주소 그대로. 앱이나 파일로 열었을 때는 배포 주소를 쓴다
   function sharePageUrl() {
@@ -2739,6 +2757,8 @@
             title: opts.title || SHARE_TITLE,
             description: opts.description || SHARE_DESC,
             imageUrl: SHARE_IMG,
+            imageWidth: SHARE_IMG_W,
+            imageHeight: SHARE_IMG_H,
             link,
           },
           buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
@@ -2764,8 +2784,8 @@
     await shareToKakao({
       url: inviteUrl(),
       channel: "invite",
-      description: `방 코드 ${ON.code} · 링크를 누르면 바로 참가돼요`,
-      buttonTitle: "지금 바로 참가하기",
+      description: `방 코드 ${ON.code} · 누르면 바로 입장`,
+      buttonTitle: "지금 입장하기",
       text: inviteText(),
     });
   }

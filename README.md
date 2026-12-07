@@ -138,7 +138,8 @@ privacy.html      개인정보처리방침 — 구글 플레이·애드센스 �
 css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
 robots.txt        검색엔진 안내 (sitemap 주소 포함)
 sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
-assets/og-thumb.png   카톡·문자 링크 미리보기 썸네일 (1200×630, tools/gen_og_thumb.py로 생성)
+assets/og-card-v2.png 카톡·문자 링크 미리보기 썸네일 (1200×630, 중앙 600×600 안전 영역, tools/gen_og_card.py로 생성)
+assets/og-thumb.png   같은 그림의 예전 파일명 (이미 공유된 링크 호환)
 assets/icon-512.png, icon-192.png, icon-maskable-512.png, apple-touch-icon.png   앱 아이콘
 assets/splash.png    앱 시작 화면 (1280×1920)  → 아이콘·스플래시는 tools/gen_app_icons.py로 다시 만든다
 manifest.json     홈 화면에 추가(PWA) 설정 — 이름·아이콘·테마 색
@@ -164,7 +165,7 @@ js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, �
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
-tools/gen_og_thumb.py     카톡 미리보기 썸네일(assets/og-thumb.png) 생성 (Python Pillow)
+tools/gen_og_card.py      카톡 미리보기 썸네일(assets/og-card-v2.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow)
 tools/gen_app_icons.py    앱 아이콘·스플래시·파비콘 생성 (Python Pillow)
 tools/sync_www.py         Capacitor가 읽을 www/ 폴더 생성 + 누락 검증
 ```
@@ -233,7 +234,7 @@ node tools/check_puzzles.js
 - 페이지 추가·수정 뒤에는 `python3 tools/sync_www.py`를 다시 돌려 `www/`(앱)에도 반영하고, `standalone/battle-crossword.html`도 재빌드한다.
 - 광고·분석 도구를 실제로 켜면 `privacy.html` 5항의 ‘현재는 사용하지 않습니다’ 문장을 고쳐야 한다.
 - 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
-- 카드 그림은 `assets/og-thumb.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()`에서 고친다.
+- 카드 그림은 `assets/og-card-v2.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()`에서 고친다.
 - 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
