@@ -1,4 +1,5 @@
 // 효과음: 음원 파일 없이 Web Audio API로 직접 합성한다.
+// 배경음악: 상황별(lobby·play·fever) 경량 MP3 3트랙을 HTMLAudioElement로 재생한다.
 const Sound = (() => {
   let ctx = null;
   let master = null; // 전체 볼륨 + 클리핑 방지 컴프레서
@@ -133,6 +134,109 @@ const Sound = (() => {
     draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
   };
 
+  // ---------- 배경음악: 상황별 3트랙 (로비 → 플레이 → 막판 피버) ----------
+  //  topic 선곡: lobby=bgm_4_chill_lobby / play=bgm_5_quiz_funk / fever=bgm_3_battle_rush
+  //  64kbps 경량 루프라 3곡을 다 받아도 1.2MB 수준이다.
+  const BGM_V = "20261208a";
+  const BGM_TRACK = {
+    lobby: `assets/bgm-lobby.mp3?v=${BGM_V}`,
+    play: `assets/bgm-play.mp3?v=${BGM_V}`,
+    fever: `assets/bgm-fever.mp3?v=${BGM_V}`,
+  };
+  const BGM_VOL = 0.26; // 효과음이 묻히지 않는 배경음량
+  const BGM_FADE = 420; // 장면 전환 페이드(ms)
+  const bgmPool = {}; // scene -> HTMLAudioElement (한 번 만든 트랙은 재사용)
+  let bgmScene = "none";
+  let bgmOn = Store.get("bcw_bgm") !== "0"; // 🎵 로 끄면 기억한다 (기본 켜짐)
+  let bgmArmed = false; // 첫 사용자 제스처 뒤에만 소리를 낸다 (iOS·WebView 자동재생 정책)
+
+  function bgmEl(scene) {
+    if (!scene || !BGM_TRACK[scene]) return null;
+    let a = bgmPool[scene];
+    if (a) return a;
+    try {
+      a = new Audio(BGM_TRACK[scene]);
+      a.loop = true;
+      a.preload = "auto";
+      a.volume = 0;
+      a.setAttribute("playsinline", "");
+      a.addEventListener("error", () => {}); // 음원을 못 받아도 게임은 그대로 진행
+      bgmPool[scene] = a;
+    } catch (e) {
+      return null;
+    }
+    return a;
+  }
+
+  // 한 엘리먼트의 볼륨을 부드럽게 옮긴다. 그 사이 새 요청이 오면 이전 요청은 스스로 멈춘다.
+  function bgmFade(a, to, ms, done) {
+    const token = (a._fadeToken = (a._fadeToken || 0) + 1);
+    const from = a.volume;
+    const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+    const t0 = now();
+    const step = () => {
+      if (a._fadeToken !== token) return;
+      const k = ms <= 0 ? 1 : Math.min(1, (now() - t0) / ms);
+      try {
+        a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      } catch (e) {}
+      if (k < 1) {
+        if (window.requestAnimationFrame) requestAnimationFrame(step);
+        else setTimeout(step, 50);
+      } else if (done) done();
+    };
+    step();
+  }
+
+  function bgmCanPlay() {
+    return bgmArmed && !muted && bgmOn && bgmScene !== "none" && !document.hidden;
+  }
+
+  // 현재 장면에 맞춰 재생/정지 (ms=0 이면 즉시)
+  function bgmSync(ms) {
+    const fade = ms === undefined ? BGM_FADE : ms;
+    Object.keys(bgmPool).forEach((s) => {
+      const a = bgmPool[s];
+      if (bgmCanPlay() && s === bgmScene) return;
+      if (a.paused) {
+        try {
+          a.pause();
+        } catch (e) {}
+        return;
+      }
+      bgmFade(a, 0, fade, () => {
+        try {
+          if (a.volume <= 0.001) a.pause();
+        } catch (e) {}
+      });
+    });
+    if (!bgmCanPlay()) return;
+    const a = bgmEl(bgmScene);
+    if (!a) return;
+    if (a.paused) {
+      try {
+        a.volume = 0;
+      } catch (e) {}
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {}); // 자동재생 차단은 조용히 넘긴다
+    }
+    bgmFade(a, BGM_VOL, Math.max(fade, 260), null);
+  }
+
+  // scene: "lobby" | "play" | "fever" | "none"
+  // 같은 장면이면 아무것도 하지 않고, 바뀔 때만 짧게 페이드하며 트랙을 갈아탄다.
+  function setBgmScene(scene) {
+    const next = BGM_TRACK[scene] ? scene : "none";
+    if (next === bgmScene) return bgmScene;
+    const wasNone = bgmScene === "none";
+    bgmScene = next;
+    // 피버 트랙은 막판에 쓰니 플레이 중에 미리 받아 둔다 (30초에 끊김 없게)
+    if (next === "play") bgmEl("fever");
+    // 첫 장면은 재생 중인 트랙이 없으니 바로 맞춘다
+    bgmSync(wasNone ? 0 : BGM_FADE);
+    return bgmScene;
+  }
+
   // iOS·안드로이드 WebView: 첫 터치 계열 이벤트마다 오디오 잠금을 풀어 둔다.
   // (전화 수신 등으로 interrupted가 된 뒤 다시 열리는 경우도 있어 once로 걸지 않는다)
   ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((ev) =>
@@ -141,10 +245,21 @@ const Sound = (() => {
       () => {
         if (muted) return;
         unlock();
+        // 첫 제스처에서만 BGM 시동 (이후에는 장면 전환이 알아서 맞춘다)
+        if (!bgmArmed) {
+          bgmArmed = true;
+          bgmSync(700);
+        }
       },
       { capture: true, passive: true }
     )
   );
+
+  // 앱/탭이 백그라운드로 가면 BGM 정지, 돌아오면 (음소거·BGM 끔이 아니면) 재개
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) bgmSync(0);
+    else bgmSync(500);
+  });
 
   return {
     play(name) {
@@ -159,8 +274,32 @@ const Sound = (() => {
     toggle() {
       muted = !muted;
       Store.set("bcw_muted", muted ? "1" : "0");
-      if (!muted) this.play("select");
+      if (muted) bgmSync(180);
+      else {
+        bgmArmed = true;
+        bgmSync(400);
+        this.play("select");
+      }
       return muted;
+    },
+    // 배경음악만 따로 켜고 끄기 (효과음은 그대로)
+    setBgmScene,
+    isBgmOn: () => bgmOn,
+    bgmScene: () => bgmScene,
+    // ?debug=1 에서만 노출되는 상태 확인용
+    debugBgm: () =>
+      Object.keys(bgmPool).map((s) => ({
+        scene: s,
+        paused: bgmPool[s].paused,
+        volume: Math.round(bgmPool[s].volume * 100) / 100,
+        t: Math.round(bgmPool[s].currentTime * 10) / 10,
+      })),
+    toggleBgm() {
+      bgmOn = !bgmOn;
+      Store.set("bcw_bgm", bgmOn ? "1" : "0");
+      if (bgmOn) bgmArmed = true;
+      bgmSync(bgmOn ? 320 : 220);
+      return bgmOn;
     },
   };
 })();

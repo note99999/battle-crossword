@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
   <meta property="og:title" content="배틀 가로세로 낱말맞추기">
   <meta property="og:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.">
-  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261207r">
+  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208a">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="배틀 가로세로 낱말맞추기 - 7×7 낱말 배틀">
@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="배틀 가로세로 낱말맞추기">
   <meta name="twitter:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전!">
-  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261207r">
+  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208a">
   <!-- 앱 아이콘 · 홈 화면 추가(PWA) · 앱 패키징(Capacitor) -->
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -33,13 +33,16 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207r">
+  <link rel="stylesheet" href="css/style.css?v=20261208a">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
   <section class="screen" id="screenHome">
     <div class="home-top">
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </div>
 
     <div class="hero">
@@ -100,7 +103,10 @@
     <header class="bar">
       <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
       <h2>🧩 싱글 모드</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <div class="mode-grid">
@@ -138,7 +144,10 @@
     <header class="bar">
       <button class="icon-btn" id="onlineBack" type="button" aria-label="홈으로">←</button>
       <h2>🌐 친구와 대전</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <!-- 방에 들어가기 전 -->
@@ -216,7 +225,10 @@
     <header class="bar">
       <button class="icon-btn" id="lobbyBack" type="button" aria-label="홈으로">←</button>
       <h2 id="lobbyTitle">1:1 배틀</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <div class="card">
@@ -260,7 +272,10 @@
     <header class="bar">
       <button class="icon-btn" id="gameBack" type="button" aria-label="홈으로">←</button>
       <h2 id="gameTitle">싱글</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <!-- 싱글 전용 -->
@@ -390,16 +405,16 @@
   <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
   <!-- 카톡 공유 키 · GA4 측정 ID는 이 파일 한 줄만 고치면 된다 -->
-  <script src="js/config.js?v=20261207r"></script>
+  <script src="js/config.js?v=20261208a"></script>
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
-  <script src="js/analytics.js?v=20261207r"></script>
-  <script src="js/store.js?v=20261207r"></script>
-  <script src="js/wordbank.js?v=20261207r"></script>
-  <script src="js/sound.js?v=20261207r"></script>
-  <script src="js/board.js?v=20261207r"></script>
-  <script src="js/generator.js?v=20261207r"></script>
-  <script src="js/net.js?v=20261207r"></script>
-  <script src="js/bots.js?v=20261207r"></script>
-  <script src="js/app.js?v=20261207r"></script>
+  <script src="js/analytics.js?v=20261208a"></script>
+  <script src="js/store.js?v=20261208a"></script>
+  <script src="js/wordbank.js?v=20261208a"></script>
+  <script src="js/sound.js?v=20261208a"></script>
+  <script src="js/board.js?v=20261208a"></script>
+  <script src="js/generator.js?v=20261208a"></script>
+  <script src="js/net.js?v=20261208a"></script>
+  <script src="js/bots.js?v=20261208a"></script>
+  <script src="js/app.js?v=20261208a"></script>
 </body>
 </html>

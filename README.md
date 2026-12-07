@@ -160,7 +160,7 @@ js/generator.js   랜덤 판 생성기 (같은 seed + 같은 최근 단어 목�
                   최근 5~6판에 나온 단어(주제별 60개)는 무게를 4%로 낮추고 점수에서 −12점씩 깎아 잘 안 나오게 한다
 js/board.js       게임 규칙 (화면과 무관). 온라인 대전을 붙여도 그대로 재사용
 js/bots.js        CPU 상대 (난이도별 속도)
-js/sound.js       효과음 (음원 파일 없이 코드로 합성)
+js/sound.js       효과음(Web Audio 합성) + 상황별 배경음악 3트랙(lobby·play·fever) 제어
 js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, 결과)
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)

@@ -101,7 +101,7 @@ html {
 /* ---------- 공통 ---------- */
 .bar {
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
 }
@@ -129,6 +129,30 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+}
+
+/* 효과음(🔊) + 배경음악(🎵) 버튼 묶음 */
+.sound-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* BGM만 꺼진 상태: 아이콘을 흐리게 + 사선 */
+.bgm-toggle.off {
+  opacity: 0.45;
+}
+
+.bgm-toggle.off::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
 }
 
 .card {
@@ -168,6 +192,7 @@ html {
 .home-top {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
 }
 
 .hero {
