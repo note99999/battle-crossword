@@ -2477,17 +2477,19 @@ html {
   line-height: 1.45;
 }
 
-/* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 */
+/* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 (글자가 아니라 CSS로 그린 화살표) */
 .mode-card-big::after {
-  content: "›";
+  content: "";
   position: absolute;
-  right: 16px;
+  right: 24px;
   top: 50%;
-  transform: translateY(-50%);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-muted);
-  opacity: 0.55;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--text-muted);
+  border-right: 2px solid var(--text-muted);
+  border-radius: 1px;
+  transform: translateY(-50%) rotate(45deg);
+  opacity: 0.5;
   pointer-events: none;
 }
 
