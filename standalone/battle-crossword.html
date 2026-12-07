@@ -3624,7 +3624,7 @@ class BotRunner {
     freeze: { icon: "❄️", label: "얼리기", desc: "상대 입력을 3.5초 동안 잠가요", color: "#38bdf8", self: false, ms: 3500 },
   };
   const ITEM_KINDS = Object.keys(ITEMS);
-  const BOT_ITEM_CHANCE = { easy: 0.15, normal: 0.32, hard: 0.5 };
+  const BOT_ITEM_CHANCE = { easy: 0.12, normal: 0.26, hard: 0.45 };
 
   const MODES = {
     single: { title: "싱글" },
@@ -4216,7 +4216,10 @@ class BotRunner {
   // CPU 로봇이 아이템을 쓴다 (주로 먹물·얼리기, 가끔 점수 2배)
   function maybeBotItem(bot) {
     if (!isBattle() || !S.running || !bot.items || !bot.items.length) return;
-    const chance = BOT_ITEM_CHANCE[S.level] != null ? BOT_ITEM_CHANCE[S.level] : 0.32;
+    let chance = BOT_ITEM_CHANCE[S.level] != null ? BOT_ITEM_CHANCE[S.level] : 0.32;
+    // 이미 앞서고 있으면 더 몰아치지 않는다
+    const bestOpp = Math.max(0, ...opponentsOf(bot).map((p) => p.score));
+    if (bot.score > bestOpp) chance *= 0.5;
     if (Math.random() > chance) return;
     let idx = bot.items.findIndex((k) => !ITEMS[k].self);
     if (idx < 0) idx = bot.items.indexOf("x2");
@@ -4731,10 +4734,15 @@ class BotRunner {
   }
 
   // 내 아이템 칸 (4개). 누르면 바로 사용
+  let itemBarSig = "";
   function renderItemBar() {
     const el = $("itemBar");
     if (!el) return;
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
+    // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
+    const sig = mine.join("|");
+    if (sig === itemBarSig && el.childElementCount === ITEM_SLOTS) return;
+    itemBarSig = sig;
     el.innerHTML = "";
     for (let i = 0; i < ITEM_SLOTS; i++) {
       const btn = document.createElement("button");
