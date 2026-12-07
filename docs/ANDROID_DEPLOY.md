@@ -170,6 +170,7 @@ npm run android:release
   → **플랫폼 > Web > 사이트 도메인**에 `https://localhost`를 추가해야 한다. (웹 도메인 `https://note99999.github.io`는 이미 등록됨)
 - 등록 전에는 앱에서 카톡 카드가 실패하고 `js/app.js`의 폴백(기본 공유창 → 링크 복사)로 넘어간다. 웹 버전은 그대로 정상이다.
 - 공유되는 링크는 `https://note99999.github.io/battle-crossword/?room=CODE` 이므로, **받은 사람은 앱이 아니라 브라우저 게임으로 들어온다.**
+  (앱 안에서는 화면 주소가 `https://localhost`라서, `js/app.js`의 `shareBaseUrl()`이 앱일 때(`Capacitor.isNativePlatform()`)는 배포 주소로 링크를 만든다.)
   같은 방 코드라 앱 사용자와 브라우저 사용자가 같이 플레이된다. 링크를 앱으로 열리게 하려면 Android App Links(`intent-filter` + `assetlinks.json`)를 따로 설정해야 한다.
 - 카카오톡이 설치되지 않은 기기/에뮬레이터에서는 카드 공유가 실패할 수 있으니 폰에서 확인한다.
 
