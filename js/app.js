@@ -484,6 +484,7 @@
   }
 
   function goHome() {
+    quickToken++; // 기다리던 빠른 대전 취소
     if (ON.room) closeRoom();
     lobbyDisconnect();
     stopBattle();
@@ -578,6 +579,7 @@
   // 배틀 공통 시작 (CPU 배틀, 온라인 대전). S.players와 S.me는 미리 정해 둔다
   function beginBattle(puzzle) {
     stopBattle();
+    S.pendingResult = null;
     // 배틀(CPU·친구와 대전)은 한 판을 다 풀어도 끝나지 않고 CLEAR 후 다음 ROUND로 이어지는 스피드 레이싱.
     // 친구와 대전은 방장이 CLEAR와 다음 판을 정해서 보낸다
     S.race = { round: 1, clears: 0 };
@@ -628,6 +630,7 @@
     const overlay = $("countdown");
     const num = $("countdownNum");
     let n = 3;
+    S.countingDown = true; // 3·2·1 중 (연결이 끊기면 경기를 시작하지 않게 확인한다)
     overlay.classList.remove("hidden");
     const step = () => {
       num.textContent = n > 0 ? n : "시작!";
@@ -641,6 +644,7 @@
       } else {
         S.countdownId = setTimeout(() => {
           overlay.classList.add("hidden");
+          S.countingDown = false;
           done();
         }, 600);
       }
@@ -669,6 +673,7 @@
     clearInterval(S.timerId);
     S.timerId = null;
     clearTimeout(S.countdownId);
+    S.countingDown = false;
     clearTimeout(S.waitingEnd);
     S.waitingEnd = null;
     clearTimeout(ON.needTimer);
@@ -787,7 +792,8 @@
     S.timeLeft = 0;
     // 온라인에서 방장이 아니면 방장의 종료 신호를 기다린다. 끝내 안 오면 내 판 기준으로 끝낸다
     if (isOnline() && !ON.isHost) {
-      if (!S.waitingEnd) S.waitingEnd = setTimeout(() => endBattle("time"), 6000);
+      // 6초가 지나도 안 오면 일단 결과는 보여 주되 기록은 하지 않는다 (방장 결과가 오면 그때 기록)
+      if (!S.waitingEnd) S.waitingEnd = setTimeout(() => endBattle("unconfirmed"), 6000);
       return true;
     }
     endBattle("time");
@@ -1042,21 +1048,36 @@
       });
       return;
     }
+    // 손님이 방장 종료 신호를 못 받아 스스로 끝낸 판: 내 화면 점수로는 기록하지 않는다
+    if (reason === "unconfirmed") {
+      S.pendingResult = { g: ON.gameId };
+      showBattleResult("time", false);
+      return;
+    }
+    showBattleResult(reason, true);
+  }
+
+  // 결과 창. record = false면 승패·계급 기록을 하지 않고 "기록 대기" 안내를 붙인다
+  function showBattleResult(reason, record) {
+    const online = isOnline();
     const res = computeResult();
     const race = S.race;
-    addRecord(res.outcome);
-    // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
-    addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+    if (record) {
+      addRecord(res.outcome);
+      // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
+      addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+    }
     Sound.play(res.outcome);
     openModal({
       icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
       title: res.title,
       desc:
-        reason === "time"
+        (reason === "time"
           ? race
             ? `⏰ 시간 종료! · ROUND ${race.round} · CLEAR ${race.clears}번`
             : "⏰ 시간 종료!"
-          : "모든 단어가 공개됐어요!",
+          : "모든 단어가 공개됐어요!") +
+        (record ? "" : "<br><small>방장 결과를 아직 못 받아서 기록에는 안 남겼어요. 결과가 오면 맞춰서 기록해요.</small>"),
       bodyHtml:
         res.html +
         `<div class="res-actions">
@@ -2054,11 +2075,24 @@
     if (/[?&]room=/.test(location.search)) history.replaceState(null, "", location.pathname);
   }
 
+  // 3·2·1 중에 방이 끊기면 경기를 시작하지 않고 친구와 대전 화면으로 돌아간다
+  function abortCountdown(msg) {
+    stopBattle();
+    S.mode = null;
+    S.board = null;
+    openOnline();
+    setOnlineStatus(msg);
+    toast(msg, "var(--danger)");
+  }
+
   function onConnectionLost() {
     const inGame = isOnline() && S.running;
+    const inCountdown = isOnline() && S.countingDown;
     closeRoom();
     if (inGame) {
       endBattle("host");
+    } else if (inCountdown) {
+      abortCountdown("시작하는 중에 연결이 끊겼어요. 다시 들어가 주세요.");
     } else {
       toast("연결이 끊겼어요", "var(--danger)");
       if (!$("screenOnline").classList.contains("hidden")) renderOnline();
@@ -2099,9 +2133,12 @@
 
   function hostGone() {
     const inGame = isOnline() && S.running;
+    const inCountdown = isOnline() && S.countingDown;
     closeRoom();
     if (inGame) {
       endBattle("host");
+    } else if (inCountdown) {
+      abortCountdown("방장이 방을 나갔어요.");
     } else if (!$("screenOnline").classList.contains("hidden") || isOnline()) {
       if (isOnline()) goHome();
       openOnline();
@@ -2289,6 +2326,21 @@
     }
     if (m.t === "end") {
       if (m.g !== ON.gameId || !isOnline()) return;
+      // 내가 먼저 끝낸(기록 안 한) 판에 방장 결과가 늦게 왔다 → 방장 점수로 맞춰서 기록
+      if (!S.running && S.pendingResult && S.pendingResult.g === m.g) {
+        S.pendingResult = null;
+        applyScoreSnap(m);
+        ON.hostPhase = "lobby";
+        if (S.modalOpen) {
+          showBattleResult(m.reason === "all" ? "all" : "time", true);
+        } else {
+          const res = computeResult();
+          addRecord(res.outcome);
+          addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+        }
+        toast("방장 결과가 와서 점수를 맞추고 기록했어요");
+        return;
+      }
       if (m.owners && (!S.race || m.r === undefined || m.r === S.race.round)) syncOwners(m.owners);
       applyScoreSnap(m); // 최종 점수는 방장 것으로
       ON.hostPhase = "lobby";
@@ -2735,6 +2787,9 @@
     });
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 빠른 대전을 기다리는 중에 홈으로 나가거나 직접 방에 들어가면 취소된다
+  let quickToken = 0;
+  const quickCancelled = (t) => t !== quickToken || $("screenOnline").classList.contains("hidden") || ON.phase !== "idle";
   async function quickMatch() {
     const name = onlineName();
     if (!name) {
@@ -2745,10 +2800,12 @@
     const btn = $("quickMatchBtn");
     btn.disabled = true;
     setOnlineStatus("열린 방을 찾는 중…");
+    const token = ++quickToken;
     try {
       await lobbyConnect();
       // 방장들은 3초마다 알리니, 목록이 비어 있으면 잠깐 기다려 본다
       if (!openRoomList().length) await sleep(3200);
+      if (quickCancelled(token)) return;
       const r = openRoomList()[0];
       if (r) {
         toast(`⚡ ${r.host} 님 방으로 들어가요`);
