@@ -103,6 +103,32 @@
     }
     return arr;
   }
+
+  // ---- 최근에 나온 단어 ----
+  // 판마다 같은 단어가 또 나오지 않도록 주제별로 최근 단어를 기억해 두고, 새 판을 짤 때 피한다
+  const RECENT_KEY = "bcw_recent_words"; // { 주제 id: [최근 단어, ...] }
+  const RECENT_LIMIT = 60; // 주제마다 기억할 최근 단어 수 (한 판 11단어 × 5~6판)
+  function recentWordsFor(themeId) {
+    const all = Store.getJSON(RECENT_KEY, null);
+    const list = all && Array.isArray(all[themeId]) ? all[themeId] : [];
+    return list.filter((w) => typeof w === "string");
+  }
+  // 새로 나온 단어를 최근 목록 뒤에 붙이고, 오래된 것부터 버린다
+  function rememberPuzzleWords(puzzle) {
+    if (!puzzle || !puzzle.themeId || !Array.isArray(puzzle.words)) return;
+    const all = Store.getJSON(RECENT_KEY, null);
+    const store = all && typeof all === "object" ? all : {};
+    const list = Array.isArray(store[puzzle.themeId]) ? store[puzzle.themeId].filter((w) => typeof w === "string") : [];
+    for (const w of puzzle.words) if (w && typeof w.word === "string") list.push(w.word);
+    store[puzzle.themeId] = list.slice(-RECENT_LIMIT);
+    Store.setJSON(RECENT_KEY, store);
+  }
+  // 최근 단어를 피해서 새 판을 짜고, 나온 단어를 최근 목록에 기록한다
+  function freshPuzzle(themeId) {
+    const puzzle = generatePuzzle(themeId, newSeed(), (tid) => recentWordsFor(tid));
+    rememberPuzzleWords(puzzle);
+    return puzzle;
+  }
   function frozenNow(player) {
     return !!player && Date.now() < (player.freezeUntil || 0);
   }
@@ -348,7 +374,7 @@
   function startBattle() {
     S.me = S.players[0];
     S.me.name = nickname();
-    beginBattle(generatePuzzle(S.battleTheme));
+    beginBattle(freshPuzzle(S.battleTheme));
   }
 
   // 배틀 공통 시작 (CPU 배틀, 온라인 대전). S.players와 S.me는 미리 정해 둔다
@@ -754,7 +780,7 @@
     // 하던 퍼즐이 있으면 이어서 푼다: 판 + 맞힌 단어 + 힌트로 연 칸
     let saved = fresh ? null : Store.getJSON("bcw_single", null);
     if (!saved || !validPuzzle(saved.puzzle) || saved.theme !== S.singleTheme) saved = null;
-    const puzzle = saved ? saved.puzzle : generatePuzzle(S.singleTheme);
+    const puzzle = saved ? saved.puzzle : freshPuzzle(S.singleTheme);
     S.board = new Board(puzzle);
     if (saved) {
       const list = (v) => (Array.isArray(v) ? v : []);
@@ -1717,7 +1743,7 @@
     const msg = {
       t: "start",
       g: Math.random().toString(36).slice(2, 10),
-      puzzle: generatePuzzle(ON.theme),
+      puzzle: freshPuzzle(ON.theme),
       players,
       teamMode,
     };
