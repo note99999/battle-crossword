@@ -466,9 +466,11 @@ button {
 }
 
 .battle-top {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
 }
 
 .timer {
@@ -2058,6 +2060,156 @@ button {
   font-size: 15px;
 }
 
+/* ---------- 결과 화면: 자랑하기 · 대기실 ---------- */
+.res-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- 이모지 반응 ---------- */
+.emote-toggle {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emote-toggle:active {
+  transform: scale(0.92);
+}
+
+.emote-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.emote-pop button {
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.emote-pop button:active {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.emote-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.emote-float {
+  position: fixed;
+  font-size: 34px;
+  transform: translate(-50%, -50%);
+  animation: emoteUp 1.7s ease-out forwards;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+}
+
+@keyframes emoteUp {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+  15% { opacity: 1; transform: translate(-50%, -70%) scale(1.25); }
+  70% { opacity: 1; transform: translate(-50%, -150%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -200%) scale(0.9); }
+}
+
+/* ---------- 빠른 대전 · 열린 방 ---------- */
+.quick-btn {
+  background: linear-gradient(90deg, #f59e0b, #ec4899);
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.3);
+}
+
+.quick-btn:disabled {
+  opacity: 0.6;
+}
+
+.online-help.small {
+  font-size: 11.5px;
+}
+
+.open-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.open-rooms:empty {
+  display: none;
+}
+
+.open-room {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid #ec4899;
+}
+
+.open-room .or-host {
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.open-room .or-meta {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.open-room .join-btn {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.public-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.public-toggle input {
+  width: 18px;
+  height: 18px;
+}
+
+.public-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ec4899;
+}
+
   </style>
 </head>
 <body>
@@ -2143,6 +2295,12 @@ button {
         <input id="onlineName" maxlength="8" placeholder="친구가 알아볼 이름" autocomplete="off">
       </label>
       <div class="card">
+        <div class="card-label">⚡ 빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
+        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">⚡ 빠른 대전 — 아무나와 바로!</button>
+        <div class="open-rooms" id="openRooms"></div>
+        <p class="online-help small">열린 방이 있으면 바로 들어가고, 없으면 공개 방을 만들어 기다려요.<br>공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
+      </div>
+      <div class="card">
         <div class="card-label">방 만들기</div>
         <p class="online-help">방을 만들고 초대 링크를 카톡으로 보내세요. 2~4명이 함께할 수 있어요.</p>
         <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
@@ -2165,6 +2323,11 @@ button {
         <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">💬 카톡으로 초대하기</button>
         <button class="invite-btn" id="inviteBtn" type="button">🔗 링크 복사 · 다른 앱으로 보내기</button>
         <div class="invite-url" id="inviteUrl"></div>
+        <label class="public-toggle hidden" id="publicToggleWrap">
+          <input type="checkbox" id="publicToggle">
+          <span>🌍 공개 방 — 빠른 대전에서 아무나 들어올 수 있게</span>
+        </label>
+        <div class="public-tag hidden" id="publicTag">🌍 공개 방</div>
       </div>
       <div class="card">
         <div class="card-label">주제 <span class="label-note" id="themeNote"></span></div>
@@ -2268,6 +2431,9 @@ button {
           <span class="race-pill clear">🏁 CLEAR <b id="battleClears">0</b></span>
         </div>
         <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
+        <!-- 친구와 대전: 이모지 반응 -->
+        <button class="emote-toggle hidden" id="emoteToggle" type="button" aria-label="이모지 반응 보내기">😀</button>
+        <div class="emote-pop hidden" id="emotePop" role="menu" aria-label="이모지 반응"></div>
       </div>
       <div class="scoreboard" id="scoreboard"></div>
       <div class="item-bar" id="itemBar" aria-label="내 아이템"></div>
@@ -2326,6 +2492,9 @@ button {
       </div>
     </div>
   </section>
+
+  <!-- 이모지 반응이 떠오르는 층 -->
+  <div class="emote-layer" id="emoteLayer" aria-hidden="true"></div>
 
   <!-- 알림 -->
   <div class="toast" id="toast"></div>
@@ -6329,6 +6498,7 @@ class BotRunner {
 
   function goHome() {
     if (ON.room) closeRoom();
+    lobbyDisconnect();
     stopBattle();
     stopSingleRace();
     S.singleRace = null;
@@ -6421,8 +6591,9 @@ class BotRunner {
   // 배틀 공통 시작 (CPU 배틀, 온라인 대전). S.players와 S.me는 미리 정해 둔다
   function beginBattle(puzzle) {
     stopBattle();
-    // CPU 배틀은 한 판을 다 풀어도 끝나지 않고 CLEAR 후 다음 ROUND로 이어지는 스피드 레이싱
-    S.race = isOnline() ? null : { round: 1, clears: 0 };
+    // 배틀(CPU·친구와 대전)은 한 판을 다 풀어도 끝나지 않고 CLEAR 후 다음 ROUND로 이어지는 스피드 레이싱.
+    // 친구와 대전은 방장이 CLEAR와 다음 판을 정해서 보낸다
+    S.race = { round: 1, clears: 0 };
     S.clearing = false;
     S.players.forEach((p) => {
       p.score = 0;
@@ -6513,6 +6684,8 @@ class BotRunner {
     clearTimeout(S.countdownId);
     clearTimeout(S.waitingEnd);
     S.waitingEnd = null;
+    clearTimeout(ON.needTimer);
+    $("emotePop").classList.add("hidden");
     $("countdown").classList.add("hidden");
   }
 
@@ -6537,6 +6710,8 @@ class BotRunner {
     el.classList.add("hidden");
   }
 
+  const raceTheme = () => (isOnline() ? ON.theme : S.battleTheme);
+
   // CPU 배틀: 한 판의 모든 단어를 풀면 마지막 단어를 맞힌 사람에게 보너스를 주고
   // 잠깐 CLEAR! 연출 후 남은 시간 안에서 바로 다음 판을 시작한다
   function finishRound(solverId) {
@@ -6554,8 +6729,12 @@ class BotRunner {
     Sound.play("clear");
     vibrate([40, 50, 80]);
     const left = S.endsAt - Date.now();
+    // 친구와 대전 방장: 모두에게 CLEAR를 알린다 (보너스가 들어간 점수표와 함께)
+    if (isOnline() && ON.isHost) {
+      sendRoom({ t: "clear", g: ON.gameId, r: round, by: solverId, clears: S.race.clears, last: left < 2600, ...scoreSnap() });
+    }
     showClearFx(round, by ? by.name : "", RACE_BONUS, left < 2600);
-    if (left >= 2600) preparePuzzle(S.battleTheme);
+    if (left >= 2600) preparePuzzle(raceTheme());
     renderAll();
     clearTimeout(S.roundTimer);
     if (left < 2600) {
@@ -6574,10 +6753,22 @@ class BotRunner {
     }, pause);
   }
 
-  function nextRound() {
+  // puzzle·round: 친구와 대전 손님은 방장이 보낸 판과 라운드 번호로 넘어간다
+  function nextRound(puzzle = null, round = null) {
     if (!S.running || !S.race) return;
-    S.race.round += 1;
-    const puzzle = takePuzzle(S.battleTheme);
+    S.race.round = Number.isInteger(round) ? round : S.race.round + 1;
+    if (!puzzle) puzzle = takePuzzle(raceTheme());
+    if (isOnline()) {
+      // 지난 판 단어를 기다리던 정답은 버린다 (단어 번호가 새 판과 겹친다)
+      ON.pending.forEach(clearTimeout);
+      ON.pending.clear();
+      clearTimeout(ON.needTimer);
+      if (ON.isHost) {
+        ON.lastRoundMsg = { t: "round", g: ON.gameId, r: S.race.round, puzzle, clears: S.race.clears };
+        sendRoom({ ...ON.lastRoundMsg, ...scoreSnap() });
+      }
+    }
+    hideClearFx();
     S.board = new Board(puzzle);
     S.board.revealCovered(null);
     S.hintsLeft = BATTLE_HINTS;
@@ -6847,7 +7038,7 @@ class BotRunner {
     const online = isOnline();
     // 온라인 방장은 모두에게 끝났다고 알린다 (최종 주인 목록을 같이 보내서 빠진 것이 있어도 맞춘다)
     if (online && ON.isHost) {
-      sendRoom({ t: "end", g: ON.gameId, reason, owners: ownersMap(), ...scoreSnap() });
+      sendRoom({ t: "end", g: ON.gameId, r: S.race ? S.race.round : undefined, reason, owners: ownersMap(), ...scoreSnap() });
       ON.phase = "lobby"; // 판이 끝났으니 새로 들어오는 사람도 다음 판에 낄 수 있다
     }
     stopBattle();
@@ -6879,11 +7070,71 @@ class BotRunner {
             ? `⏰ 시간 종료! · ROUND ${race.round} · CLEAR ${race.clears}번`
             : "⏰ 시간 종료!"
           : "모든 단어가 공개됐어요!",
-      bodyHtml: res.html,
+      bodyHtml:
+        res.html +
+        `<div class="res-actions">
+          <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 결과 카톡으로 자랑하기</button>
+          ${online ? '<button type="button" class="invite-btn" id="resLobbyBtn">대기실로</button>' : ""}
+        </div>`,
+      // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
       primary: online
-        ? { label: "대기실로", onClick: () => { closeModal(); backToRoom(); } }
+        ? ON.isHost
+          ? { label: "🔁 한 판 더!", onClick: hostRematch }
+          : { label: "🙋 한 판 더!", onClick: askRematch }
         : { label: "한 판 더!", onClick: () => { closeModal(); startBattle(); } },
       secondary: { label: online ? "방 나가기" : "홈으로", onClick: goHome },
+    });
+    $("resShareBtn").onclick = () => shareResult(res);
+    if (online) {
+      ON.againIds = new Set();
+      $("resLobbyBtn").onclick = () => {
+        closeModal();
+        backToRoom();
+      };
+    }
+  }
+
+  // ---------- 한 판 더 · 결과 자랑 ----------
+  // 방장: 지금 방에 있는 사람들로 바로 다음 판
+  function hostRematch() {
+    if (!ON.room) return goHome();
+    closeModal();
+    if (ON.players.length < 2) {
+      toast("같이 할 사람이 없어요. 대기실에서 기다려 볼게요");
+      backToRoom();
+      return;
+    }
+    stopBattle();
+    ON.phase = "lobby";
+    hostStart();
+  }
+  // 손님: 방장에게 "한 판 더 원해요"를 보내고 기다린다 (방장이 시작하면 결과 창은 저절로 닫힌다)
+  function askRematch() {
+    if (!ON.room) return goHome();
+    sendRoom({ t: "again" });
+    const p = $("modalPrimary");
+    p.textContent = "⏳ 방장이 시작하길 기다리는 중…";
+    p.onclick = () => toast("방장에게 한 판 더 하자고 알렸어요");
+    Sound.play("select");
+  }
+
+  // 결과를 카톡 카드로 자랑. 친구와 대전이면 같은 방 초대 링크가 같이 간다
+  function shareResult(res) {
+    const me = S.me;
+    if (!me) return;
+    const rank = 1 + S.players.filter((x) => x.score > me.score).length;
+    const head = { win: "🏆", lose: "😤", draw: "🤝" }[res.outcome] || "🎮";
+    const title = `${head} ${res.title} · ${me.score}점`;
+    const parts = [isOnline() ? `${S.players.length}명 친구 대전 ${rank}위` : `${modeCfg().title} ${rank}위`];
+    if (S.race) parts.push(`ROUND ${S.race.round} · CLEAR ${S.race.clears}번`);
+    const desc = `${parts.join(" · ")} — 너도 붙어볼래?`;
+    const inRoom = isOnline() && ON.room && ON.code;
+    shareToKakao({
+      url: inRoom ? inviteUrl() : sharePageUrl(),
+      title,
+      description: desc,
+      buttonTitle: inRoom ? "이 방에서 붙어보기" : "나도 도전하기",
+      text: `${title}\n${desc}`,
     });
   }
 
@@ -7331,6 +7582,8 @@ class BotRunner {
     if (!S.board) return;
     if (isBattle()) {
       renderScoreboard();
+      $("emoteToggle").classList.toggle("hidden", !isOnline());
+      if (!isOnline()) $("emotePop").classList.add("hidden");
       renderItemBar();
       renderBattleEffects();
       renderTimer();
@@ -7665,6 +7918,9 @@ class BotRunner {
     timers: [],
     joinTimer: null,
     hostPhase: "lobby", // 손님이 보는 방장 쪽 상태 (판 진행 중인지)
+    lastRoundMsg: null, // 방장: 마지막으로 보낸 다음 판 (놓친 손님에게 다시 보낸다)
+    isPublic: false, // 공개 방 (빠른 대전 목록에 보인다)
+    needTimer: null,
   };
   if (ON.theme !== RANDOM_THEME && !themeById(ON.theme)) ON.theme = RANDOM_THEME;
 
@@ -7693,6 +7949,8 @@ class BotRunner {
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
     renderOnline();
+    // 열린 방 목록을 듣기 시작한다
+    lobbyConnect().then(renderOpenRooms);
   }
 
   function onlineName() {
@@ -7724,7 +7982,9 @@ class BotRunner {
     return true;
   }
 
-  async function createRoom() {
+  // opts.public = true면 빠른 대전 목록에 보이는 공개 방 (버튼 클릭으로 부르면 opts는 클릭 이벤트라 비공개)
+  async function createRoom(opts) {
+    const isPublic = !!(opts && opts.public === true);
     const name = onlineName();
     if (!name) {
       toast("닉네임을 먼저 적어 주세요");
@@ -7737,6 +7997,8 @@ class BotRunner {
     const prof = readProfile();
     ON.players = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }];
     ON.phase = "lobby";
+    ON.isPublic = isPublic;
+    if (isPublic) lobbyAnnounce();
     ON.timers.push(setInterval(hostTick, 3000));
     history.replaceState(null, "", "?room=" + ON.code);
     Sound.play("select");
@@ -7785,6 +8047,8 @@ class BotRunner {
 
   // 방에서 나간다 (화면은 그대로)
   function closeRoom() {
+    if (ON.isHost && ON.isPublic && ON.code) lobbySend({ t: "room_closed", code: ON.code });
+    ON.isPublic = false;
     if (ON.room) {
       sendRoom({ t: "bye" });
       ON.room.close();
@@ -7821,6 +8085,7 @@ class BotRunner {
     if (ON.phase === "lobby") ON.players = ON.players.filter((p) => p.id === ON.myId || now - p.seen < 30000);
     if (ON.players.length !== before) renderOnline();
     broadcastLobby();
+    if (ON.isPublic) lobbyAnnounce();
   }
 
   function broadcastLobby() {
@@ -7830,9 +8095,11 @@ class BotRunner {
       phase: ON.phase,
       theme: ON.theme,
       team: ON.team,
+      pub: ON.isPublic,
       players: ON.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, rank: p.rank })),
       g: ON.phase === "game" ? ON.gameId : null,
       owners: ON.phase === "game" ? ownersMap() : null,
+      r: ON.phase === "game" && S.race ? S.race.round : undefined,
       ...(ON.phase === "game" && S.running ? scoreSnap() : {}),
     });
   }
@@ -7900,9 +8167,30 @@ class BotRunner {
       toast(`🚪 ${p.name} 님이 나갔어요`);
       renderOnline();
       broadcastLobby();
+    } else if (m.t === "emote") {
+      // 손님 이모지: 너무 잦으면 버리고, 아니면 모두에게 중계
+      if (!p || !isOnline() || !Number.isInteger(m.e) || !EMOTES[m.e]) return;
+      const now = Date.now();
+      if (now - (p.lastEmote || 0) < EMOTE_GAP - 150) return;
+      p.lastEmote = now;
+      showEmote(m.from, m.e);
+      sendRoom({ t: "emote", by: m.from, e: m.e });
+    } else if (m.t === "again") {
+      if (!p) return;
+      p.seen = Date.now();
+      if (!ON.againIds) ON.againIds = new Set();
+      ON.againIds.add(m.from);
+      Sound.play("ally");
+      toast(`🙋 ${p.name} 님이 한 판 더 원해요!`);
+      // 결과 창이 떠 있으면 버튼에 준비한 사람 수를 보여 준다
+      if (S.modalOpen && isOnline() && !S.running) $("modalPrimary").textContent = `🔁 한 판 더! (${ON.againIds.size}명 대기 중)`;
+    } else if (m.t === "need") {
+      // 다음 판 소식을 놓친 손님이 다시 달라고 한다
+      if (p) p.seen = Date.now();
+      if (S.running && ON.lastRoundMsg && m.g === ON.gameId) sendRoom({ ...ON.lastRoundMsg, r: S.race.round, ...scoreSnap() });
     } else if (m.t === "claim") {
       if (p) p.seen = Date.now();
-      hostJudge(m.from, m.g, m.w, m.a, m.c);
+      hostJudge(m.from, m.g, m.w, m.a, m.c, m.r);
     } else if (m.t === "item") {
       // 손님이 쓴 아이템: 방장이 확인하고 모두에게 중계한다 (먹물·얼리기가 서로 실제로 오간다)
       if (p) p.seen = Date.now();
@@ -7936,6 +8224,7 @@ class BotRunner {
       }));
       ON.theme = typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME;
       ON.team = !!m.team;
+      ON.isPublicRoom = !!m.pub;
       ON.hostPhase = m.phase === "game" ? "game" : "lobby";
       const inList = ON.players.some((x) => x.id === ON.myId);
       if (ON.phase === "joining") {
@@ -7949,17 +8238,52 @@ class BotRunner {
         sendRoom({ t: "hello", name: Store.get("bcw_name", "") || "손님" });
       }
       // 게임 중이면 빠진 득점 소식을 맞춰 넣는다
-      if (isOnline() && S.running && m.g === ON.gameId && m.owners) {
-        syncOwners(m.owners);
+      if (isOnline() && S.running && m.g === ON.gameId) {
+        const sameRound = !S.race || m.r === undefined || m.r === S.race.round;
+        if (sameRound && m.owners) syncOwners(m.owners);
         applyScoreSnap(m);
+        // 방장은 벌써 다음 판인데 나는 아직이면 다시 달라고 한다
+        if (S.race && Number.isInteger(m.r) && m.r > S.race.round) sendRoom({ t: "need", g: ON.gameId });
         renderAll();
       }
       if (ON.phase === "lobby" && !$("screenOnline").classList.contains("hidden")) renderOnline();
       return;
     }
     if (m.t === "start") return startOnlineBattle(m);
+    if (m.t === "emote") {
+      if (isOnline() && m.by !== ON.myId && Number.isInteger(m.e)) showEmote(m.by, m.e);
+      return;
+    }
+    if (m.t === "clear") {
+      // 방장이 알린 CLEAR: 보너스 반영하고 연출, 다음 판(round)은 방장이 곧 보낸다
+      if (!S.running || m.g !== ON.gameId || !S.race || m.r !== S.race.round || S.clearing) return;
+      S.clearing = true;
+      applyScoreSnap(m);
+      S.race.clears = Number(m.clears) || S.race.clears + 1;
+      const by = playerById(m.by);
+      if (by) S.bump.add(by.id);
+      ON.pending.forEach(clearTimeout);
+      ON.pending.clear();
+      Sound.play("clear");
+      vibrate([40, 50, 80]);
+      showClearFx(m.r, by ? by.name : "", RACE_BONUS, !!m.last);
+      renderAll();
+      // 다음 판 소식이 안 오면 다시 달라고 한다 (메시지가 빠졌을 때)
+      clearTimeout(ON.needTimer);
+      if (!m.last) ON.needTimer = setTimeout(() => S.running && S.clearing && sendRoom({ t: "need", g: ON.gameId }), CLEAR_PAUSE + 2500);
+      return;
+    }
+    if (m.t === "round") {
+      if (!S.running || m.g !== ON.gameId || !S.race || !Number.isInteger(m.r) || m.r <= S.race.round || !validPuzzle(m.puzzle)) return;
+      S.race.clears = Number(m.clears) || S.race.clears;
+      nextRound(m.puzzle, m.r);
+      applyScoreSnap(m);
+      renderAll();
+      return;
+    }
     if (m.t === "claimed") {
       if (m.g !== ON.gameId) return;
+      if (S.race && m.r !== undefined && m.r !== S.race.round) return applyScoreSnap(m); // 지난 판 소식은 점수만
       if (S.running && S.board && S.board.words[m.w] && S.board.isSolved(S.board.words[m.w])) applyScoreSnap(m); // 이미 반영된 단어면 점수표만 맞춘다
       else applyClaim(m.w, m.by, m);
       renderAll();
@@ -7978,7 +8302,7 @@ class BotRunner {
     }
     if (m.t === "end") {
       if (m.g !== ON.gameId || !isOnline()) return;
-      if (m.owners) syncOwners(m.owners);
+      if (m.owners && (!S.race || m.r === undefined || m.r === S.race.round)) syncOwners(m.owners);
       applyScoreSnap(m); // 최종 점수는 방장 것으로
       ON.hostPhase = "lobby";
       if (S.running) endBattle(m.reason === "all" ? "all" : "time");
@@ -7993,10 +8317,17 @@ class BotRunner {
     const busy = ON.phase === "connecting" || ON.phase === "joining";
     $("createRoomBtn").disabled = busy;
     $("joinBtn").disabled = busy;
-    if (!inRoom) return;
+    $("quickMatchBtn").disabled = busy;
+    if (!inRoom) {
+      renderOpenRooms();
+      return;
+    }
 
     $("roomCode").textContent = ON.code;
     $("inviteUrl").textContent = inviteUrl();
+    $("publicToggleWrap").classList.toggle("hidden", !ON.isHost);
+    $("publicToggle").checked = ON.isPublic;
+    $("publicTag").classList.toggle("hidden", ON.isHost || !ON.isPublicRoom);
     renderThemeChips($("roomThemes"), ON.theme, (id) => {
       if (!ON.isHost) return toast("주제는 방장이 골라요");
       ON.theme = id;
@@ -8195,9 +8526,9 @@ class BotRunner {
     if (ON.pending.has(w.id)) return;
     input.value = "";
     if (ON.isHost) {
-      hostJudge(ON.myId, ON.gameId, w.id, w.word);
+      hostJudge(ON.myId, ON.gameId, w.id, w.word, undefined, S.race ? S.race.round : undefined);
     } else {
-      sendRoom({ t: "claim", g: ON.gameId, w: w.id, a: w.word, c: (S.me.combo || 0) + 1 });
+      sendRoom({ t: "claim", g: ON.gameId, r: S.race ? S.race.round : undefined, w: w.id, a: w.word, c: (S.me.combo || 0) + 1 });
       // 확인이 안 오면 다시 입력할 수 있게 풀어 준다
       ON.pending.set(
         w.id,
@@ -8214,8 +8545,10 @@ class BotRunner {
   }
 
   // 방장: 먼저 도착한 정답만 인정한다
-  function hostJudge(pid, g, wid, answer, combo) {
-    if (!S.running || g !== ON.gameId || !S.board) return;
+  function hostJudge(pid, g, wid, answer, combo, r) {
+    if (!S.running || g !== ON.gameId || !S.board || S.clearing) return;
+    // 지난 라운드 판에 낸 정답은 무시한다 (예전 버전은 r이 없으니 그때는 통과)
+    if (r !== undefined && S.race && r !== S.race.round) return;
     if (Date.now() > S.endsAt + 1500) return;
     const w = S.board.words[wid];
     if (!w || S.board.isSolved(w) || normalize(answer) !== w.word) return;
@@ -8224,15 +8557,22 @@ class BotRunner {
     // 손님 화면은 이 값을 따르므로 점수 2배가 끼어도 모두의 점수가 같다
     const pts = applyClaim(wid, pid, { c: Number.isInteger(combo) ? combo : undefined });
     const solver = playerById(pid);
-    sendRoom({ t: "claimed", g, w: wid, by: pid, pts, c: solver ? solver.combo : 0, ...scoreSnap() });
-    if (S.running && S.board.allSolved()) endBattle("all");
+    sendRoom({ t: "claimed", g, r: S.race ? S.race.round : undefined, w: wid, by: pid, pts, c: solver ? solver.combo : 0, ...scoreSnap() });
+    if (S.running && S.board.allSolved()) {
+      if (S.race) finishRound(pid);
+      else endBattle("all");
+    }
   }
 
   // 방장이 가진 점수표 (손님은 이것을 그대로 따른다)
   function scoreSnap() {
     const sc = {};
-    S.players.forEach((p) => (sc[p.id] = p.score));
-    return { sc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id) };
+    const rc = {};
+    S.players.forEach((p) => {
+      sc[p.id] = p.score;
+      if (p.roundClears) rc[p.id] = p.roundClears;
+    });
+    return { sc, rc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id) };
   }
   function applyScoreSnap(m) {
     if (!m || !m.sc || typeof m.sc !== "object") return;
@@ -8244,6 +8584,7 @@ class BotRunner {
         p.score = v;
       }
       p.doubleNext = dx.includes(p.id);
+      if (m.rc && typeof m.rc === "object") p.roundClears = Number(m.rc[p.id]) || 0;
     }
   }
 
@@ -8312,6 +8653,182 @@ class BotRunner {
     broadcastLobby();
   }
 
+  // ---------- 빠른 대전 · 열린 방 목록 ----------
+  // 공개 방 방장은 공용 채널(_lobby)에 3초마다 "방 코드·인원·주제"를 알린다.
+  // 친구와 대전 화면을 연 사람은 그 채널을 듣고 열린 방 목록을 보여 준다
+  const LOBBY = { room: null, connecting: null, rooms: new Map(), timer: null };
+
+  async function lobbyConnect() {
+    if (LOBBY.room) return true;
+    if (LOBBY.connecting) return LOBBY.connecting;
+    LOBBY.connecting = (async () => {
+      const r = new OnlineRoom("_lobby", ON.myId);
+      r.onMessage = onLobbyMessage;
+      r.onStatus = (st) => {
+        if (st === "lost" && LOBBY.room === r) LOBBY.room = null;
+      };
+      try {
+        await r.open();
+        LOBBY.room = r;
+      } catch (e) {
+        LOBBY.room = null;
+      }
+      if (!LOBBY.timer) LOBBY.timer = setInterval(lobbyTick, 2000);
+      LOBBY.connecting = null;
+      return !!LOBBY.room;
+    })();
+    return LOBBY.connecting;
+  }
+  function lobbyDisconnect() {
+    if (LOBBY.room) LOBBY.room.close();
+    LOBBY.room = null;
+    clearInterval(LOBBY.timer);
+    LOBBY.timer = null;
+    LOBBY.rooms.clear();
+  }
+  function lobbySend(msg) {
+    if (LOBBY.room) LOBBY.room.send(msg);
+  }
+  // 공개 방 방장: 내 방을 알린다 (연결이 없으면 먼저 붙는다)
+  function lobbyAnnounce() {
+    if (!ON.isHost || !ON.isPublic || !ON.code) return;
+    if (!LOBBY.room) {
+      lobbyConnect().then((ok) => ok && lobbyAnnounce());
+      return;
+    }
+    const host = ON.players.find((p) => p.id === ON.myId);
+    lobbySend({ t: "room", code: ON.code, name: host ? host.name : "", n: ON.players.length, theme: ON.theme, phase: ON.phase === "game" ? "game" : "lobby" });
+  }
+  function onLobbyMessage(m) {
+    if (m.t === "room" && typeof m.code === "string" && /^[A-Z0-9]{5}$/.test(m.code)) {
+      LOBBY.rooms.set(m.code, {
+        code: m.code,
+        from: m.from,
+        host: String(m.name || "").slice(0, 8) || "방장",
+        n: Math.max(1, Math.min(ONLINE_MAX, Number(m.n) || 1)),
+        theme: typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME,
+        phase: m.phase === "game" ? "game" : "lobby",
+        seen: Date.now(),
+      });
+    } else if (m.t === "room_closed" || m.t === "bye") {
+      for (const [code, r] of LOBBY.rooms) if (r.from === m.from || code === m.code) LOBBY.rooms.delete(code);
+    } else return;
+    renderOpenRooms();
+  }
+  // 들어갈 수 있는 방 (최근 12초 안에 소식이 있고, 대기 중이고, 자리가 있는 방). 사람 많은 방 먼저
+  function openRoomList() {
+    const now = Date.now();
+    return [...LOBBY.rooms.values()]
+      .filter((r) => now - r.seen < 12000 && r.phase === "lobby" && r.n < ONLINE_MAX && r.code !== ON.code)
+      .sort((a, b) => b.n - a.n || b.seen - a.seen);
+  }
+  function lobbyTick() {
+    const now = Date.now();
+    for (const [code, r] of LOBBY.rooms) if (now - r.seen > 15000) LOBBY.rooms.delete(code);
+    renderOpenRooms();
+  }
+  function renderOpenRooms() {
+    const el = $("openRooms");
+    if (!el || $("screenOnline").classList.contains("hidden")) return;
+    const list = openRoomList();
+    $("openRoomsNote").textContent = LOBBY.room ? `· 열린 방 ${list.length}개` : "";
+    el.innerHTML = "";
+    list.slice(0, 6).forEach((r) => {
+      const t = r.theme === RANDOM_THEME ? { emoji: "🎲", name: "랜덤" } : themeById(r.theme);
+      const row = document.createElement("div");
+      row.className = "open-room";
+      row.innerHTML = `<span class="or-host">👑 ${esc(r.host)}</span><span class="or-meta">${r.n}/${ONLINE_MAX} · ${t.emoji} ${esc(t.name)}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "join-btn";
+      btn.textContent = "들어가기";
+      btn.addEventListener("click", () => joinRoom(r.code));
+      row.appendChild(btn);
+      el.appendChild(row);
+    });
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function quickMatch() {
+    const name = onlineName();
+    if (!name) {
+      toast("닉네임을 먼저 적어 주세요");
+      $("onlineName").focus();
+      return;
+    }
+    const btn = $("quickMatchBtn");
+    btn.disabled = true;
+    setOnlineStatus("열린 방을 찾는 중…");
+    try {
+      await lobbyConnect();
+      // 방장들은 3초마다 알리니, 목록이 비어 있으면 잠깐 기다려 본다
+      if (!openRoomList().length) await sleep(3200);
+      const r = openRoomList()[0];
+      if (r) {
+        toast(`⚡ ${r.host} 님 방으로 들어가요`);
+        await joinRoom(r.code);
+      } else {
+        await createRoom({ public: true });
+        if (ON.isHost) toast("열린 방이 없어서 공개 방을 만들었어요. 누가 들어오면 시작하세요!");
+      }
+    } finally {
+      btn.disabled = false;
+      if (ON.phase === "idle") setOnlineStatus();
+    }
+  }
+
+  // ---------- 이모지 반응 (친구와 대전) ----------
+  // 누르면 내 점수판 위로 이모지가 떠오르고, 방장을 거쳐 모두의 화면에도 뜬다
+  const EMOTES = ["😱", "🔥", "😂", "👍", "😭", "🤯", "😎", "🙏"];
+  const EMOTE_GAP = 1000; // 같은 사람이 너무 자주 못 보내게 (ms)
+  let lastEmoteAt = 0;
+
+  function renderEmotePop() {
+    const pop = $("emotePop");
+    if (pop.childElementCount) return;
+    EMOTES.forEach((e, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = e;
+      b.setAttribute("aria-label", "이모지 " + e);
+      b.addEventListener("pointerdown", (ev) => ev.preventDefault()); // 폰 키보드가 내려가지 않게
+      b.addEventListener("click", () => sendEmote(i));
+      pop.appendChild(b);
+    });
+  }
+  function toggleEmotePop(force) {
+    renderEmotePop();
+    const pop = $("emotePop");
+    const open = force !== undefined ? force : pop.classList.contains("hidden");
+    pop.classList.toggle("hidden", !open);
+  }
+  function sendEmote(i) {
+    if (!isOnline() || !S.board || !EMOTES[i]) return;
+    const now = Date.now();
+    if (now - lastEmoteAt < EMOTE_GAP) return;
+    lastEmoteAt = now;
+    showEmote(S.me.id, i);
+    sendRoom(ON.isHost ? { t: "emote", by: ON.myId, e: i } : { t: "emote", e: i });
+    toggleEmotePop(false);
+    focusInput();
+  }
+  // pid 참가자의 점수판 칸 위로 이모지를 띄운다
+  function showEmote(pid, i) {
+    const e = EMOTES[i];
+    const idx = S.players.findIndex((p) => p.id === pid);
+    if (!e || idx < 0) return;
+    const chip = $("scoreboard").querySelectorAll(".score-chip")[idx];
+    if (!chip) return;
+    const r = chip.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "emote-float";
+    el.textContent = e;
+    el.style.left = `${r.left + r.width / 2}px`;
+    el.style.top = `${r.top + r.height / 2}px`;
+    $("emoteLayer").appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+    if (pid !== S.me.id) Sound.play("tap");
+  }
+
   // ---------- 이벤트 연결 ----------
   document.querySelectorAll(".mode-card").forEach((card) =>
     card.addEventListener("click", () => {
@@ -8345,7 +8862,20 @@ class BotRunner {
 
   $("lobbyBack").addEventListener("click", goHome);
   $("onlineBack").addEventListener("click", goHome);
-  $("createRoomBtn").addEventListener("click", createRoom);
+  $("createRoomBtn").addEventListener("click", () => createRoom());
+  $("quickMatchBtn").addEventListener("click", quickMatch);
+  $("publicToggle").addEventListener("change", (e) => {
+    if (!ON.isHost) return;
+    ON.isPublic = e.target.checked;
+    if (ON.isPublic) {
+      lobbyAnnounce();
+      toast("🌍 공개 방이 됐어요. 빠른 대전에서 누구나 들어올 수 있어요");
+    } else {
+      lobbySend({ t: "room_closed", code: ON.code });
+      toast("🔒 비공개 방이 됐어요. 초대 링크로만 들어와요");
+    }
+    broadcastLobby();
+  });
   $("joinForm").addEventListener("submit", (e) => {
     e.preventDefault();
     joinRoom($("joinCode").value);
@@ -8442,6 +8972,8 @@ class BotRunner {
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  $("emoteToggle").addEventListener("pointerdown", (e) => e.preventDefault());
+  $("emoteToggle").addEventListener("click", () => toggleEmotePop());
   $("skipBtn").addEventListener("click", skipWord);
   $("resetBtn").addEventListener("click", newSinglePuzzle);
 

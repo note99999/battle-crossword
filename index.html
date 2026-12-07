@@ -31,7 +31,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="배틀가로세로">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207m">
+  <link rel="stylesheet" href="css/style.css?v=20261207n">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -116,6 +116,12 @@
         <input id="onlineName" maxlength="8" placeholder="친구가 알아볼 이름" autocomplete="off">
       </label>
       <div class="card">
+        <div class="card-label">⚡ 빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
+        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">⚡ 빠른 대전 — 아무나와 바로!</button>
+        <div class="open-rooms" id="openRooms"></div>
+        <p class="online-help small">열린 방이 있으면 바로 들어가고, 없으면 공개 방을 만들어 기다려요.<br>공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
+      </div>
+      <div class="card">
         <div class="card-label">방 만들기</div>
         <p class="online-help">방을 만들고 초대 링크를 카톡으로 보내세요. 2~4명이 함께할 수 있어요.</p>
         <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
@@ -138,6 +144,11 @@
         <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">💬 카톡으로 초대하기</button>
         <button class="invite-btn" id="inviteBtn" type="button">🔗 링크 복사 · 다른 앱으로 보내기</button>
         <div class="invite-url" id="inviteUrl"></div>
+        <label class="public-toggle hidden" id="publicToggleWrap">
+          <input type="checkbox" id="publicToggle">
+          <span>🌍 공개 방 — 빠른 대전에서 아무나 들어올 수 있게</span>
+        </label>
+        <div class="public-tag hidden" id="publicTag">🌍 공개 방</div>
       </div>
       <div class="card">
         <div class="card-label">주제 <span class="label-note" id="themeNote"></span></div>
@@ -241,6 +252,9 @@
           <span class="race-pill clear">🏁 CLEAR <b id="battleClears">0</b></span>
         </div>
         <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
+        <!-- 친구와 대전: 이모지 반응 -->
+        <button class="emote-toggle hidden" id="emoteToggle" type="button" aria-label="이모지 반응 보내기">😀</button>
+        <div class="emote-pop hidden" id="emotePop" role="menu" aria-label="이모지 반응"></div>
       </div>
       <div class="scoreboard" id="scoreboard"></div>
       <div class="item-bar" id="itemBar" aria-label="내 아이템"></div>
@@ -300,6 +314,9 @@
     </div>
   </section>
 
+  <!-- 이모지 반응이 떠오르는 층 -->
+  <div class="emote-layer" id="emoteLayer" aria-hidden="true"></div>
+
   <!-- 알림 -->
   <div class="toast" id="toast"></div>
 
@@ -334,14 +351,14 @@
   <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
   <!-- 카톡 공유 키는 이 파일 한 줄만 고치면 된다 -->
-  <script src="js/config.js?v=20261207m"></script>
-  <script src="js/store.js?v=20261207m"></script>
-  <script src="js/wordbank.js?v=20261207m"></script>
-  <script src="js/sound.js?v=20261207m"></script>
-  <script src="js/board.js?v=20261207m"></script>
-  <script src="js/generator.js?v=20261207m"></script>
-  <script src="js/net.js?v=20261207m"></script>
-  <script src="js/bots.js?v=20261207m"></script>
-  <script src="js/app.js?v=20261207m"></script>
+  <script src="js/config.js?v=20261207n"></script>
+  <script src="js/store.js?v=20261207n"></script>
+  <script src="js/wordbank.js?v=20261207n"></script>
+  <script src="js/sound.js?v=20261207n"></script>
+  <script src="js/board.js?v=20261207n"></script>
+  <script src="js/generator.js?v=20261207n"></script>
+  <script src="js/net.js?v=20261207n"></script>
+  <script src="js/bots.js?v=20261207n"></script>
+  <script src="js/app.js?v=20261207n"></script>
 </body>
 </html>
