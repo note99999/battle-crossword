@@ -21,6 +21,9 @@
 |---|---|
 | claude.ai 링크: https://claude.ai/artifact/PhMjkBMfwRwBRoc1Sh7gsc | 비공개. 친구한테 보내려면 페이지의 공유(Share) 메뉴에서 공개 링크로 바꾸거나 이메일로 초대해야 한다 |
 | GitHub Pages: https://note99999.github.io/battle-crossword/ | 공개. 로그인 없이 누구나 열림. 코드: https://github.com/note99999/battle-crossword |
+| Cloudflare Pages: https://battle-crossword.pages.dev/ | 공개. 같은 코드를 한 번 더 올린 주소. 스토어·광고 심사에는 이 주소의 `/privacy`를 내면 된다 (`/privacy.html`은 `/privacy`로 308 이동) |
+| 게임 가이드: https://battle-crossword.pages.dev/guide | 규칙·아이템·계급·주제·FAQ 정리 (애드센스 '콘텐츠 부족' 예방용) |
+| 개인정보처리방침: https://battle-crossword.pages.dev/privacy | 구글 플레이·애드센스 심사용 |
 
 ---
 
@@ -119,6 +122,11 @@ original/crossword_quiz_code_20261203.zip   처음 받은 원본 코드
 
 index.html        화면 뼈대 (홈 / 대기실 / 게임 화면 / 팝업) + 카톡 미리보기(OG) 메타 태그
 css/style.css     디자인 (다크·라이트 테마 자동)
+guide.html        게임 가이드 (규칙·모드·아이템·계급표·주제·FAQ) — 검색 유입·애드센스 심사용
+privacy.html      개인정보처리방침 — 구글 플레이·애드센스 심사용
+css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
+robots.txt        검색엔진 안내 (sitemap 주소 포함)
+sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
 assets/og-thumb.png   카톡·문자 링크 미리보기 썸네일 (1200×630, tools/gen_og_thumb.py로 생성)
 assets/icon-512.png, icon-192.png, icon-maskable-512.png, apple-touch-icon.png   앱 아이콘
 assets/splash.png    앱 시작 화면 (1280×1920)  → 아이콘·스플래시는 tools/gen_app_icons.py로 다시 만든다
@@ -128,7 +136,8 @@ package.json      Capacitor 의존성 + 빌드 스크립트 (앱 패키징용)
 capacitor.config.json   앱 ID·이름·webDir·스플래시 설정
 resources/        앱 아이콘·스플래시 원본 (@capacitor/assets 입력)
 docs/ANDROID_DEPLOY.md   맥북에서 .apk/.aab 뽑아 플레이 스토어에 올리는 절차
-js/config.js      카카오 JavaScript 키 한 줄 (비어 있으면 링크 공유로 자동 대체)
+js/config.js      카카오 JavaScript 키 · GA4 측정 ID (둘 다 비어 있어도 게임은 그대로 동작)
+js/analytics.js   GA4 연결 헬퍼 (GA4_ID가 있을 때만 gtag.js를 불러온다)
 js/store.js       브라우저 저장소 래퍼 (저장이 막혀도 앱이 안 멈추게)
 js/wordbank.js    주제별 단어장 (단어 + 뜻풀이)  ← 단어·주제를 추가할 때는 여기만 고치면 된다
 js/net.js         온라인 대전 통신 (공개 중계 서버 접속, 방 코드)
@@ -198,6 +207,18 @@ node tools/check_puzzles.js
 ### 카톡 초대 카드 · 공유 (`js/config.js`)
 - 카톡 말풍선 카드로 초대하려면 카카오 **JavaScript 키**를 `js/config.js`의 `KAKAO_JS_KEY` 한 곳에 넣으면 된다.
 - 키 발급: https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가 → **앱 설정 > 플랫폼 > Web**에 `https://note99999.github.io` 등록 → **앱 키 > JavaScript 키** 복사.
+
+### GA4 분석 (`js/config.js` · `js/analytics.js`)
+- `js/config.js`의 `GA4_ID`에 측정 ID(`G-XXXXXXXXXX`)를 넣으면 그때만 `gtag.js`를 불러온다. 비어 있으면 스크립트 요청도, 쿠키도 없다.
+- 보내는 이벤트: `game_start`(mode·theme·level·players), `round_clear`(mode·round), `share_kakao`(channel·kakao/web_share/copy/failed).
+- 이벤트는 `window.BCWAnalytics.track(name, params)`로 보낸다. 광고 차단기로 스크립트가 막히면 조용히 꺼지고 게임은 그대로 돈다.
+- 파일로 직접 열었을 때(`file://`)는 분석을 켜지 않는다.
+
+### 가이드·개인정보처리방침 페이지
+- `guide.html`, `privacy.html`은 게임과 같은 폴더에 두고 `css/pages.css`만 쓴다. 홈 풋터(`index.html`의 `.home-footer`)에서 링크한다.
+- 내용을 고칠 때: 계급 기준은 `js/app.js`의 `RANKS`·`RANK_MIN`, 주제·단어 수는 `js/wordbank.js`와 맞춰야 한다. 주제를 추가하면 가이드의 주제 표도 같이 고친다.
+- 페이지 추가·수정 뒤에는 `python3 tools/sync_www.py`를 다시 돌려 `www/`(앱)에도 반영하고, `standalone/battle-crossword.html`도 재빌드한다.
+- 광고·분석 도구를 실제로 켜면 `privacy.html` 5항의 ‘현재는 사용하지 않습니다’ 문장을 고쳐야 한다.
 - 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
 - 카드 그림은 `assets/og-thumb.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()`에서 고친다.
 - 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).

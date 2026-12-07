@@ -6,10 +6,11 @@
   python3 tools/sync_www.py --check    복사 없이 지금 www/ 상태만 검증
 
 복사 대상 (Capacitor webDir = www)
-  index.html, manifest.json, favicon.ico, css/, js/, assets/
+  index.html, guide.html, privacy.html, robots.txt, sitemap.xml,
+  manifest.json, favicon.ico, css/, js/, assets/
 
 검증
-  - index.html이 부르는 css/js/아이콘/매니페스트가 www 안에 실제로 있는지
+  - index.html·guide.html·privacy.html이 부르는 css/js/아이콘/매니페스트가 www 안에 실제로 있는지
   - manifest.json의 icons 경로가 실제로 있는지
   - 누락이 하나라도 있으면 종료 코드 1
 """
@@ -21,17 +22,24 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WWW = ROOT / "www"
-FILES = ["index.html", "manifest.json", "favicon.ico"]
+FILES = ["index.html", "guide.html", "privacy.html", "robots.txt", "sitemap.xml", "manifest.json", "favicon.ico"]
+HTML_PAGES = ["index.html", "guide.html", "privacy.html"]
 DIRS = ["css", "js", "assets"]
 IGNORE = shutil.ignore_patterns(".DS_Store", "._*", "*.pyc", "__pycache__", "*.map", ".*")
 
 REQUIRED = [
     "index.html",
+    "guide.html",
+    "privacy.html",
+    "robots.txt",
+    "sitemap.xml",
     "manifest.json",
     "favicon.ico",
     "css/style.css",
+    "css/pages.css",
     "js/app.js",
     "js/config.js",
+    "js/analytics.js",
     "js/store.js",
     "js/wordbank.js",
     "js/sound.js",
@@ -63,7 +71,7 @@ def copy_tree():
 
 
 def local_refs(html):
-    """index.html이 부르는 로컬 파일 경로(쿼리 제거)."""
+    """HTML이 부르는 로컬 파일 경로(쿼리 제거)."""
     refs = []
     for attr in ("href", "src"):
         for m in re.finditer(rf'{attr}="([^"]+)"', html):
@@ -90,6 +98,15 @@ def verify():
             problems.append("index.html에 manifest 연결이 없음")
         if 'rel="icon"' not in html:
             problems.append("index.html에 favicon 연결이 없음")
+
+    # 가이드·개인정보처리방침 페이지가 부르는 css/아이콘도 같이 검사한다
+    for name in HTML_PAGES:
+        page = WWW / name
+        if not page.is_file():
+            continue
+        for ref in local_refs(page.read_text(encoding="utf-8")):
+            if not (WWW / ref).is_file():
+                problems.append(f"{name}이 부르는 파일 없음: {ref}")
 
     manifest = WWW / "manifest.json"
     if manifest.is_file():
@@ -130,7 +147,7 @@ def main():
             print("  -", p)
         sys.exit(1)
 
-    print("\n[OK] 누락 0건 — index.html · manifest.json · favicon.ico · css/ · js/ · assets/ 모두 www/에 있음")
+    print("\n[OK] 누락 0건 — index.html · guide.html · privacy.html · robots.txt · sitemap.xml · manifest.json · favicon.ico · css/ · js/ · assets/ 모두 www/에 있음")
 
 
 if __name__ == "__main__":

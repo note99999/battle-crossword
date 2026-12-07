@@ -1,0 +1,9 @@
+# 배틀 가로세로 낱말맞추기 — 검색엔진 안내
+# 게임·가이드·개인정보처리방침 모두 검색에 노출해도 됩니다.
+User-agent: *
+Allow: /
+Disallow: /standalone/
+Disallow: /original/
+
+# 사이트맵 (Cloudflare Pages 기준 주소)
+Sitemap: https://battle-crossword.pages.dev/sitemap.xml

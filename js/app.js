@@ -144,6 +144,13 @@
     } catch (e) {}
   };
 
+  // GA4 이벤트 (js/analytics.js). config.js의 GA4_ID가 비어 있으면 아무 일도 하지 않는다
+  const track = (name, params) => {
+    try {
+      window.BCWAnalytics && window.BCWAnalytics.track(name, params);
+    } catch (e) {}
+  };
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
@@ -584,6 +591,12 @@
     // 친구와 대전은 방장이 CLEAR와 다음 판을 정해서 보낸다
     S.race = { round: 1, clears: 0 };
     S.clearing = false;
+    track("game_start", {
+      mode: S.mode || "battle",
+      theme: String(puzzle.themeId || "random"),
+      level: isOnline() ? "online" : S.level,
+      players: S.players.length,
+    });
     S.players.forEach((p) => {
       p.score = 0;
       p.items = [];
@@ -718,6 +731,7 @@
     }
     S.race.clears += 1;
     const round = S.race.round;
+    track("round_clear", { mode: S.mode || "battle", round, by_me: !!(S.me && by && by.id === S.me.id) });
     Sound.play("clear");
     vibrate([40, 50, 80]);
     const left = S.endsAt - Date.now();
@@ -1139,6 +1153,7 @@
     const inRoom = isOnline() && ON.room && ON.code;
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
+      channel: "result",
       title,
       description: desc,
       buttonTitle: inRoom ? "이 방에서 붙어보기" : "나도 도전하기",
@@ -1196,6 +1211,7 @@
     selectWordStart(firstWord());
 
     $("gameTitle").textContent = `싱글 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    track("game_start", { mode: "single", theme: String(puzzle.themeId || "random"), resumed: !!saved });
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
     $("resetBtn").classList.remove("hidden");
@@ -1293,6 +1309,7 @@
     S.lastRaceTick = 0;
     Store.set("bcw_single_mode", "race");
     newSingleBoard();
+    track("game_start", { mode: "single_race", theme: String((S.board && S.board.puzzle && S.board.puzzle.themeId) || S.singleTheme) });
     input.value = "";
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
@@ -1324,6 +1341,7 @@
     S.clearing = true;
     r.clears += 1;
     S.me.score += RACE_BONUS; // 클리어 보너스
+    track("round_clear", { mode: "single_race", round: r.round });
     r.base += S.me.score;
     S.me.score = 0;
     Sound.play("clear");
@@ -2442,27 +2460,30 @@
   // 주소에 ?share=copy 를 붙이면 시스템 공유창 없이 링크 복사만 해 본다 (동작 확인용)
   const SHARE_FORCE_COPY = /[?&]share=copy(&|$)/.test(location.search);
 
-  // 키가 없거나 SDK를 못 불러왔을 때: 폰 기본 공유창 → 링크 복사
+  // 키가 없거나 SDK를 못 불러왔을 때: 폰 기본 공유창 → 링크 복사. 실제로 쓴 방법을 돌려준다
   async function shareFallback(url, text) {
     if (navigator.share && !SHARE_FORCE_COPY) {
       try {
         await navigator.share({ title: SHARE_TITLE, text, url });
-        return;
+        return "web_share";
       } catch (e) {
-        if (e && e.name === "AbortError") return; // 사용자가 그냥 닫은 것
+        if (e && e.name === "AbortError") return "canceled"; // 사용자가 그냥 닫은 것
       }
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
       toast("초대 링크를 복사했어요! 카톡에 붙여넣기 하세요", "var(--accent)");
+      return "copy";
     } catch (e) {
       toast("아래 주소를 길게 눌러 복사해 주세요", "var(--danger)");
+      return "failed";
     }
   }
 
   // 카톡 말풍선(피드 카드)으로 보내기. 버튼은 항상 넘겨받은 링크로 연결된다
   async function shareToKakao(opts) {
     const url = opts.url;
+    const channel = opts.channel || "home";
     const link = { mobileWebUrl: url, webUrl: url };
     if (kakaoReady() && window.Kakao.Share && window.Kakao.Share.sendDefault) {
       try {
@@ -2476,12 +2497,14 @@
           },
           buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
         });
+        track("share_kakao", { channel, method: "kakao" });
         return;
       } catch (e) {
         console.warn("[공유] 카카오 공유 실패, 다른 방법으로 보냅니다", e);
       }
     }
-    await shareFallback(url, opts.text || SHARE_TITLE + " 같이 하자!");
+    const method = await shareFallback(url, opts.text || SHARE_TITLE + " 같이 하자!");
+    track("share_kakao", { channel, method });
   }
 
   const inviteText = () => `배틀 가로세로 낱말맞추기 같이 하자! 방 코드 ${ON.code}`;
@@ -2494,6 +2517,7 @@
     if (!ON.code) return;
     await shareToKakao({
       url: inviteUrl(),
+      channel: "invite",
       description: `방 코드 ${ON.code} · 링크를 누르면 바로 참가돼요`,
       buttonTitle: "지금 바로 참가하기",
       text: inviteText(),
@@ -2501,7 +2525,7 @@
   }
 
   async function shareHome() {
-    await shareToKakao({ url: sharePageUrl(), buttonTitle: "플레이하기" });
+    await shareToKakao({ url: sharePageUrl(), channel: "home", buttonTitle: "플레이하기" });
   }
 
   // ----- 대전 -----
