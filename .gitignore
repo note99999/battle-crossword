@@ -1,3 +1,16 @@
 .DS_Store
 ._*
 .tmp/
+
+# Capacitor / 앱 패키징 (맥북에서 npx cap add로 만드는 산출물)
+www/
+node_modules/
+android/
+ios/
+.gradle/
+build/
+
+# 서명 키는 절대 저장소에 올리지 않는다 (분실하면 앱 업데이트 불가)
+*.jks
+*.keystore
+keystore.properties
