@@ -2236,3 +2236,157 @@ html {
 .home-footer .dot {
   color: var(--card-border);
 }
+
+/* ---------- 홈 2버튼 · 싱글 모드 선택 (2026-12-07) ---------- */
+.home-2btn {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.mode-card-big {
+  padding: 20px 18px;
+  gap: 8px;
+  min-height: 104px;
+}
+
+.mode-card-big .mode-icon {
+  font-size: 34px;
+}
+
+.mode-card-big .mode-name {
+  font-size: 23px;
+}
+
+.mode-card-big .mode-desc {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#screenSingle .mode-card {
+  padding: 16px 14px;
+}
+
+/* ---------- 온라인 대기방: 팀 나눔 · 빈자리 AI 채우기 ---------- */
+#roomModeSeg button,
+#createModeSeg button {
+  padding: 9px 2px;
+  font-size: 11.5px;
+}
+
+.room-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  border-left: 4px solid var(--pc, var(--card-border));
+}
+
+.room-seat.empty {
+  border-left: 3px dashed var(--pc, var(--card-border));
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.room-seat.bot {
+  border-left-style: dotted;
+}
+
+.room-seat .slot-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-seat .slot-avatar {
+  display: flex;
+  font-size: 20px;
+}
+
+.room-seat .slot-tag {
+  flex-shrink: 0;
+}
+
+.seat-acts {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mini-btn {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mini-btn:active {
+  transform: scale(0.95);
+}
+
+.mini-btn.ai {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.mini-btn.del {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.mini-btn.move {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.team-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+}
+
+.team-head.blue {
+  color: #3b82f6;
+}
+
+.team-head.red {
+  color: #ef4444;
+}
+
+.team-head .team-n {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.vs-mini {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+}
+
+.room-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}

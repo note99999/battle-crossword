@@ -33,7 +33,7 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207p">
+  <link rel="stylesheet" href="css/style.css?v=20261207q">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -70,39 +70,62 @@
       <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
     </div>
 
-    <div class="mode-grid">
-      <button class="mode-card" data-mode="single" type="button" style="--mc:#10b981">
+    <!-- 홈은 큰 버튼 두 개만: 싱글 모드 / 친구와 대결 -->
+    <div class="mode-grid home-2btn">
+      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
         <span class="mode-icon">🧩</span>
-        <span class="mode-name">싱글</span>
-        <span class="mode-desc">주제 골라서<br>매번 새 퍼즐</span>
+        <span class="mode-name">싱글 모드</span>
+        <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
       </button>
-      <button class="mode-card" data-mode="duel" type="button" style="--mc:#ef4444">
-        <span class="mode-icon">⚔️</span>
-        <span class="mode-name">1:1</span>
-        <span class="mode-desc">한 명과 붙는<br>정면 승부</span>
-      </button>
-      <button class="mode-card" data-mode="ffa4" type="button" style="--mc:#f59e0b">
-        <span class="mode-icon">👑</span>
-        <span class="mode-name">1:1:1:1</span>
-        <span class="mode-desc">4명 개인전<br>최후의 1등은?</span>
-      </button>
-      <button class="mode-card" data-mode="team22" type="button" style="--mc:#3b82f6">
-        <span class="mode-icon">🤝</span>
-        <span class="mode-name">2:2</span>
-        <span class="mode-desc">동료와 힘을 합치는<br>팀 대결</span>
-      </button>
-      <button class="mode-card wide" data-mode="online" type="button" style="--mc:#ec4899">
+      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#ec4899">
         <span class="mode-icon">🌐</span>
-        <span class="mode-name">친구와 대전</span>
-        <span class="mode-desc">방 만들고 링크 보내면 끝! 2~4명이 함께해요</span>
+        <span class="mode-name">친구와 대결</span>
+        <span class="mode-desc">방 만들기 · 초대 코드 · 아무나 빠른대전 (온라인)</span>
       </button>
     </div>
 
     <div class="record" id="homeRecord"></div>
     <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
-    <p class="home-note">위 4개는 CPU와 대전 · 친구와 대전은 링크로 초대</p>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
+    <footer class="home-footer">
+      <a href="guide.html">게임 가이드</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="privacy.html">개인정보처리방침</a>
+    </footer>
+  </section>
+
+  <!-- ===== 싱글 모드 선택 ===== -->
+  <section class="screen hidden" id="screenSingle">
+    <header class="bar">
+      <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
+      <h2>🧩 싱글 모드</h2>
+      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+    </header>
+
+    <div class="mode-grid">
+      <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
+        <span class="mode-icon">⏱</span>
+        <span class="mode-name">3분 타임어택</span>
+        <span class="mode-desc">혼자서 3분 동안 최대한 많은 판을 CLEAR!<br>끝나면 클리어 횟수와 총점이 나와요</span>
+      </button>
+      <button class="mode-card" data-smode="duel" type="button" style="--mc:#ef4444">
+        <span class="mode-icon">⚔️</span>
+        <span class="mode-name">AI 1:1</span>
+        <span class="mode-desc">AI와 붙는<br>정면 승부</span>
+      </button>
+      <button class="mode-card" data-smode="ffa4" type="button" style="--mc:#f59e0b">
+        <span class="mode-icon">👑</span>
+        <span class="mode-name">AI 1:1:1:1</span>
+        <span class="mode-desc">AI 3명과 4인 개인전<br>최후의 1등은?</span>
+      </button>
+      <button class="mode-card wide" data-smode="team22" type="button" style="--mc:#3b82f6">
+        <span class="mode-icon">🤝</span>
+        <span class="mode-name">AI 2:2 팀전</span>
+        <span class="mode-desc">AI 동료와 힘을 합치는 팀 대결</span>
+      </button>
+    </div>
+
     <footer class="home-footer">
       <a href="guide.html">게임 가이드</a>
       <span class="dot" aria-hidden="true">·</span>
@@ -132,7 +155,12 @@
       </div>
       <div class="card">
         <div class="card-label">방 만들기</div>
-        <p class="online-help">방을 만들고 초대 링크를 카톡으로 보내세요. 2~4명이 함께할 수 있어요.</p>
+        <p class="online-help">방식을 고르고 방을 만들면 초대 링크를 카톡으로 보낼 수 있어요.</p>
+        <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
+          <button type="button" data-rmode="duel">1:1</button>
+          <button type="button" data-rmode="ffa">1:1:1:1</button>
+          <button type="button" data-rmode="team22">2:2 팀전</button>
+        </div>
         <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
         <button class="kakao-share-btn small" id="entryShareBtn" type="button">💬 카톡으로 게임 링크 공유</button>
       </div>
@@ -163,16 +191,18 @@
         <div class="card-label">주제 <span class="label-note" id="themeNote"></span></div>
         <div class="theme-chips" id="roomThemes"></div>
       </div>
-      <div class="card hidden" id="roomModeCard">
-        <div class="card-label">방식 (4명일 때)</div>
-        <div class="seg seg2" id="roomModeSeg">
-          <button type="button" data-team="0">개인전</button>
-          <button type="button" data-team="1">2:2 팀전</button>
+      <div class="card" id="roomModeCard">
+        <div class="card-label">대전 방식 <span class="label-note" id="roomModeNote"></span></div>
+        <div class="seg" id="roomModeSeg">
+          <button type="button" data-rmode="duel">1:1 맞대결</button>
+          <button type="button" data-rmode="ffa">1:1:1:1 개인전</button>
+          <button type="button" data-rmode="team22">2:2 팀전</button>
         </div>
       </div>
       <div class="card">
         <div class="card-label">참가자 <span id="roomCount"></span></div>
         <div class="slots" id="roomSlots"></div>
+        <p class="room-note" id="roomAiNote"></p>
       </div>
       <button class="primary-btn" id="roomStart" type="button">시작!</button>
       <p class="online-wait hidden" id="roomWait"></p>
@@ -360,16 +390,16 @@
   <!-- 카카오 JavaScript SDK (카톡 공유 카드). 키가 없거나 못 불러오면 링크 공유로 넘어간다 -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" async></script>
   <!-- 카톡 공유 키 · GA4 측정 ID는 이 파일 한 줄만 고치면 된다 -->
-  <script src="js/config.js?v=20261207p"></script>
+  <script src="js/config.js?v=20261207q"></script>
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
-  <script src="js/analytics.js?v=20261207p"></script>
-  <script src="js/store.js?v=20261207p"></script>
-  <script src="js/wordbank.js?v=20261207p"></script>
-  <script src="js/sound.js?v=20261207p"></script>
-  <script src="js/board.js?v=20261207p"></script>
-  <script src="js/generator.js?v=20261207p"></script>
-  <script src="js/net.js?v=20261207p"></script>
-  <script src="js/bots.js?v=20261207p"></script>
-  <script src="js/app.js?v=20261207p"></script>
+  <script src="js/analytics.js?v=20261207q"></script>
+  <script src="js/store.js?v=20261207q"></script>
+  <script src="js/wordbank.js?v=20261207q"></script>
+  <script src="js/sound.js?v=20261207q"></script>
+  <script src="js/board.js?v=20261207q"></script>
+  <script src="js/generator.js?v=20261207q"></script>
+  <script src="js/net.js?v=20261207q"></script>
+  <script src="js/bots.js?v=20261207q"></script>
+  <script src="js/app.js?v=20261207q"></script>
 </body>
 </html>

@@ -239,7 +239,7 @@
   }
 
   function showScreen(name) {
-    ["Home", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
+    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
     window.scrollTo(0, 0);
   }
 
@@ -492,6 +492,7 @@
 
   function goHome() {
     quickToken++; // 기다리던 빠른 대전 취소
+    lobbyFromSingle = false;
     if (ON.room) closeRoom();
     lobbyDisconnect();
     stopBattle();
@@ -525,7 +526,15 @@
     });
   }
 
+  // 홈 → 싱글 모드 선택 화면
+  function openSingleMenu() {
+    showScreen("Single");
+  }
+
+  // 싱글 모드 선택에서 들어온 CPU 대기실은 뒤로가기가 싱글 선택 화면으로 돌아간다
+  let lobbyFromSingle = false;
   function openLobby(mode) {
+    lobbyFromSingle = true;
     S.mode = mode;
     S.players = buildPlayers(mode);
     $("lobbyTitle").textContent = MODES[mode].title;
@@ -575,6 +584,13 @@
     board: () => S.board,
     claim: (player, w) => claimByBot(player, w),
   };
+
+  // AI 달리기: CPU 배틀은 내 기기에서, 친구와 대전은 방장 기기에서만 돌린다
+  // (손님 화면의 AI는 방장이 보낸 점수·단어만 따라간다)
+  function makeBots() {
+    if (isOnline() && !ON.isHost) return [];
+    return S.players.filter((p) => p.isBot).map((p) => new BotRunner(botApi, p, S.level));
+  }
 
   // CPU 배틀: 판을 새로 짜서 시작
   function startBattle() {
@@ -628,7 +644,7 @@
     runCountdown(() => {
       S.running = true;
       markLive();
-      S.bots = isOnline() ? [] : S.players.filter((p) => p.isBot).map((p) => new BotRunner(botApi, p, S.level));
+      S.bots = makeBots();
       S.bots.forEach((b) => b.start());
       // 남은 시간은 호출 횟수가 아니라 마감 시각으로 잰다 (탭이 쉬어도 3분은 3분)
       S.endsAt = Date.now() + BATTLE_SECONDS * 1000;
@@ -782,7 +798,7 @@
     selectWordStart(firstWord());
     $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.emoji || ""} ${puzzle.name || ""}`;
     S.bots.forEach((b) => b.stop());
-    S.bots = isOnline() ? [] : S.players.filter((p) => p.isBot).map((p) => new BotRunner(botApi, p, S.level));
+    S.bots = makeBots();
     S.clearing = false;
     renderAll();
     S.bots.forEach((b) => b.start());
@@ -970,6 +986,12 @@
       if (!ITEMS[kind].self && !target) return;
       bot.items.splice(idx, 1);
       applyItem(kind, bot.id, target ? target.id : null);
+      // 온라인: 방장이 쓴 AI 아이템도 모두에게 알린다 (먹물·얼리기·점수 2배가 같이 보이게)
+      if (isOnline() && ON.isHost) {
+        const msg = { t: "item", g: ON.gameId, k: kind, by: bot.id, ...scoreSnap() };
+        if (target) msg.to = target.id;
+        sendRoom(msg);
+      }
       renderAll();
     }, 900 + Math.random() * 1500);
   }
@@ -984,6 +1006,11 @@
     rewardSolve(player);
     if (player.isBot) maybeBotItem(player);
     const covered = b.revealCovered(null);
+
+    // 친구와 대전: 방장이 맞힌 AI의 점수를 손님들에게도 알린다
+    if (isOnline() && ON.isHost) {
+      sendRoom({ t: "claimed", g: ON.gameId, r: S.race ? S.race.round : undefined, w: w.id, by: player.id, pts, c: player.combo, ...scoreSnap() });
+    }
 
     Sound.play(player.team === S.me.team ? "ally" : "opponent");
     toast(`${player.avatar} ${player.name} '${w.word}' +${pts}`, player.color);
@@ -1121,7 +1148,7 @@
   function hostRematch() {
     if (!ON.room) return goHome();
     closeModal();
-    if (ON.players.length < 2) {
+    if (participantCount() < 2) {
       toast("같이 할 사람이 없어요. 대기실에서 기다려 볼게요");
       backToRoom();
       return;
@@ -1935,9 +1962,11 @@
     isHost: false,
     hostId: null,
     phase: "idle", // idle | connecting | joining | lobby | game
-    players: [], // 대기실 명단 { id, name, seen }
+    players: [], // 사람 참가자 (ON.seats에서 뽑아 유지한다)
+    seats: [null, null, null, null], // 자리 0·1 = 블루팀, 2·3 = 레드팀 (개인전은 4자리)
+    rmode: "team22", // 대전 방식: duel(1:1) | ffa(1:1:1:1) | team22(2:2)
+    createMode: Store.get("bcw_online_mode", "team22"),
     theme: Store.get("bcw_online_theme", RANDOM_THEME),
-    team: false,
     gameId: null,
     hostSeen: 0,
     pending: new Map(), // 방장 확인을 기다리는 내 정답: 단어 id → 타이머
@@ -1949,6 +1978,29 @@
     needTimer: null,
   };
   if (ON.theme !== RANDOM_THEME && !themeById(ON.theme)) ON.theme = RANDOM_THEME;
+
+  // ---------- 방 자리(seat) 도우미 ----------
+  // 4자리를 늘 들고 다니고, 모드에 따라 1:1은 앞 2자리만 쓴다.
+  const ROOM_MODES = ["duel", "ffa", "team22"];
+  const ROOM_MODE_LABEL = { duel: "1:1 맞대결", ffa: "1:1:1:1 개인전", team22: "2:2 팀전" };
+  const ROOM_MODE_SHORT = { duel: "1:1", ffa: "4인", team22: "2:2" };
+  if (!ROOM_MODES.includes(ON.createMode)) ON.createMode = "team22";
+  const roomModeLabel = (m) => ROOM_MODE_LABEL[m] || ROOM_MODE_LABEL.team22;
+  const roomCapacity = () => (ON.rmode === "duel" ? 2 : 4);
+  const seatTeamOf = (seat) => (ON.rmode === "team22" ? (seat < 2 ? 0 : 1) : seat);
+  const participantCount = () => ON.seats.filter(Boolean).length;
+  const botCount = () => ON.seats.filter((s) => s && s.bot).length;
+  function syncPlayers() {
+    ON.players = ON.seats.filter((s) => s && !s.bot);
+  }
+  // 자리 색: 팀전은 팀 색, 개인전·1:1은 자리별 색
+  function seatColor(seat) {
+    if (ON.rmode === "team22") return TEAM_INFO[seat < 2 ? 0 : 1].colors[seat % 2];
+    return FFA_COLORS[seat % FFA_COLORS.length];
+  }
+  function seatIndexById(id) {
+    return ON.seats.findIndex((s) => s && s.id === id);
+  }
 
   const sendRoom = (msg) => ON.room && ON.room.send(msg);
   const ownersMap = () => {
@@ -1977,6 +2029,13 @@
     renderOnline();
     // 열린 방 목록을 듣기 시작한다
     lobbyConnect().then(renderOpenRooms);
+  }
+
+  // 방 만들기 방식 버튼(1:1 / 1:1:1:1 / 2:2) 표시
+  function renderCreateModeSeg() {
+    document.querySelectorAll("#createModeSeg button").forEach((b) =>
+      b.classList.toggle("active", b.dataset.rmode === ON.createMode)
+    );
   }
 
   function onlineName() {
@@ -2021,7 +2080,10 @@
     ON.isHost = true;
     ON.hostId = ON.myId;
     const prof = readProfile();
-    ON.players = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }];
+    // 방을 만들 때 고른 방식으로 자리를 준비한다 (사람은 첫 자리에)
+    ON.rmode = ROOM_MODES.includes(ON.createMode) ? ON.createMode : "team22";
+    ON.seats = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }, null, null, null];
+    syncPlayers();
     ON.phase = "lobby";
     ON.isPublic = isPublic;
     if (isPublic) lobbyAnnounce();
@@ -2089,6 +2151,7 @@
     ON.isHost = false;
     ON.hostId = null;
     ON.players = [];
+    ON.seats = [null, null, null, null];
     ON.code = null;
     if (/[?&]room=/.test(location.search)) history.replaceState(null, "", location.pathname);
   }
@@ -2120,9 +2183,17 @@
   // 방장: 3초마다 대기실 상태를 보내고(살아 있다는 신호도 겸함), 오래 조용한 손님은 뺀다
   function hostTick() {
     const now = Date.now();
-    const before = ON.players.length;
-    if (ON.phase === "lobby") ON.players = ON.players.filter((p) => p.id === ON.myId || now - p.seen < 30000);
-    if (ON.players.length !== before) renderOnline();
+    let changed = false;
+    if (ON.phase === "lobby") {
+      ON.seats.forEach((s, i) => {
+        if (s && !s.bot && s.id !== ON.myId && now - s.seen >= 30000) {
+          ON.seats[i] = null;
+          changed = true;
+        }
+      });
+      if (changed) syncPlayers();
+    }
+    if (changed) renderOnline();
     broadcastLobby();
     if (ON.isPublic) lobbyAnnounce();
   }
@@ -2133,8 +2204,10 @@
       t: "lobby",
       phase: ON.phase,
       theme: ON.theme,
-      team: ON.team,
+      rmode: ON.rmode,
+      team: ON.rmode === "team22", // 예전 버전 손님 호환
       pub: ON.isPublic,
+      seats: ON.seats.map((s) => (s ? { id: s.id, name: s.name, avatar: s.avatar, rank: s.rank, bot: !!s.bot } : null)),
       players: ON.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, rank: p.rank })),
       g: ON.phase === "game" ? ON.gameId : null,
       owners: ON.phase === "game" ? ownersMap() : null,
@@ -2186,11 +2259,18 @@
         p.name = name;
         if (avatar) p.avatar = avatar;
         if (rank) p.rank = rank;
-      } else if (ON.players.length >= ONLINE_MAX) {
-        sendRoom({ t: "reject", to: m.from, reason: "방이 가득 찼어요 (최대 4명)" });
-        return;
       } else {
-        ON.players.push({ id: m.from, name, seen: Date.now(), avatar, rank });
+        let seat = ON.seats.findIndex((s, i) => !s && i < roomCapacity());
+        if (seat < 0) {
+          // 자리가 꽉 찼으면 AI 하나를 빼고 친구를 들인다 (AI는 다시 넣을 수 있다)
+          seat = ON.seats.findIndex((s, i) => s && s.bot && i < roomCapacity());
+        }
+        if (seat < 0) {
+          sendRoom({ t: "reject", to: m.from, reason: `방이 가득 찼어요 (${roomModeLabel(ON.rmode)} ${roomCapacity()}명)` });
+          return;
+        }
+        ON.seats[seat] = { id: m.from, name, seen: Date.now(), avatar, rank };
+        syncPlayers();
         Sound.play("ally");
         toast(`👋 ${name} 님이 들어왔어요`);
       }
@@ -2200,7 +2280,10 @@
       if (p) p.seen = Date.now();
     } else if (m.t === "bye") {
       if (!p) return;
+      const seat = seatIndexById(m.from);
+      if (seat >= 0) ON.seats[seat] = null;
       ON.players = ON.players.filter((x) => x !== p);
+      syncPlayers();
       const gp = isOnline() && S.players.find((x) => x.id === m.from);
       if (gp && S.running) {
         gp.offline = true;
@@ -2209,6 +2292,11 @@
       toast(`🚪 ${p.name} 님이 나갔어요`);
       renderOnline();
       broadcastLobby();
+    } else if (m.t === "team") {
+      // 손님이 자기 팀 이동을 부탁했다 (방장만 실제로 옮긴다)
+      if (!p) return;
+      p.seen = Date.now();
+      moveSeat(m.from);
     } else if (m.t === "emote") {
       // 손님 이모지: 너무 잦으면 버리고, 아니면 모두에게 중계
       if (!p || !isOnline() || !Number.isInteger(m.e) || !EMOTES[m.e]) return;
@@ -2257,15 +2345,28 @@
     if (m.t === "bye") return hostGone();
     if (m.t === "lobby") {
       if (!ON.hostId) ON.hostId = m.from;
-      const list = Array.isArray(m.players) ? m.players.filter((x) => x && typeof x.id === "string").slice(0, ONLINE_MAX) : [];
-      ON.players = list.map((x) => ({
-        id: x.id,
-        name: String(x.name || "").slice(0, 8),
-        avatar: typeof x.avatar === "string" && avatarById(x.avatar) ? x.avatar : "",
-        rank: RANKS.includes(x.rank) ? x.rank : "",
-      }));
+      // 대전 방식과 자리 배치를 방장 화면과 맞춘다 (예전 방장은 seats 없이 players만 보낸다)
+      ON.rmode = ROOM_MODES.includes(m.rmode) ? m.rmode : m.team ? "team22" : "ffa";
+      const cleanAvatar = (v) => {
+        if (typeof v !== "string" || !v) return "";
+        if (avatarById(v)) return v;
+        return [...v].length <= 2 ? v : "";
+      };
+      ON.seats = [null, null, null, null];
+      const fillSeat = (s, i) => {
+        if (!s || typeof s.id !== "string") return;
+        ON.seats[i] = {
+          id: s.id,
+          name: String(s.name || "").slice(0, 8),
+          avatar: cleanAvatar(s.avatar),
+          rank: RANKS.includes(s.rank) ? s.rank : "",
+          bot: !!s.bot,
+        };
+      };
+      if (Array.isArray(m.seats)) m.seats.slice(0, ONLINE_MAX).forEach(fillSeat);
+      else if (Array.isArray(m.players)) m.players.filter((x) => x && typeof x.id === "string").slice(0, ONLINE_MAX).forEach(fillSeat);
+      syncPlayers();
       ON.theme = typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME;
-      ON.team = !!m.team;
       ON.isPublicRoom = !!m.pub;
       ON.hostPhase = m.phase === "game" ? "game" : "lobby";
       const inList = ON.players.some((x) => x.id === ON.myId);
@@ -2366,6 +2467,85 @@
     }
   }
 
+  // ----- 방 자리 바꾸기 (방장만 실제로 바꾸고 모두에게 알린다) -----
+  // 대전 방식 바꾸기. 1:1은 2명까지만이라 사람이 더 있으면 막는다
+  function setRoomMode(mode) {
+    if (!ON.isHost || ON.phase === "game" || !ROOM_MODES.includes(mode) || mode === ON.rmode) return;
+    const humans = ON.seats.filter((s) => s && !s.bot).length;
+    if (mode === "duel" && humans > 2) {
+      toast("1:1은 2명까지만 할 수 있어요. 2:2나 1:1:1:1로 해 주세요", "var(--danger)");
+      return;
+    }
+    const cap = mode === "duel" ? 2 : 4;
+    const next = [null, null, null, null];
+    ON.seats.filter((s) => s && !s.bot).slice(0, cap).forEach((s, i) => (next[i] = s));
+    const bots = ON.seats.filter((s) => s && s.bot);
+    let bi = 0;
+    for (let i = 0; i < cap && bi < bots.length; i++) if (!next[i]) next[i] = bots[bi++];
+    ON.seats = next;
+    ON.rmode = mode;
+    ON.createMode = mode;
+    Store.set("bcw_online_mode", mode);
+    syncPlayers();
+    Sound.play("select");
+    renderOnline();
+    broadcastLobby();
+  }
+
+  // 빈 자리에 AI 넣기 (자리를 정하지 않으면 비어 있는 첫 자리)
+  function addBotAt(seat) {
+    if (!ON.isHost || ON.phase === "game") return;
+    const cap = roomCapacity();
+    if (seat === undefined || seat === null || !Number.isInteger(seat) || seat < 0 || seat >= cap || ON.seats[seat]) {
+      seat = ON.seats.findIndex((s, i) => !s && i < cap);
+    }
+    if (seat < 0) return toast("빈 자리가 없어요");
+    const used = new Set(ON.seats.filter((s) => s && s.bot).map((s) => s.name));
+    const pool = shuffle([...BOT_PROFILES]);
+    const pick = pool.find((b) => !used.has("CPU " + b.name)) || pool[0];
+    ON.seats[seat] = {
+      id: "bot" + seat + "_" + Math.random().toString(36).slice(2, 5),
+      name: "CPU " + pick.name,
+      avatar: pick.avatar,
+      rank: "",
+      bot: true,
+    };
+    syncPlayers();
+    Sound.play("ally");
+    renderOnline();
+    broadcastLobby();
+  }
+
+  // AI 빼기
+  function removeBotAt(seat) {
+    if (!ON.isHost || ON.phase === "game") return;
+    const s = ON.seats[seat];
+    if (!s || !s.bot) return;
+    ON.seats[seat] = null;
+    syncPlayers();
+    Sound.play("select");
+    renderOnline();
+    broadcastLobby();
+  }
+
+  // 팀 이동: 반대 팀의 빈 자리로 옮기고, 자리가 없으면 AI·사람과 자리를 바꾼다
+  function moveSeat(pid) {
+    if (!ON.isHost || ON.rmode !== "team22" || ON.phase === "game") return;
+    const from = seatIndexById(pid);
+    if (from < 0) return;
+    const other = from < 2 ? [2, 3] : [0, 1];
+    let to = other.find((i) => !ON.seats[i]);
+    if (to === undefined) to = other.find((i) => ON.seats[i].bot);
+    if (to === undefined) to = other[0];
+    const tmp = ON.seats[to];
+    ON.seats[to] = ON.seats[from];
+    ON.seats[from] = tmp || null;
+    syncPlayers();
+    Sound.play("select");
+    renderOnline();
+    broadcastLobby();
+  }
+
   // ----- 대기실 화면 -----
   function renderOnline() {
     const inRoom = ON.phase === "lobby" || ON.phase === "game";
@@ -2376,6 +2556,7 @@
     $("joinBtn").disabled = busy;
     $("quickMatchBtn").disabled = busy;
     if (!inRoom) {
+      renderCreateModeSeg();
       renderOpenRooms();
       return;
     }
@@ -2394,38 +2575,103 @@
     });
     $("themeNote").textContent = ON.isHost ? "" : "· 방장이 골라요";
 
-    const four = ON.players.length === 4;
-    $("roomModeCard").classList.toggle("hidden", !four);
+    const cap = roomCapacity();
+    $("roomModeCard").classList.remove("hidden");
+    $("roomModeNote").textContent = ON.isHost ? "· 방장이 언제든 바꿀 수 있어요" : "· 방장이 골라요";
     document.querySelectorAll("#roomModeSeg button").forEach((b) => {
-      b.classList.toggle("active", (b.dataset.team === "1") === ON.team);
-      b.disabled = !ON.isHost;
+      b.classList.toggle("active", b.dataset.rmode === ON.rmode);
+      b.disabled = !ON.isHost || ON.phase === "game";
     });
 
-    $("roomCount").textContent = `${ON.players.length}/${ONLINE_MAX}`;
+    const people = participantCount();
+    const bots = botCount();
+    $("roomCount").textContent = `${people}/${cap}` + (bots ? ` · 🤖 AI ${bots}` : "");
+
     const el = $("roomSlots");
     el.innerHTML = "";
-    ON.players.forEach((p, i) => {
+    const mySeat = seatIndexById(ON.myId);
+    const myTeam = mySeat >= 0 ? seatTeamOf(mySeat) : 0;
+
+    const seatRow = (seat) => {
+      const s = ON.seats[seat];
       const row = document.createElement("div");
-      row.className = "slot";
-      const teamMode = ON.team && four;
-      const color = teamMode ? TEAM_INFO[i < 2 ? 0 : 1].colors[i % 2] : FFA_COLORS[i];
-      row.style.setProperty("--pc", color);
-      const me = p.id === ON.myId;
-      const host = p.id === (ON.isHost ? ON.myId : ON.hostId);
-      const tag = [host ? "👑 방장" : "", teamMode ? TEAM_INFO[i < 2 ? 0 : 1].name : ""].filter(Boolean).join(" · ");
-      const rank = me ? rankInfo(readProfile()).rank : p.rank;
-      const shownAvatar = p.avatar || ONLINE_AVATARS[i];
-      row.innerHTML = `<span class="slot-avatar">${avatarHtml({ avatar: shownAvatar })}</span><span class="slot-name">${esc(p.name)}${me ? " (나)" : ""}</span>${rank ? rankBadge(rank, "sm slot-rank") : ""}<span class="slot-tag">${tag}</span>`;
-      el.appendChild(row);
-    });
+      row.className = "room-seat";
+      row.style.setProperty("--pc", seatColor(seat));
+      if (!s) {
+        row.classList.add("empty");
+        const canAdd = ON.isHost && ON.phase !== "game";
+        row.innerHTML =
+          '<span class="slot-avatar">＋</span><span class="slot-name">빈 자리</span>' +
+          (canAdd ? `<span class="seat-acts"><button type="button" class="mini-btn ai" data-addbot="${seat}">🤖 AI 넣기</button></span>` : "");
+        return row;
+      }
+      const me = s.id === ON.myId;
+      const isHostHere = s.id === (ON.isHost ? ON.myId : ON.hostId);
+      row.classList.toggle("bot", !!s.bot);
+      const tag = [isHostHere ? "👑 방장" : "", s.bot ? "🤖 AI" : ""].filter(Boolean).join(" · ");
+      const rank = me ? rankInfo(readProfile()).rank : s.rank;
+      const acts = [];
+      // 팀 이동: 방장은 누구든, 손님은 자기 자리만 (방장이 실제로 옮긴다)
+      if (ON.rmode === "team22" && ON.phase !== "game" && (ON.isHost || me)) {
+        acts.push(`<button type="button" class="mini-btn move" data-move="${esc(s.id)}">팀 이동</button>`);
+      }
+      if (ON.isHost && s.bot && ON.phase !== "game") {
+        acts.push(`<button type="button" class="mini-btn del" data-delbot="${seat}">제거 ✕</button>`);
+      }
+      row.innerHTML =
+        `<span class="slot-avatar">${avatarHtml({ avatar: s.avatar || (s.bot ? "🤖" : ONLINE_AVATARS[seat % ONLINE_AVATARS.length]) })}</span>` +
+        `<span class="slot-name">${esc(s.name)}${me ? " (나)" : ""}</span>` +
+        (rank ? rankBadge(rank, "sm slot-rank") : "") +
+        (tag ? `<span class="slot-tag">${tag}</span>` : "") +
+        (acts.length ? `<span class="seat-acts">${acts.join("")}</span>` : "");
+      return row;
+    };
+
+    const teamBlock = (team) => {
+      const block = document.createElement("div");
+      block.className = "team-block";
+      const n = ON.seats.filter((s, i) => s && seatTeamOf(i) === team).length;
+      const head = document.createElement("div");
+      head.className = "team-head " + (team === 0 ? "blue" : "red");
+      head.innerHTML = `<span>${team === 0 ? "🔵" : "🔴"} ${TEAM_INFO[team].name}${
+        myTeam === team ? " (우리 팀)" : " (상대 팀)"
+      }</span><span class="team-n">${n}/2</span>`;
+      block.appendChild(head);
+      [team * 2, team * 2 + 1].forEach((seat) => block.appendChild(seatRow(seat)));
+      return block;
+    };
+
+    if (ON.rmode === "team22") {
+      el.appendChild(teamBlock(0));
+      el.appendChild(teamBlock(1));
+    } else {
+      for (let i = 0; i < cap; i++) {
+        if (ON.rmode === "duel" && i === 1) {
+          const vs = document.createElement("div");
+          vs.className = "vs-mini";
+          vs.textContent = "VS";
+          el.appendChild(vs);
+        }
+        el.appendChild(seatRow(i));
+      }
+    }
+    $("roomAiNote").textContent = ON.isHost && ON.phase !== "game" ? "🤖 빈 자리에 AI를 넣으면 친구 1명만으로도 바로 시작할 수 있어요" : "";
 
     const start = $("roomStart");
     const wait = $("roomWait");
     if (ON.isHost) {
       start.classList.remove("hidden");
       wait.classList.add("hidden");
-      start.disabled = ON.players.length < 2 || ON.phase === "game";
-      start.textContent = ON.players.length < 2 ? "친구를 기다리는 중… (2명부터 시작)" : `${ON.players.length}명 시작!`;
+      const teamsReady = ON.rmode !== "team22" || [0, 1].every((t) => ON.seats.some((s, i) => s && seatTeamOf(i) === t));
+      start.disabled = people < 2 || !teamsReady || ON.phase === "game";
+      start.textContent =
+        ON.phase === "game"
+          ? `${people}명 다음 판 준비!`
+          : people < 2
+          ? "친구를 기다리는 중… (빈 자리에 AI를 넣어도 돼요)"
+          : !teamsReady
+          ? "블루·레드 팀에 한 명씩 있어야 시작해요"
+          : `${people}명 시작!`;
     } else {
       start.classList.add("hidden");
       wait.classList.remove("hidden");
@@ -2530,22 +2776,38 @@
 
   // ----- 대전 -----
   function hostStart() {
-    if (!ON.isHost || ON.players.length < 2 || ON.phase === "game") return;
-    const teamMode = ON.team && ON.players.length === 4;
-    const players = ON.players.map((p, i) => ({
-      id: p.id,
-      name: p.name,
-      // 새 버전은 고른 캐릭터를, 예전 버전은 기본 이모지를 쓴다
-      avatar: p.avatar || ONLINE_AVATARS[i],
-      rank: p.rank || "",
-      team: teamMode ? (i < 2 ? 0 : 1) : i,
-      color: teamMode ? TEAM_INFO[i < 2 ? 0 : 1].colors[i % 2] : FFA_COLORS[i],
-    }));
+    if (!ON.isHost || ON.phase === "game") return;
+    const cap = roomCapacity();
+    const parts = [];
+    ON.seats.forEach((s, seat) => {
+      if (s && seat < cap) parts.push({ seat, s });
+    });
+    if (parts.length < 2) return toast("2명부터 시작할 수 있어요. 빈 자리에 AI를 넣어 보세요", "var(--danger)");
+    const teamMode = ON.rmode === "team22";
+    if (teamMode && (parts.every((p) => p.seat < 2) || parts.every((p) => p.seat >= 2))) {
+      return toast("2:2 팀전은 블루·레드 팀에 한 명씩 있어야 해요", "var(--danger)");
+    }
+    const players = parts.map(({ seat, s }, i) => {
+      const team = teamMode ? (seat < 2 ? 0 : 1) : i;
+      const teamSeats = teamMode ? parts.filter((p) => (p.seat < 2 ? 0 : 1) === team) : [];
+      const idxInTeam = teamMode ? teamSeats.findIndex((p) => p.seat === seat) : 0;
+      return {
+        id: s.id,
+        name: s.name,
+        // 새 버전은 고른 캐릭터를, 예전 버전은 기본 이모지를 쓴다
+        avatar: s.avatar || ONLINE_AVATARS[i % ONLINE_AVATARS.length],
+        rank: s.rank || "",
+        team,
+        color: teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i % FFA_COLORS.length],
+        isBot: !!s.bot,
+      };
+    });
     const msg = {
       t: "start",
       g: Math.random().toString(36).slice(2, 10),
       puzzle: freshPuzzle(ON.theme),
       players,
+      rmode: ON.rmode,
       teamMode,
     };
     sendRoom(msg);
@@ -2554,16 +2816,21 @@
 
   function startOnlineBattle(m) {
     if (!m || !validPuzzle(m.puzzle) || !Array.isArray(m.players) || m.players.length < 2) return;
-    const players = m.players.slice(0, ONLINE_MAX).map((p, i) => ({
-      id: String(p.id),
-      name: String(p.name || "").slice(0, 8) || "손님",
-      avatar: (typeof p.avatar === "string" && (avatarById(p.avatar) || ONLINE_AVATARS.includes(p.avatar))) ? p.avatar : ONLINE_AVATARS[i],
-      rank: RANKS.includes(p.rank) ? p.rank : "",
-      team: Number(p.team) || 0,
-      color: typeof p.color === "string" && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : FFA_COLORS[i],
-      isBot: false,
-      score: 0,
-    }));
+    const players = m.players.slice(0, ONLINE_MAX).map((p, i) => {
+      const av = typeof p.avatar === "string" ? p.avatar : "";
+      const shownAvatar =
+        avatarById(av) || ONLINE_AVATARS.includes(av) || (p.isBot && av && [...av].length <= 2) ? av : ONLINE_AVATARS[i % ONLINE_AVATARS.length];
+      return {
+        id: String(p.id),
+        name: String(p.name || "").slice(0, 8) || "손님",
+        avatar: shownAvatar,
+        rank: RANKS.includes(p.rank) ? p.rank : "",
+        team: Number(p.team) || 0,
+        color: typeof p.color === "string" && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : FFA_COLORS[i % FFA_COLORS.length],
+        isBot: !!p.isBot,
+        score: 0,
+      };
+    });
     const me = players.find((p) => p.id === ON.myId);
     ON.hostPhase = "game";
     if (!me) {
@@ -2760,7 +3027,16 @@
       return;
     }
     const host = ON.players.find((p) => p.id === ON.myId);
-    lobbySend({ t: "room", code: ON.code, name: host ? host.name : "", n: ON.players.length, theme: ON.theme, phase: ON.phase === "game" ? "game" : "lobby" });
+    lobbySend({
+      t: "room",
+      code: ON.code,
+      name: host ? host.name : "",
+      n: participantCount(),
+      max: roomCapacity(),
+      rmode: ON.rmode,
+      theme: ON.theme,
+      phase: ON.phase === "game" ? "game" : "lobby",
+    });
   }
   function onLobbyMessage(m) {
     if (m.t === "room" && typeof m.code === "string" && /^[A-Z0-9]{5}$/.test(m.code)) {
@@ -2769,6 +3045,8 @@
         from: m.from,
         host: String(m.name || "").slice(0, 8) || "방장",
         n: Math.max(1, Math.min(ONLINE_MAX, Number(m.n) || 1)),
+        max: Number(m.max) === 2 ? 2 : ONLINE_MAX,
+        rmode: ROOM_MODES.includes(m.rmode) ? m.rmode : "ffa",
         theme: typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME,
         phase: m.phase === "game" ? "game" : "lobby",
         seen: Date.now(),
@@ -2782,7 +3060,7 @@
   function openRoomList() {
     const now = Date.now();
     return [...LOBBY.rooms.values()]
-      .filter((r) => now - r.seen < 12000 && r.phase === "lobby" && r.n < ONLINE_MAX && r.code !== ON.code)
+      .filter((r) => now - r.seen < 12000 && r.phase === "lobby" && r.n < r.max && r.code !== ON.code)
       .sort((a, b) => b.n - a.n || b.seen - a.seen);
   }
   function lobbyTick() {
@@ -2800,7 +3078,7 @@
       const t = r.theme === RANDOM_THEME ? { emoji: "🎲", name: "랜덤" } : themeById(r.theme);
       const row = document.createElement("div");
       row.className = "open-room";
-      row.innerHTML = `<span class="or-host">👑 ${esc(r.host)}</span><span class="or-meta">${r.n}/${ONLINE_MAX} · ${t.emoji} ${esc(t.name)}</span>`;
+      row.innerHTML = `<span class="or-host">👑 ${esc(r.host)}</span><span class="or-meta">${r.n}/${r.max} · ${ROOM_MODE_SHORT[r.rmode] || "4인"} · ${t.emoji} ${esc(t.name)}</span>`;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "join-btn";
@@ -2898,21 +3176,29 @@
   }
 
   // ---------- 이벤트 연결 ----------
-  document.querySelectorAll(".mode-card").forEach((card) =>
+  // 홈: 큰 카드 두 개 (싱글 모드 → 선택 화면, 친구와 대결 → 온라인)
+  document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
-      const mode = card.dataset.mode;
-      if (mode === "single") {
-        if (Store.get("bcw_single_mode", "free") === "race") startSingleRace();
-        else startSingle();
+      if (card.dataset.home === "single") openSingleMenu();
+      else openOnline();
+    })
+  );
+
+  // 싱글 모드 선택: 타임어택은 바로, AI 대결은 CPU 배틀 대기실로
+  document.querySelectorAll("#screenSingle .mode-card").forEach((card) =>
+    card.addEventListener("click", () => {
+      Sound.play("select");
+      const mode = card.dataset.smode;
+      if (mode === "race") {
+        startSingleRace();
         focusInput();
-      } else if (mode === "online") {
-        openOnline();
-      } else {
+      } else if (MODES[mode]) {
         openLobby(mode);
       }
     })
   );
+  $("singleBack").addEventListener("click", goHome);
 
   $("nickname").addEventListener("input", (e) => {
     Store.set("bcw_name", e.target.value.trim().slice(0, 8));
@@ -2928,7 +3214,11 @@
     })
   );
 
-  $("lobbyBack").addEventListener("click", goHome);
+  $("lobbyBack").addEventListener("click", () => {
+    const fromSingle = lobbyFromSingle;
+    goHome();
+    if (fromSingle) openSingleMenu();
+  });
   $("onlineBack").addEventListener("click", goHome);
   $("createRoomBtn").addEventListener("click", () => createRoom());
   $("quickMatchBtn").addEventListener("click", quickMatch);
@@ -2955,14 +3245,27 @@
   $("roomStart").addEventListener("click", hostStart);
   $("onlineName").addEventListener("input", (e) => Store.set("bcw_name", e.target.value.trim().slice(0, 8)));
   document.querySelectorAll("#roomModeSeg button").forEach((btn) =>
+    btn.addEventListener("click", () => setRoomMode(btn.dataset.rmode))
+  );
+  document.querySelectorAll("#createModeSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
-      if (!ON.isHost) return;
-      ON.team = btn.dataset.team === "1";
+      ON.createMode = btn.dataset.rmode;
+      Store.set("bcw_online_mode", ON.createMode);
       Sound.play("select");
-      renderOnline();
-      broadcastLobby();
+      renderCreateModeSeg();
     })
   );
+  // 자리 줄의 버튼: AI 넣기 · 제거 · 팀 이동
+  $("roomSlots").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.dataset.addbot !== undefined) return addBotAt(Number(btn.dataset.addbot));
+    if (btn.dataset.delbot !== undefined) return removeBotAt(Number(btn.dataset.delbot));
+    const pid = btn.dataset.move;
+    if (!pid) return;
+    if (ON.isHost) moveSeat(pid);
+    else if (pid === ON.myId) sendRoom({ t: "team" });
+  });
   $("lobbyStart").addEventListener("click", startBattle);
 
   $("gameBack").addEventListener("click", () => {
