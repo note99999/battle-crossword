@@ -3,7 +3,8 @@
 # 같은 주제로 연속 N판을 새로 짤 때, 최근 출제 단어 쿨다운(avoidWords)이 없던 예전 생성기와
 # 지금 생성기를 나란히 돌려 수치로 비교한다.
 #
-# 사용법
+# 사용법 (--old에는 비교할 예전 생성기를 준다. git 기록에서 꺼내면 된다)
+#   git show bb82025:js/generator.js > /tmp/old_generator.js
 #   python3 tools/sim_diversity.py --old /tmp/old_generator.js
 #   python3 tools/sim_diversity.py --old /tmp/old_generator.js --games 6 --series 30 --themes daily,it,econ,random
 #
