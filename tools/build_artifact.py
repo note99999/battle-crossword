@@ -20,6 +20,9 @@ viewport = re.search(r'<meta name="viewport"[^>]*>', html).group(0)
 body = re.search(r"<body>(.*)</body>", html, re.S).group(1)
 scripts = re.findall(r'<script src="([^"]+)"></script>', body)
 body = re.sub(r'\s*<script src="[^"]+"></script>', "", body).strip()
+# 파일 하나로 묶으면 옆에 guide.html/privacy.html이 없으니, 풋터 링크는 배포 주소로 바꾼다
+SITE = "https://battle-crossword.pages.dev"
+body = body.replace('href="guide.html"', f'href="{SITE}/guide"').replace('href="privacy.html"', f'href="{SITE}/privacy"')
 css = (src / "css/style.css").read_text(encoding="utf-8")
 js = "\n\n".join((src / s.split("?")[0]).read_text(encoding="utf-8") for s in scripts)
 assert "</script" not in js.lower() and "</style" not in css.lower()
