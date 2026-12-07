@@ -6,6 +6,7 @@
   --text-muted: #8d9bb0;
   --primary: #3b82f6;
   --accent: #f59e0b;
+  --accent-ink: #fbbf24; /* 틴트 배경 위에 얹는 강조 글자색 */
   --success: #10b981;
   --danger: #ef4444;
   --cell-bg: #222d3f;
@@ -13,6 +14,7 @@
   --cell-active: #f59e0b;
   --cell-highlight: rgba(245, 158, 11, 0.18);
   --block-bg: #121824;
+  --block-strong: #0b1017;
   color-scheme: dark;
 }
 
@@ -26,6 +28,7 @@
     --text-muted: #64748b;
     --primary: #2563eb;
     --accent: #d97706;
+    --accent-ink: #b45309;
     --success: #059669;
     --danger: #dc2626;
     --cell-bg: #ffffff;
@@ -33,6 +36,7 @@
     --cell-active: #d97706;
     --cell-highlight: rgba(217, 119, 6, 0.15);
     --block-bg: #e2e8f0;
+    --block-strong: #cbd5e1;
     color-scheme: light;
   }
 }
@@ -45,6 +49,7 @@
   --text-muted: #64748b;
   --primary: #2563eb;
   --accent: #d97706;
+  --accent-ink: #b45309;
   --success: #059669;
   --danger: #dc2626;
   --cell-bg: #ffffff;
@@ -52,6 +57,7 @@
   --cell-active: #d97706;
   --cell-highlight: rgba(217, 119, 6, 0.15);
   --block-bg: #e2e8f0;
+  --block-strong: #cbd5e1;
   color-scheme: light;
 }
 
@@ -60,7 +66,8 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  /* Tossface는 이모지 글자 범위에만 걸리므로 한글·숫자는 뒤 폰트로 그린다 */
+  font-family: "Tossface", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
 }
 
 body {
@@ -158,8 +165,8 @@ html {
 .card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -176,12 +183,11 @@ html {
   padding: 15px;
   border-radius: 14px;
   border: none;
-  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+  background: var(--primary);
   color: #ffffff;
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
 }
 
 .primary-btn:active {
@@ -205,12 +211,13 @@ html {
 }
 
 .hero-badge {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 2px;
-  color: #ffffff;
-  background: linear-gradient(90deg, var(--danger), var(--accent));
-  padding: 4px 12px;
+  letter-spacing: 2.5px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--card-border);
+  padding: 4px 13px;
   border-radius: 999px;
 }
 
@@ -223,10 +230,7 @@ html {
 
 .hero-title .accent {
   font-size: 40px;
-  background: linear-gradient(90deg, var(--danger), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 
 .hero-sub {
@@ -273,11 +277,10 @@ html {
 
 .mode-card {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   padding: 16px 14px;
   border-radius: 16px;
   border: 1px solid var(--card-border);
@@ -285,37 +288,34 @@ html {
   color: var(--text-main);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-
-.mode-card::after {
-  content: "";
-  position: absolute;
-  right: -30px;
-  bottom: -40px;
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  background: var(--mc);
-  opacity: 0.14;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
 .mode-card:hover {
-  border-color: var(--mc);
+  border-color: color-mix(in srgb, var(--mc, var(--primary)) 45%, var(--card-border));
+  background: color-mix(in srgb, var(--mc, var(--primary)) 5%, var(--card-bg));
 }
 
 .mode-card:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .mode-icon {
-  font-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mc, var(--primary)) 13%, var(--card-bg));
+  font-size: 21px;
+  line-height: 1;
 }
 
 .mode-name {
   font-size: 19px;
   font-weight: 900;
-  color: var(--mc);
+  color: var(--text-main);
 }
 
 .mode-desc {
@@ -373,10 +373,10 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc);
+  border: 1px solid var(--card-border);
 }
 
 .slot-avatar {
@@ -533,11 +533,11 @@ html {
   border-radius: 12px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-top: 4px solid var(--pc);
 }
 
 .score-chip.me {
-  background: color-mix(in srgb, var(--pc) 16%, var(--card-bg));
+  background: color-mix(in srgb, var(--pc) 9%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--pc) 38%, var(--card-border));
 }
 
 .sc-name {
@@ -581,7 +581,7 @@ html {
   min-width: 0;
   min-height: 0;
   border-radius: 1.5px;
-  background: color-mix(in srgb, var(--text-muted) 11%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
 }
 
 .mmc.blank {
@@ -594,7 +594,7 @@ html {
 }
 
 .mmc.taken {
-  background: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 40%, transparent);
 }
 
 .mmc.own {
@@ -655,17 +655,16 @@ html {
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
   background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-left: 4px solid var(--pc);
+  border: 1px solid color-mix(in srgb, var(--pc) 28%, var(--card-border));
   font-size: 12px;
   font-weight: 800;
 }
 
 .team-total-box.mine {
-  background: color-mix(in srgb, var(--pc) 14%, var(--card-bg));
+  background: color-mix(in srgb, var(--pc) 8%, var(--card-bg));
 }
 
 .team-total-box b {
@@ -684,16 +683,15 @@ html {
 .clue-banner {
   position: relative;
   overflow: hidden;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-left: 4px solid var(--accent);
-  border-radius: 10px;
-  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
+  border-radius: 16px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 56px;
+  gap: 10px;
+  min-height: 60px;
   cursor: pointer;
 }
 
@@ -705,21 +703,36 @@ html {
 }
 
 .clue-header {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+}
+
+/* 세로 1 · 5글자 */
+.clue-sep {
+  opacity: 0.65;
+}
+
+.clue-header:has(#clueWordLen:empty) .clue-sep {
+  display: none;
 }
 
 .clue-status {
-  margin-left: 4px;
+  margin-left: 2px;
   padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 10.5px;
-  color: #ffffff;
-  background: var(--own, var(--success));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--own, var(--success));
+  background: color-mix(in srgb, var(--own, var(--success)) 20%, transparent);
 }
 
 .clue-desc {
@@ -730,13 +743,13 @@ html {
 }
 
 .dir-toggle-btn {
-  background: var(--cell-bg);
-  border: 1px solid var(--cell-border);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 700;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
   display: flex;
@@ -775,8 +788,8 @@ html {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-bg) 74%, #ffffff 26%), var(--cell-bg) 58%, color-mix(in srgb, var(--cell-bg) 82%, #000000 18%));
-  border: 1.5px solid var(--cell-border);
+  background: var(--cell-bg);
+  border: 1px solid var(--cell-border);
   border-radius: 9px;
   display: flex;
   justify-content: center;
@@ -785,7 +798,6 @@ html {
   font-weight: 800;
   color: var(--text-main);
   cursor: pointer;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 2px 3px rgba(0, 0, 0, 0.16);
   transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
@@ -794,20 +806,22 @@ html {
 }
 
 .grid-cell.block {
-  background: repeating-linear-gradient(135deg, var(--block-bg), var(--block-bg) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 10px);
+  background: var(--block-strong);
   border-color: transparent;
+  border-radius: 5px;
   cursor: default;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .grid-cell.highlight {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-highlight) 70%, #ffffff 12%), var(--cell-highlight));
-  border-color: rgba(245, 158, 11, 0.55);
+  background: color-mix(in srgb, var(--cell-active) 12%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--cell-active) 45%, var(--card-border));
 }
 
 .grid-cell.owned {
-  background: color-mix(in srgb, var(--own) 28%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--own) 65%, transparent);
+  background: color-mix(in srgb, var(--own) 24%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--own) 60%, transparent);
+  box-shadow: none;
 }
 
 .grid-cell.owned.highlight {
@@ -815,13 +829,13 @@ html {
 }
 
 .grid-cell.active {
-  border: 2.5px solid var(--cell-active) !important;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18), 0 0 14px rgba(245, 158, 11, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  border: 2px solid var(--cell-active) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cell-active) 16%, transparent);
   z-index: 2;
 }
 
 .grid-cell.owned {
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 8px color-mix(in srgb, var(--own) 28%, transparent);
+  box-shadow: none;
 }
 
 .grid-cell.wrong {
@@ -1036,22 +1050,34 @@ html {
   left: 50%;
   transform: translate(-50%, -20px);
   max-width: calc(100% - 32px);
-  padding: 10px 16px;
+  padding: 10px 16px 10px 28px;
   border-radius: 12px;
   background: var(--card-bg);
   color: var(--text-main);
   border: 1px solid var(--card-border);
-  border-left: 4px solid var(--tc, var(--accent));
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 200;
+}
+
+/* 알림 색은 왼쪽 동그란 점으로만 알린다 */
+.toast::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--tc, var(--accent));
 }
 
 .toast.show {
@@ -1075,7 +1101,7 @@ html {
   font-size: 96px;
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 0 6px 30px rgba(59, 130, 246, 0.8);
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
 }
 
 .countdown span.zoom {
@@ -1149,15 +1175,16 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc);
+  border: 1px solid var(--card-border);
   font-size: 14px;
 }
 
 .res-row.me {
-  background: color-mix(in srgb, var(--pc) 18%, var(--cell-bg));
+  background: color-mix(in srgb, var(--pc) 10%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--pc) 36%, var(--card-border));
 }
 
 .res-rank {
@@ -1542,22 +1569,9 @@ html {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  padding: 12px 14px;
-  position: relative;
-  overflow: hidden;
+  padding: 14px;
 }
 
-.profile-card::after {
-  content: "";
-  position: absolute;
-  right: -34px;
-  top: -46px;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 68%);
-  pointer-events: none;
-}
 
 .profile-top {
   display: flex;
@@ -1629,7 +1643,7 @@ html {
   height: 100%;
   width: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24 55%, #fde68a);
+  background: var(--accent);
   transition: width 0.4s ease;
 }
 
@@ -1652,9 +1666,7 @@ html {
   font-weight: 900;
   letter-spacing: -0.4px;
   color: #ffffff;
-  background: linear-gradient(160deg, #94a3b8, #475569);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.28);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  background: #64748b;
 }
 
 .rank-badge.sm {
@@ -1668,29 +1680,27 @@ html {
 
 .rank-badge[data-rank="D-"],
 .rank-badge[data-rank="D+"] {
-  background: linear-gradient(160deg, #d6a06a, #a16207);
+  background: #b45309;
 }
 
 .rank-badge[data-rank="C-"],
 .rank-badge[data-rank="C+"] {
-  background: linear-gradient(160deg, #60a5fa, #1d4ed8);
+  background: #2563eb;
 }
 
 .rank-badge[data-rank="B-"],
 .rank-badge[data-rank="B+"] {
-  background: linear-gradient(160deg, #c084fc, #7c3aed);
+  background: #7c3aed;
 }
 
 .rank-badge[data-rank="A-"],
 .rank-badge[data-rank="A+"] {
-  background: linear-gradient(160deg, #fb923c, #dc2626);
+  background: #dc2626;
 }
 
 .rank-badge[data-rank="S"] {
-  background: linear-gradient(160deg, #fde047, #f59e0b);
-  color: #3b2503;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 12px rgba(253, 224, 71, 0.55);
+  background: #f59e0b;
+  color: #3f2704;
 }
 
 .avatar-strip {
@@ -1841,7 +1851,7 @@ html {
 }
 
 .single-mode-seg button.active {
-  background: linear-gradient(90deg, var(--accent), #f97316);
+  background: var(--primary);
 }
 
 .sc-name .rank-badge {
@@ -1889,29 +1899,18 @@ html {
 .clear-card {
   position: relative;
   width: min(340px, 92vw);
-  padding: 20px 18px 18px;
+  padding: 22px 18px 20px;
   border-radius: 22px;
   text-align: center;
-  background: linear-gradient(165deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
-  border: 2px solid rgba(251, 191, 36, 0.65);
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12), 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: #161e2b;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   overflow: hidden;
   transform: scale(0.86);
 }
 
 .clear-fx.show .clear-card {
   animation: clearPop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
-}
-
-.clear-card::after {
-  content: "✦ ✧ ✦ ✧ ✦";
-  position: absolute;
-  inset: auto 0 10px;
-  font-size: 12px;
-  letter-spacing: 8px;
-  color: rgba(253, 230, 138, 0.6);
-  animation: clearShine 0.9s ease infinite alternate;
-  pointer-events: none;
 }
 
 .clear-round {
@@ -1928,11 +1927,8 @@ html {
   font-weight: 900;
   letter-spacing: 1px;
   line-height: 1.05;
-  background: linear-gradient(180deg, #fef9c3, #fbbf24 48%, #f97316);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(120, 53, 15, 0.55)) drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
+  color: #fbbf24;
+  text-shadow: 0 2px 18px rgba(251, 191, 36, 0.35);
 }
 
 .clear-name {
@@ -2011,9 +2007,7 @@ html {
   justify-items: start;
   column-gap: 6px;
   row-gap: 0;
-  padding: 5px 6px;
-  border-top: 1px solid var(--card-border);
-  border-left: 4px solid var(--pc);
+  padding: 6px 8px;
 }
 
 .score-chip .sc-mid {
@@ -2160,8 +2154,8 @@ html {
 
 /* ---------- 빠른 대전 · 열린 방 ---------- */
 .quick-btn {
-  background: linear-gradient(90deg, #f59e0b, #ec4899);
-  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.3);
+  background: var(--accent);
+  color: #1c1204;
 }
 
 .quick-btn:disabled {
@@ -2186,10 +2180,10 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 10px;
-  background: var(--cell-bg);
-  border-left: 4px solid #ec4899;
+  padding: 9px 8px 9px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #ec4899 6%, var(--cell-bg));
+  border: 1px solid color-mix(in srgb, #ec4899 22%, var(--card-border));
 }
 
 .open-room .or-host {
@@ -2232,7 +2226,6 @@ html {
   font-weight: 800;
   color: #ec4899;
 }
-
 /* ---------- 홈 풋터 (게임 가이드 · 개인정보처리방침) ---------- */
 .home-footer {
   display: flex;
@@ -2269,22 +2262,49 @@ html {
 }
 
 .mode-card-big {
-  padding: 20px 18px;
-  gap: 8px;
-  min-height: 104px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon name" "icon desc";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  padding: 16px 40px 16px 16px;
+  min-height: 84px;
 }
 
 .mode-card-big .mode-icon {
-  font-size: 34px;
+  grid-area: icon;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 25px;
 }
 
 .mode-card-big .mode-name {
-  font-size: 23px;
+  grid-area: name;
+  align-self: end;
+  font-size: 20px;
 }
 
 .mode-card-big .mode-desc {
-  font-size: 13px;
-  line-height: 1.5;
+  grid-area: desc;
+  align-self: start;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 */
+.mode-card-big::after {
+  content: "›";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 #screenSingle .mode-card {
@@ -2302,14 +2322,14 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc, var(--card-border));
+  border: 1px solid var(--card-border);
 }
 
 .room-seat.empty {
-  border-left: 3px dashed var(--pc, var(--card-border));
+  border: 1px dashed var(--card-border);
   background: transparent;
   color: var(--text-muted);
   font-size: 12.5px;
@@ -2317,7 +2337,7 @@ html {
 }
 
 .room-seat.bot {
-  border-left-style: dotted;
+  background: color-mix(in srgb, var(--text-muted) 8%, var(--cell-bg));
 }
 
 .room-seat .slot-name {

@@ -1854,7 +1854,7 @@
     $("clueDirectionLabel").innerHTML =
       `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
-    $("clueWordLen").textContent = `(${w.len}글자)`;
+    $("clueWordLen").textContent = `${w.len}글자`;
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
     $("dirIcon").textContent = w.dir === "h" ? "↔️" : "↕️";

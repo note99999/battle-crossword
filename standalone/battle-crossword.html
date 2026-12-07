@@ -5,6 +5,183 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>배틀 가로세로 낱말맞추기</title>
   <style>
+/* 토스페이스(Tossface) 이모지 — 토스 공식 폰트 (OFL 계열 라이선스, github.com/toss/tossface)
+   공식 dist/tossface.css를 그대로 불러오면 두 가지 문제가 생겨 범위만 고쳐 쓴다.
+   1) 일부 unicode-range 값이 잘못 적혀(U+26F9200D2640 등) 두 벌이 전체 문자(U+0-10FFFF)에 걸린다
+   2) 08번 조각이 숫자(U+30-39)까지 포함해 타이머·점수 숫자가 넓게 벌어진다
+   그래서 잘못된 값은 빼고 숫자·기본 기호는 본문 폰트로 넘겼다. 폰트 파일은 공식 CDN에서 받는다. */
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-00.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-00.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+261D, U+2620, U+2639-263A, U+270A-270D, U+1F32B, U+1F3FB-1F3FF,
+    U+1F440-1F450, U+1F479-1F47B, U+1F47D-1F480, U+1F48B, U+1F4A8-1F4AB, U+1F590,
+    U+1F595-1F596, U+1F600-1F644, U+1F64C, U+1F64F, U+1F90C, U+1F90F-1F91C,
+    U+1F91E-1F925, U+1F927-1F92F, U+1F932, U+1F970-1F976, U+1F978, U+1F97A,
+    U+1F9B0-1F9B7, U+1F9BB, U+1F9BE-1F9BF, U+1F9D0, U+1F9E0, U+1FAC0-1FAC1;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-01.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-01.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+1F466-1F469, U+1F471, U+1F474-1F476, U+1F481, U+1F485, U+1F645-1F647,
+    U+1F64B, U+1F64D-1F64E, U+1F926, U+1F933, U+1F937, U+1F9CF,
+    U+1F9D1-1F9D4;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-02.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-02.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+2695-2696, U+2708, U+1F33E, U+1F373, U+1F393, U+1F3A4,
+    U+1F3A8, U+1F3EB, U+1F3ED, U+1F468-1F469, U+1F46E, U+1F477,
+    U+1F482, U+1F4BB-1F4BC, U+1F527, U+1F52C, U+1F575, U+1F680,
+    U+1F692, U+1F977, U+1F9D1;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-03.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-03.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+1F37C, U+1F384-1F385, U+1F468-1F469, U+1F470, U+1F472-1F473, U+1F478,
+    U+1F47C, U+1F486-1F487, U+1F930-1F931, U+1F934-1F936, U+1F939, U+1F9B8-1F9B9,
+    U+1F9D1, U+1F9D5-1F9D6, U+1F9D9-1F9DF;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-04.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-04.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+2764, U+2764, U+1F468-1F469, U+1F48B, U+1F48F, U+1F491,
+    U+1F525, U+1F9D1, U+1FA79;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-05.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-05.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+1F466-1F46D, U+1F46F, U+1F483, U+1F574, U+1F57A, U+1F6B6,
+    U+1F91D, U+1F9AF, U+1F9BC-1F9BD, U+1F9CD-1F9CE, U+1F9D1, U+1F9D8;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-06.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-06.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+26F7, U+26F9, U+1F3BF, U+1F3C2-1F3C4, U+1F3C7, U+1F3CA-1F3CC,
+    U+1F6A3, U+1F6B4-1F6B5, U+1F6C0-1F6C1, U+1F6CC, U+1F6CF, U+1F938,
+    U+1F93A, U+1F93C-1F93E, U+1F9D7;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-07.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-07.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+2600-2601, U+2603-2604, U+2614-2615, U+2618, U+26A1, U+26C4-26C5,
+    U+26C8, U+26E9, U+26F0, U+26F2, U+26FA, U+2728,
+    U+2744, U+2B1B, U+2B50, U+1F301, U+1F303-1F320, U+1F324-1F32A,
+    U+1F32C-1F33D, U+1F33F-1F372, U+1F374-1F37B, U+1F37D-1F37F, U+1F382, U+1F386-1F387,
+    U+1F38B, U+1F38D, U+1F391, U+1F3A0-1F3A2, U+1F3AA, U+1F3D4-1F3D6,
+    U+1F3D8-1F3E6, U+1F3E8-1F3EA, U+1F3EC, U+1F3EF-1F3F0, U+1F3F5, U+1F400-1F43F,
+    U+1F490, U+1F492, U+1F4A5-1F4A7, U+1F4AE, U+1F54A-1F54D, U+1F577-1F578,
+    U+1F5FA-1F5FF, U+1F648-1F64A, U+1F6D5-1F6D6, U+1F6E3-1F6E4, U+1F940, U+1F942-1F944,
+    U+1F950-1F96F, U+1F980-1F9AE, U+1F9BA, U+1F9C0-1F9CB, U+1FAA8, U+1FAB0-1FAB6,
+    U+1FAD0-1FAD6;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-08.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-08.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+A9, U+AE, U+203C, U+2049, U+20E3, U+2122,
+    U+2139, U+2194-2199, U+21A9-21AA, U+23CF, U+23E9-23EF, U+23F8-23FA,
+    U+24C2, U+25AA-25AB, U+25B6, U+25C0, U+25FB-25FE, U+2611,
+    U+2622-2623, U+2626, U+262A, U+262E-262F, U+2638, U+2640,
+    U+2642, U+2648-2653, U+2660, U+2663, U+2665-2666, U+2668,
+    U+267B, U+267E-267F, U+2693, U+269B-269C, U+26A7, U+26AA-26AB,
+    U+26CE, U+26D4, U+26F4-26F5, U+26FD, U+2705, U+2714,
+    U+2716, U+271D, U+2721, U+2733-2734, U+2747, U+274C,
+    U+274E, U+2753-2755, U+2757, U+2763, U+2795-2797, U+27A1,
+    U+27B0, U+27BF, U+2934-2935, U+2B05-2B07, U+2B1C, U+2B55,
+    U+3030, U+303D, U+3297, U+3299, U+1F004, U+1F0CF,
+    U+1F170-1F171, U+1F17E-1F17F, U+1F18E, U+1F191-1F19A, U+1F1E6-1F1FF, U+1F201-1F202,
+    U+1F21A, U+1F22F, U+1F232-1F23A, U+1F250-1F251, U+1F300, U+1F3A6,
+    U+1F3B4-1F3B6, U+1F3CD-1F3CE, U+1F3D7, U+1F3E7, U+1F441, U+1F493-1F49F,
+    U+1F4A2, U+1F4A4, U+1F4AC-1F4AD, U+1F4AF, U+1F4E2-1F4E3, U+1F4F5-1F4F6,
+    U+1F500-1F50A, U+1F514-1F515, U+1F518-1F524, U+1F52F, U+1F531-1F53D, U+1F549,
+    U+1F54E, U+1F550-1F567, U+1F570, U+1F5A4, U+1F5E8, U+1F5EF,
+    U+1F681-1F691, U+1F693-1F6A2, U+1F6A4-1F6A8, U+1F6AB, U+1F6AD-1F6B3, U+1F6B7,
+    U+1F6B9-1F6BC, U+1F6BE, U+1F6C2-1F6C5, U+1F6D0-1F6D1, U+1F6D7, U+1F6E5,
+    U+1F6E9, U+1F6EB-1F6EC, U+1F6F0, U+1F6F3-1F6F5, U+1F6F8, U+1F6FA-1F6FB,
+    U+1F7E0-1F7EB, U+1F90D-1F90E, U+1F9E1, U+1FA82, U+1FA90;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-09.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-09.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+231A-231B, U+2328, U+23F0-23F3, U+2602, U+260E, U+265F,
+    U+2692, U+2694, U+2697, U+2699, U+26A0, U+26B0-26B1,
+    U+26BD-26BE, U+26CF, U+26D1, U+26D3, U+26EA, U+26F1,
+    U+26F3, U+26F8, U+2702, U+2709, U+270F, U+2712,
+    U+1F302, U+1F321, U+1F380-1F381, U+1F383, U+1F388-1F38A, U+1F38E-1F390,
+    U+1F392, U+1F396-1F397, U+1F399-1F39B, U+1F39E-1F39F, U+1F3A3, U+1F3A5,
+    U+1F3A7, U+1F3A9, U+1F3AB-1F3B3, U+1F3B7-1F3BE, U+1F3C0, U+1F3C5-1F3C6,
+    U+1F3C8-1F3C9, U+1F3CF-1F3D3, U+1F3EE, U+1F3F7-1F3FA, U+1F451-1F465, U+1F484,
+    U+1F488-1F48A, U+1F48C-1F48E, U+1F4A0-1F4A1, U+1F4A3, U+1F4B0-1F4BA, U+1F4BD-1F4E1,
+    U+1F4E4-1F4F4, U+1F4F7-1F4FD, U+1F4FF, U+1F50B-1F513, U+1F516-1F517, U+1F526,
+    U+1F528-1F52B, U+1F52D-1F52E, U+1F530, U+1F56F, U+1F573, U+1F576,
+    U+1F579, U+1F587, U+1F58A-1F58D, U+1F5A5, U+1F5A8, U+1F5B1-1F5B2,
+    U+1F5BC, U+1F5C2-1F5C4, U+1F5D1-1F5D3, U+1F5DC-1F5DE, U+1F5E1, U+1F5E3,
+    U+1F5F3, U+1F6AA, U+1F6AC, U+1F6B8, U+1F6BD, U+1F6BF,
+    U+1F6CB, U+1F6CD-1F6CE, U+1F6D2, U+1F6E0-1F6E2, U+1F6F6-1F6F7, U+1F6F9,
+    U+1F6FC, U+1F93F, U+1F941, U+1F945, U+1F947-1F94F, U+1F97B-1F97F,
+    U+1F9E2-1F9FF, U+1FA70-1FA74, U+1FA78, U+1FA7A, U+1FA80-1FA81, U+1FA83-1FA86,
+    U+1FA91-1FAA7, U+1FAC2;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-10.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-10.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+2620, U+26A7, U+1F1E6-1F1FF, U+1F308, U+1F38C, U+1F3C1,
+    U+1F3F3-1F3F4, U+1F6A9, U+E0061-E007A, U+E007F;
+}
+
+@font-face {
+  font-family: "Tossface";
+  src: url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-11.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/gh/toss/tossface@main/dist/TossFaceFontMac-11.woff") format("woff");
+  font-display: swap;
+  unicode-range: U+200D, U+FE0F, U+1F3FB-1F3FF, U+1F9B0-1F9B3, U+2640, U+2642,
+    U+26F9, U+E100-E11D, U+1F6DC-1F6DF, U+1F7F0, U+1F979, U+1F9CC,
+    U+1FA75-1FA77, U+1FA7B-1FA7C, U+1FA87-1FA88, U+1FAA9-1FAAF, U+1FAB7-1FABD, U+1FABF,
+    U+1FAC3-1FAC5, U+1FACE-1FACF, U+1FAD7-1FADB, U+1FAE0-1FAE8, U+1FAF0-1FAF8;
+}
+
 :root {
   --bg: #0f141c;
   --card-bg: #1a2230;
@@ -13,6 +190,7 @@
   --text-muted: #8d9bb0;
   --primary: #3b82f6;
   --accent: #f59e0b;
+  --accent-ink: #fbbf24; /* 틴트 배경 위에 얹는 강조 글자색 */
   --success: #10b981;
   --danger: #ef4444;
   --cell-bg: #222d3f;
@@ -20,6 +198,7 @@
   --cell-active: #f59e0b;
   --cell-highlight: rgba(245, 158, 11, 0.18);
   --block-bg: #121824;
+  --block-strong: #0b1017;
   color-scheme: dark;
 }
 
@@ -33,6 +212,7 @@
     --text-muted: #64748b;
     --primary: #2563eb;
     --accent: #d97706;
+    --accent-ink: #b45309;
     --success: #059669;
     --danger: #dc2626;
     --cell-bg: #ffffff;
@@ -40,6 +220,7 @@
     --cell-active: #d97706;
     --cell-highlight: rgba(217, 119, 6, 0.15);
     --block-bg: #e2e8f0;
+    --block-strong: #cbd5e1;
     color-scheme: light;
   }
 }
@@ -52,6 +233,7 @@
   --text-muted: #64748b;
   --primary: #2563eb;
   --accent: #d97706;
+  --accent-ink: #b45309;
   --success: #059669;
   --danger: #dc2626;
   --cell-bg: #ffffff;
@@ -59,6 +241,7 @@
   --cell-active: #d97706;
   --cell-highlight: rgba(217, 119, 6, 0.15);
   --block-bg: #e2e8f0;
+  --block-strong: #cbd5e1;
   color-scheme: light;
 }
 
@@ -67,7 +250,8 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
-  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  /* Tossface는 이모지 글자 범위에만 걸리므로 한글·숫자는 뒤 폰트로 그린다 */
+  font-family: "Tossface", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
 }
 
 body {
@@ -165,8 +349,8 @@ html {
 .card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -183,12 +367,11 @@ html {
   padding: 15px;
   border-radius: 14px;
   border: none;
-  background: linear-gradient(90deg, var(--primary), #8b5cf6);
+  background: var(--primary);
   color: #ffffff;
   font-size: 16px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
 }
 
 .primary-btn:active {
@@ -212,12 +395,13 @@ html {
 }
 
 .hero-badge {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 2px;
-  color: #ffffff;
-  background: linear-gradient(90deg, var(--danger), var(--accent));
-  padding: 4px 12px;
+  letter-spacing: 2.5px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--card-border);
+  padding: 4px 13px;
   border-radius: 999px;
 }
 
@@ -230,10 +414,7 @@ html {
 
 .hero-title .accent {
   font-size: 40px;
-  background: linear-gradient(90deg, var(--danger), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 
 .hero-sub {
@@ -280,11 +461,10 @@ html {
 
 .mode-card {
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   padding: 16px 14px;
   border-radius: 16px;
   border: 1px solid var(--card-border);
@@ -292,37 +472,34 @@ html {
   color: var(--text-main);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.12s ease;
-}
-
-.mode-card::after {
-  content: "";
-  position: absolute;
-  right: -30px;
-  bottom: -40px;
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  background: var(--mc);
-  opacity: 0.14;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 
 .mode-card:hover {
-  border-color: var(--mc);
+  border-color: color-mix(in srgb, var(--mc, var(--primary)) 45%, var(--card-border));
+  background: color-mix(in srgb, var(--mc, var(--primary)) 5%, var(--card-bg));
 }
 
 .mode-card:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .mode-icon {
-  font-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mc, var(--primary)) 13%, var(--card-bg));
+  font-size: 21px;
+  line-height: 1;
 }
 
 .mode-name {
   font-size: 19px;
   font-weight: 900;
-  color: var(--mc);
+  color: var(--text-main);
 }
 
 .mode-desc {
@@ -380,10 +557,10 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc);
+  border: 1px solid var(--card-border);
 }
 
 .slot-avatar {
@@ -540,11 +717,11 @@ html {
   border-radius: 12px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-top: 4px solid var(--pc);
 }
 
 .score-chip.me {
-  background: color-mix(in srgb, var(--pc) 16%, var(--card-bg));
+  background: color-mix(in srgb, var(--pc) 9%, var(--card-bg));
+  border-color: color-mix(in srgb, var(--pc) 38%, var(--card-border));
 }
 
 .sc-name {
@@ -588,7 +765,7 @@ html {
   min-width: 0;
   min-height: 0;
   border-radius: 1.5px;
-  background: color-mix(in srgb, var(--text-muted) 11%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 22%, transparent);
 }
 
 .mmc.blank {
@@ -601,7 +778,7 @@ html {
 }
 
 .mmc.taken {
-  background: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 40%, transparent);
 }
 
 .mmc.own {
@@ -662,17 +839,16 @@ html {
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
   background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-left: 4px solid var(--pc);
+  border: 1px solid color-mix(in srgb, var(--pc) 28%, var(--card-border));
   font-size: 12px;
   font-weight: 800;
 }
 
 .team-total-box.mine {
-  background: color-mix(in srgb, var(--pc) 14%, var(--card-bg));
+  background: color-mix(in srgb, var(--pc) 8%, var(--card-bg));
 }
 
 .team-total-box b {
@@ -691,16 +867,15 @@ html {
 .clue-banner {
   position: relative;
   overflow: hidden;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-left: 4px solid var(--accent);
-  border-radius: 10px;
-  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
+  border-radius: 16px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 56px;
+  gap: 10px;
+  min-height: 60px;
   cursor: pointer;
 }
 
@@ -712,21 +887,36 @@ html {
 }
 
 .clue-header {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+}
+
+/* 세로 1 · 5글자 */
+.clue-sep {
+  opacity: 0.65;
+}
+
+.clue-header:has(#clueWordLen:empty) .clue-sep {
+  display: none;
 }
 
 .clue-status {
-  margin-left: 4px;
+  margin-left: 2px;
   padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 10.5px;
-  color: #ffffff;
-  background: var(--own, var(--success));
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--own, var(--success));
+  background: color-mix(in srgb, var(--own, var(--success)) 20%, transparent);
 }
 
 .clue-desc {
@@ -737,13 +927,13 @@ html {
 }
 
 .dir-toggle-btn {
-  background: var(--cell-bg);
-  border: 1px solid var(--cell-border);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 700;
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
   display: flex;
@@ -782,8 +972,8 @@ html {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-bg) 74%, #ffffff 26%), var(--cell-bg) 58%, color-mix(in srgb, var(--cell-bg) 82%, #000000 18%));
-  border: 1.5px solid var(--cell-border);
+  background: var(--cell-bg);
+  border: 1px solid var(--cell-border);
   border-radius: 9px;
   display: flex;
   justify-content: center;
@@ -792,7 +982,6 @@ html {
   font-weight: 800;
   color: var(--text-main);
   cursor: pointer;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 2px 3px rgba(0, 0, 0, 0.16);
   transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
@@ -801,20 +990,22 @@ html {
 }
 
 .grid-cell.block {
-  background: repeating-linear-gradient(135deg, var(--block-bg), var(--block-bg) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 10px);
+  background: var(--block-strong);
   border-color: transparent;
+  border-radius: 5px;
   cursor: default;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  box-shadow: none;
 }
 
 .grid-cell.highlight {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-highlight) 70%, #ffffff 12%), var(--cell-highlight));
-  border-color: rgba(245, 158, 11, 0.55);
+  background: color-mix(in srgb, var(--cell-active) 12%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--cell-active) 45%, var(--card-border));
 }
 
 .grid-cell.owned {
-  background: color-mix(in srgb, var(--own) 28%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--own) 65%, transparent);
+  background: color-mix(in srgb, var(--own) 24%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--own) 60%, transparent);
+  box-shadow: none;
 }
 
 .grid-cell.owned.highlight {
@@ -822,13 +1013,13 @@ html {
 }
 
 .grid-cell.active {
-  border: 2.5px solid var(--cell-active) !important;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18), 0 0 14px rgba(245, 158, 11, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.14);
+  border: 2px solid var(--cell-active) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cell-active) 16%, transparent);
   z-index: 2;
 }
 
 .grid-cell.owned {
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 8px color-mix(in srgb, var(--own) 28%, transparent);
+  box-shadow: none;
 }
 
 .grid-cell.wrong {
@@ -1043,22 +1234,34 @@ html {
   left: 50%;
   transform: translate(-50%, -20px);
   max-width: calc(100% - 32px);
-  padding: 10px 16px;
+  padding: 10px 16px 10px 28px;
   border-radius: 12px;
   background: var(--card-bg);
   color: var(--text-main);
   border: 1px solid var(--card-border);
-  border-left: 4px solid var(--tc, var(--accent));
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 200;
+}
+
+/* 알림 색은 왼쪽 동그란 점으로만 알린다 */
+.toast::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: var(--tc, var(--accent));
 }
 
 .toast.show {
@@ -1082,7 +1285,7 @@ html {
   font-size: 96px;
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 0 6px 30px rgba(59, 130, 246, 0.8);
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
 }
 
 .countdown span.zoom {
@@ -1156,15 +1359,16 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc);
+  border: 1px solid var(--card-border);
   font-size: 14px;
 }
 
 .res-row.me {
-  background: color-mix(in srgb, var(--pc) 18%, var(--cell-bg));
+  background: color-mix(in srgb, var(--pc) 10%, var(--cell-bg));
+  border-color: color-mix(in srgb, var(--pc) 36%, var(--card-border));
 }
 
 .res-rank {
@@ -1549,22 +1753,9 @@ html {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  padding: 12px 14px;
-  position: relative;
-  overflow: hidden;
+  padding: 14px;
 }
 
-.profile-card::after {
-  content: "";
-  position: absolute;
-  right: -34px;
-  top: -46px;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 68%);
-  pointer-events: none;
-}
 
 .profile-top {
   display: flex;
@@ -1636,7 +1827,7 @@ html {
   height: 100%;
   width: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f59e0b, #fbbf24 55%, #fde68a);
+  background: var(--accent);
   transition: width 0.4s ease;
 }
 
@@ -1659,9 +1850,7 @@ html {
   font-weight: 900;
   letter-spacing: -0.4px;
   color: #ffffff;
-  background: linear-gradient(160deg, #94a3b8, #475569);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.28);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  background: #64748b;
 }
 
 .rank-badge.sm {
@@ -1675,29 +1864,27 @@ html {
 
 .rank-badge[data-rank="D-"],
 .rank-badge[data-rank="D+"] {
-  background: linear-gradient(160deg, #d6a06a, #a16207);
+  background: #b45309;
 }
 
 .rank-badge[data-rank="C-"],
 .rank-badge[data-rank="C+"] {
-  background: linear-gradient(160deg, #60a5fa, #1d4ed8);
+  background: #2563eb;
 }
 
 .rank-badge[data-rank="B-"],
 .rank-badge[data-rank="B+"] {
-  background: linear-gradient(160deg, #c084fc, #7c3aed);
+  background: #7c3aed;
 }
 
 .rank-badge[data-rank="A-"],
 .rank-badge[data-rank="A+"] {
-  background: linear-gradient(160deg, #fb923c, #dc2626);
+  background: #dc2626;
 }
 
 .rank-badge[data-rank="S"] {
-  background: linear-gradient(160deg, #fde047, #f59e0b);
-  color: #3b2503;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 12px rgba(253, 224, 71, 0.55);
+  background: #f59e0b;
+  color: #3f2704;
 }
 
 .avatar-strip {
@@ -1848,7 +2035,7 @@ html {
 }
 
 .single-mode-seg button.active {
-  background: linear-gradient(90deg, var(--accent), #f97316);
+  background: var(--primary);
 }
 
 .sc-name .rank-badge {
@@ -1896,29 +2083,18 @@ html {
 .clear-card {
   position: relative;
   width: min(340px, 92vw);
-  padding: 20px 18px 18px;
+  padding: 22px 18px 20px;
   border-radius: 22px;
   text-align: center;
-  background: linear-gradient(165deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
-  border: 2px solid rgba(251, 191, 36, 0.65);
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12), 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: #161e2b;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   overflow: hidden;
   transform: scale(0.86);
 }
 
 .clear-fx.show .clear-card {
   animation: clearPop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
-}
-
-.clear-card::after {
-  content: "✦ ✧ ✦ ✧ ✦";
-  position: absolute;
-  inset: auto 0 10px;
-  font-size: 12px;
-  letter-spacing: 8px;
-  color: rgba(253, 230, 138, 0.6);
-  animation: clearShine 0.9s ease infinite alternate;
-  pointer-events: none;
 }
 
 .clear-round {
@@ -1935,11 +2111,8 @@ html {
   font-weight: 900;
   letter-spacing: 1px;
   line-height: 1.05;
-  background: linear-gradient(180deg, #fef9c3, #fbbf24 48%, #f97316);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(120, 53, 15, 0.55)) drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
+  color: #fbbf24;
+  text-shadow: 0 2px 18px rgba(251, 191, 36, 0.35);
 }
 
 .clear-name {
@@ -2018,9 +2191,7 @@ html {
   justify-items: start;
   column-gap: 6px;
   row-gap: 0;
-  padding: 5px 6px;
-  border-top: 1px solid var(--card-border);
-  border-left: 4px solid var(--pc);
+  padding: 6px 8px;
 }
 
 .score-chip .sc-mid {
@@ -2167,8 +2338,8 @@ html {
 
 /* ---------- 빠른 대전 · 열린 방 ---------- */
 .quick-btn {
-  background: linear-gradient(90deg, #f59e0b, #ec4899);
-  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.3);
+  background: var(--accent);
+  color: #1c1204;
 }
 
 .quick-btn:disabled {
@@ -2193,10 +2364,10 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 10px;
-  background: var(--cell-bg);
-  border-left: 4px solid #ec4899;
+  padding: 9px 8px 9px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #ec4899 6%, var(--cell-bg));
+  border: 1px solid color-mix(in srgb, #ec4899 22%, var(--card-border));
 }
 
 .open-room .or-host {
@@ -2239,7 +2410,6 @@ html {
   font-weight: 800;
   color: #ec4899;
 }
-
 /* ---------- 홈 풋터 (게임 가이드 · 개인정보처리방침) ---------- */
 .home-footer {
   display: flex;
@@ -2276,22 +2446,49 @@ html {
 }
 
 .mode-card-big {
-  padding: 20px 18px;
-  gap: 8px;
-  min-height: 104px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon name" "icon desc";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  padding: 16px 40px 16px 16px;
+  min-height: 84px;
 }
 
 .mode-card-big .mode-icon {
-  font-size: 34px;
+  grid-area: icon;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 25px;
 }
 
 .mode-card-big .mode-name {
-  font-size: 23px;
+  grid-area: name;
+  align-self: end;
+  font-size: 20px;
 }
 
 .mode-card-big .mode-desc {
-  font-size: 13px;
-  line-height: 1.5;
+  grid-area: desc;
+  align-self: start;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 */
+.mode-card-big::after {
+  content: "›";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 #screenSingle .mode-card {
@@ -2309,14 +2506,14 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
   background: var(--cell-bg);
-  border-left: 4px solid var(--pc, var(--card-border));
+  border: 1px solid var(--card-border);
 }
 
 .room-seat.empty {
-  border-left: 3px dashed var(--pc, var(--card-border));
+  border: 1px dashed var(--card-border);
   background: transparent;
   color: var(--text-muted);
   font-size: 12.5px;
@@ -2324,7 +2521,7 @@ html {
 }
 
 .room-seat.bot {
-  border-left-style: dotted;
+  background: color-mix(in srgb, var(--text-muted) 8%, var(--cell-bg));
 }
 
 .room-seat .slot-name {
@@ -2709,7 +2906,8 @@ html {
       <div class="clue-text-wrap">
         <div class="clue-header">
           <span id="clueDirectionLabel">가로 1</span>
-          <span id="clueWordLen">(3글자)</span>
+          <span class="clue-sep" aria-hidden="true">·</span>
+          <span id="clueWordLen">3글자</span>
           <span class="clue-status hidden" id="clueStatus"></span>
         </div>
         <div class="clue-desc" id="clueText"></div>
@@ -8578,7 +8776,7 @@ class BotRunner {
     $("clueDirectionLabel").innerHTML =
       `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
-    $("clueWordLen").textContent = `(${w.len}글자)`;
+    $("clueWordLen").textContent = `${w.len}글자`;
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
     $("dirIcon").textContent = w.dir === "h" ? "↔️" : "↕️";
