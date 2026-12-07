@@ -21,7 +21,7 @@ body = re.search(r"<body>(.*)</body>", html, re.S).group(1)
 scripts = re.findall(r'<script src="([^"]+)"></script>', body)
 body = re.sub(r'\s*<script src="[^"]+"></script>', "", body).strip()
 css = (src / "css/style.css").read_text(encoding="utf-8")
-js = "\n\n".join((src / s).read_text(encoding="utf-8") for s in scripts)
+js = "\n\n".join((src / s.split("?")[0]).read_text(encoding="utf-8") for s in scripts)
 assert "</script" not in js.lower() and "</style" not in css.lower()
 
 if standalone:

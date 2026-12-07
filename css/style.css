@@ -666,6 +666,9 @@ button {
 
 .grid-cell {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--cell-bg);
   border: 1.5px solid var(--cell-border);
   border-radius: 8px;

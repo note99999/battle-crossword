@@ -925,7 +925,9 @@
   function renderGrid() {
     const b = S.board;
     const el = $("grid");
-    el.style.gridTemplateColumns = `repeat(${b.size}, 1fr)`;
+    // 가로·세로 모두 같은 크기로 고정한다 (글자가 있는 줄만 커지고 빈 줄이 납작해지지 않게)
+    el.style.gridTemplateColumns = `repeat(${b.size}, minmax(0, 1fr))`;
+    el.style.gridTemplateRows = `repeat(${b.size}, minmax(0, 1fr))`;
     el.innerHTML = "";
     const aw = activeWord();
     const awCells = aw ? aw.cells : [];
