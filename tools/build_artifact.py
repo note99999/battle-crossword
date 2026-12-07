@@ -24,6 +24,10 @@ body = re.sub(r'\s*<script src="[^"]+"></script>', "", body).strip()
 SITE = "https://battle-crossword.pages.dev"
 body = body.replace('href="guide.html"', f'href="{SITE}/guide"').replace('href="privacy.html"', f'href="{SITE}/privacy"')
 css = (src / "css/style.css").read_text(encoding="utf-8")
+# 토스페이스 이모지 폰트 정의도 같이 넣어야 파일 하나로 열어도 이모지가 같게 보인다
+face_css = src / "css/tossface.css"
+if face_css.is_file():
+    css = face_css.read_text(encoding="utf-8") + "\n" + css
 js = "\n\n".join((src / s.split("?")[0]).read_text(encoding="utf-8") for s in scripts)
 # 파일 하나로 묶으면 옆에 assets/ 폴더가 없으니, 배경음악 3트랙과 승패 효과음은 배포 주소에서 받게 바꾼다
 # (오프라인이면 재생만 안 되고 게임은 그대로 돈다)
@@ -31,13 +35,9 @@ js = js.replace("assets/bgm-", f"{SITE}/assets/bgm-").replace("assets/sfx-", f"{
 assert "</script" not in js.lower() and "</style" not in css.lower()
 
 if standalone:
-    face = (
-        '  <link rel="preconnect" href="https://cdn.jsdelivr.net" />\n'
-        '  <link href="https://cdn.jsdelivr.net/gh/toss/tossface/dist/tossface.css" rel="stylesheet" type="text/css" />\n'
-    )
     doc = (
         '<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n'
-        f"  {viewport}\n  <title>{title}</title>\n{face}  <style>\n{css}\n  </style>\n</head>\n"
+        f"  {viewport}\n  <title>{title}</title>\n  <style>\n{css}\n  </style>\n</head>\n"
         f"<body>\n{body}\n<script>\n{js}\n</script>\n</body>\n</html>\n"
     )
 else:
