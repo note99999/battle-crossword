@@ -5815,14 +5815,16 @@ const Sound = (() => {
       return null;
     }
     // master(볼륨) → compressor(피크 제한) → 출력
+    //  임계값을 0dB 가까이 둔다. -12dB로 두면 정답 차임처럼 큰 소리도 뭉개져서
+    //  버튼 클릭음·정답음·팡파레가 다 비슷한 크기로 들렸다 (BGM은 이 체인을 거치지 않아 더 묻혔다).
     master = ctx.createGain();
     master.gain.value = VOL_BOOST;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -12;
-    comp.knee.value = 10;
-    comp.ratio.value = 6;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.25;
+    comp.threshold.value = -3;
+    comp.knee.value = 6;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.2;
     master.connect(comp).connect(ctx.destination);
     return ctx;
   }
@@ -5892,7 +5894,37 @@ const Sound = (() => {
 
   const seq = (notes, gap, opts) => notes.forEach((f, i) => tone(f, opts.dur, { ...opts, delay: i * gap }));
 
+  // 맑은 벨 한 음: 사인 기본음 + 2배·3배 배음. 마림바/딩동 벨처럼 톡 튀었다가 지수로 사라진다.
+  // 배음을 많이 넣으면 지저분해져서 세 개만 쓰고, 세기는 bright로 조절한다.
+  function bell(freq, dur, { vol = 0.2, delay = 0, bright = 1 } = {}) {
+    withRunningCtx((a) => {
+      const t0 = a.currentTime + delay;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); // 6ms 어택
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); // 지수 감쇠
+      g.connect(master);
+      [
+        [1, "sine", 1],
+        [2, "sine", 0.4 * bright],
+        [3.01, "triangle", 0.16 * bright],
+      ].forEach(([m, type, k]) => {
+        const o = a.createOscillator();
+        const og = a.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq * m, t0);
+        og.gain.value = k;
+        o.connect(og).connect(g);
+        o.start(t0);
+        o.stop(t0 + dur + 0.02);
+      });
+    });
+  }
+  const bellSeq = (notes, gap, opts) => notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: i * gap }));
+
   // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 480→300Hz로 떨어지는 몸통 (총 0.05초)
+  //  컴프레서를 0dB 쪽으로 완화해 같은 값이면 전보다 커지므로, 버튼음은 예전과 같은 크기가 되게 기여를 낮춰 두었다.
+  //  (자주 나는 소리라 조금만 커져도 화면이 시끄럽게 느껴진다)
   let tapNoise = null;
   function tapPop() {
     withRunningCtx((a) => {
@@ -5911,7 +5943,7 @@ const Sound = (() => {
       bp.frequency.value = 2100;
       bp.Q.value = 1.1;
       const ng = a.createGain();
-      ng.gain.value = 0.32;
+      ng.gain.value = 0.23;
       src.connect(bp).connect(ng).connect(master);
       src.start(t0);
       // 2) 몸통: 살짝 올라갔다 빠르게 떨어지는 톤 (우드블록 느낌)
@@ -5921,7 +5953,7 @@ const Sound = (() => {
       osc.frequency.exponentialRampToValueAtTime(300, t0 + 0.045);
       const g = a.createGain();
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.094, t0 + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
       osc.connect(g).connect(master);
       osc.start(t0);
@@ -5934,7 +5966,12 @@ const Sound = (() => {
     select: tapPop, // 버튼 선택음도 같은 "톡" — 화면 어디를 눌러도 같은 느낌이 나게 한다
 
     erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
-    correct: () => seq([523, 659, 784], 0.07, { dur: 0.16, type: "triangle", vol: 0.14 }),
+    // 정답: "딩-동-딩!" 한 옥타브 위(C6-E6-G6)로 올라가는 맑은 벨.
+    //  낮은 음은 BGM에 묻히고 폰 스피커에서도 약해서, 높고 짧게 울리는 벨로 바꿨다.
+    correct: () => {
+      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.21 });
+      bell(2093, 0.5, { vol: 0.055, delay: 0.19, bright: 0.3 }); // 끝에 반짝임
+    },
     wrong: () => {
       tone(180, 0.18, { type: "sawtooth", vol: 0.06 });
       tone(140, 0.22, { type: "sawtooth", vol: 0.06, delay: 0.09 });
@@ -5950,12 +5987,15 @@ const Sound = (() => {
       tone(2093, 0.16, { type: "sine", vol: 0.06, delay: 0.07 });
       tone(1046, 0.2, { type: "sine", vol: 0.05, delay: 0.16 });
     },
-    combo: () => seq([784, 988, 1175, 1568], 0.055, { dur: 0.11, type: "square", vol: 0.055 }),
+    // 콤보: 정답 벨(90ms 뒤) 위로 얹히는 짧은 고음 반짝임 — 정답음보다 작고 짧게
+    combo: () => bellSeq([1568, 1976, 2637], 0.05, { dur: 0.16, vol: 0.11, bright: 0.8 }),
     clear: () => {
-      // CLEAR! 팡파레: 짧게 올라가는 아르페지오 두 번 + 반짝이는 마무리
-      seq([523, 659, 784, 1046], 0.09, { dur: 0.17, type: "square", vol: 0.06 });
-      seq([784, 988, 1175, 1568], 0.09, { dur: 0.19, type: "triangle", vol: 0.085, delay: 0.36 });
-      tone(2093, 0.42, { type: "sine", vol: 0.055, delay: 0.74 });
+      // CLEAR! 팡파레: 정답 벨과 같은 음색으로 한 옥타브씩 올라가고, 마지막에 화음으로 받친다
+      bellSeq([784, 1046.5, 1318.5, 1568], 0.085, { dur: 0.3, vol: 0.16 });
+      bellSeq([1318.5, 1568, 2093], 0.085, { dur: 0.42, vol: 0.12, delay: 0.36 });
+      bell(1046.5, 0.6, { vol: 0.09, delay: 0.36 });
+      bell(1318.5, 0.6, { vol: 0.07, delay: 0.36 });
+      bell(2093, 0.5, { vol: 0.045, delay: 0.78 });
     },
     rankUp: () => seq([659, 784, 988, 1319, 1568], 0.075, { dur: 0.16, type: "triangle", vol: 0.1 }),
     opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.045 }),
@@ -6046,7 +6086,7 @@ const Sound = (() => {
     play: `https://battle-crossword.pages.dev/assets/bgm-play.mp3?v=${BGM_V}`,
     fever: `https://battle-crossword.pages.dev/assets/bgm-fever.mp3?v=${BGM_V}`,
   };
-  const BGM_VOL = 0.26; // 효과음이 묻히지 않는 배경음량
+  const BGM_VOL = 0.22; // 효과음이 묻히지 않는 배경음량
   const BGM_FADE = 420; // 장면 전환 페이드(ms)
   const bgmPool = {}; // scene -> HTMLAudioElement (한 번 만든 트랙은 재사용)
   let bgmScene = "none";
@@ -6124,6 +6164,75 @@ const Sound = (() => {
       if (p && p.catch) p.catch(() => {}); // 자동재생 차단은 조용히 넘긴다
     }
     bgmFade(a, BGM_VOL, Math.max(fade, 260), null);
+  }
+
+  // ---------- 정답 차임이 울릴 때 BGM 살짝 비켜 주기 ----------
+  //  음악이 0.2초만 숨을 죽이면 효과음이 훨씬 또렛하게 들린다 (아케이드 게임들이 쓰는 방식).
+  let duckTimer = null;
+  function duckBgm(ms, depth) {
+    if (!bgmCanPlay()) return;
+    const scene = bgmScene;
+    const a = bgmEl(scene);
+    if (!a || a.paused) return;
+    bgmFade(a, BGM_VOL * (depth || 0.5), 40);
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(() => {
+      // 그 사이 장면이 바뀌었으면 예전 트랙을 다시 올리지 않는다
+      if (!bgmCanPlay() || bgmScene !== scene || bgmEl(bgmScene) !== a) return;
+      bgmFade(a, BGM_VOL, 320);
+    }, ms || 240);
+  }
+
+  // ---------- 진동(햅틱) ----------
+  //  웹: 안드로이드 크롬의 navigator.vibrate 만 동작한다 (iOS 사파리는 애플 정책상 막혀 있다).
+  //  앱(Capacitor): @capacitor/haptics 가 있으면 아이폰 앱에서도 네이티브 햅틱이 온다.
+  const HAPTIC = {
+    correct: 35,
+    wrong: 70,
+    combo: [18, 20, 32],
+    clear: [30, 25, 50],
+    freeze: 110,
+    win: [28, 22, 60],
+  };
+
+  function capHaptics(pattern) {
+    try {
+      const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+      if (!H || typeof H.impact !== "function") return false;
+      const list = Array.isArray(pattern) ? pattern.filter((n) => typeof n === "number") : [pattern];
+      const peak = list.length ? Math.max.apply(null, list) : 0;
+      const style = peak >= 90 ? "HEAVY" : peak >= 45 ? "MEDIUM" : "LIGHT";
+      let r;
+      try {
+        r = H.impact({ style });
+      } catch (e) {
+        return false;
+      }
+      if (r && r.catch) r.catch(() => {});
+      // 여러 번 울리는 패턴(콤보·클리어)은 한 번 더 가볍게 — 너무 잦으면 어지럽다
+      if (list.length > 1) {
+        setTimeout(() => {
+          try {
+            const r2 = H.impact({ style: "LIGHT" });
+            if (r2 && r2.catch) r2.catch(() => {});
+          } catch (e) {}
+        }, 110);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // 숫자(ms) 또는 HAPTIC 이름("correct" 등)을 받는다. 음소거와는 무관하게 동작한다 (진동은 소리가 아니다)
+  function vibrate(pattern) {
+    const p = typeof pattern === "string" ? HAPTIC[pattern] : pattern;
+    if (p === undefined || p === null) return;
+    // 앱에서는 네이티브 햅틱만 쓴다 (안드로이드 WebView에서 두 번 울리지 않게)
+    if (capHaptics(p)) return;
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(p);
+    } catch (e) {}
   }
 
   // scene: "lobby" | "play" | "fever" | "none"
@@ -6212,11 +6321,17 @@ const Sound = (() => {
       try {
         // 재생 직전에도 잠금을 확인한다 (백그라운드에서 돌아온 경우)
         unlock();
+        // 정답·콤보·클리어 순간만 BGM을 짧게 눌러 준다
+        if (name === "correct") duckBgm(210, 0.5);
+        else if (name === "combo") duckBgm(150, 0.6);
+        else if (name === "clear") duckBgm(520, 0.5);
         // 승패는 아나운서 보이스 파일이 먼저, 실패하면 합성 팡파레
         if (VOICE_TRACK[name] && playVoice(name)) return;
         SFX[name]();
       } catch (e) {}
     },
+    // 진동: 숫자(ms)·패턴·이름("correct"·"combo"·"clear") 모두 받는다
+    vibrate,
     isMuted: () => muted,
     toggle() {
       muted = !muted;
@@ -7062,9 +7177,11 @@ class BotRunner {
   const setSel = (k) => ([S.sel.r, S.sel.c] = parseKey(k));
   const playerById = (id) => S.players.find((p) => p.id === id);
   const ownerColor = (id) => (id === null ? NEUTRAL_COLOR : (playerById(id) || {}).color || NEUTRAL_COLOR);
-  const vibrate = (ms) => {
+  // 진동은 sound.js 도우미를 그대로 쓴다 (웹 navigator.vibrate + 앱은 Capacitor Haptics, 음소거와 무관)
+  // sound.js를 못 받은 상황에도 게임이 멈추지 않게 감싸 둔다
+  const vibrate = (pattern) => {
     try {
-      navigator.vibrate && navigator.vibrate(ms);
+      Sound.vibrate(pattern);
     } catch (e) {}
   };
 
@@ -7684,7 +7801,7 @@ class BotRunner {
     const round = S.race.round;
     track("round_clear", { mode: S.mode || "battle", round, by_me: !!(S.me && by && by.id === S.me.id) });
     Sound.play("clear");
-    vibrate([40, 50, 80]);
+    vibrate("clear");
     const left = S.endsAt - Date.now();
     // 친구와 대전 방장: 모두에게 CLEAR를 알린다 (보너스가 들어간 점수표와 함께)
     if (isOnline() && ON.isHost) {
@@ -7858,7 +7975,7 @@ class BotRunner {
     if (to.isBot) delayBot(to, kind === "ink" ? 1800 : item.ms);
     if (to.id === S.me.id) {
       Sound.play(kind);
-      if (kind === "freeze") vibrate(120);
+      if (kind === "freeze") vibrate("freeze");
       toast(
         kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
         "var(--danger)"
@@ -8046,6 +8163,7 @@ class BotRunner {
       addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
     }
     Sound.play(res.outcome);
+    if (res.outcome === "win") vibrate("win"); // 이겼을 때만 짧게 한 번 더
     openModal({
       icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
       title: res.title,
@@ -8218,6 +8336,7 @@ class BotRunner {
     const counted = hintsUsed <= hintLimit;
     if (counted) addProfile({ clears: 1 });
     Sound.play("win");
+    vibrate("win");
     openModal({
       icon: "🎉",
       title: "퍼즐 완성!",
@@ -8319,7 +8438,7 @@ class BotRunner {
     r.base += S.me.score;
     S.me.score = 0;
     Sound.play("clear");
-    vibrate([40, 50, 80]);
+    vibrate("clear");
     const left = r.endsAt - Date.now();
     showClearFx(r.round, "", RACE_BONUS, left < 2600);
     if (left >= 2600) preparePuzzle(S.singleTheme);
@@ -8507,7 +8626,7 @@ class BotRunner {
     if (text !== w.word) {
       if (isBattle()) S.me.combo = 0; // 틀리면 콤보가 끊긴다
       Sound.play("wrong");
-      vibrate(80);
+      vibrate("wrong");
       shakeInput();
       animateCells(w.cells, "shake");
       toast("땡! 다시 생각해 보세요", "var(--danger)");
@@ -8525,8 +8644,14 @@ class BotRunner {
     const pts = addScore(S.me, [w]);
     if (isBattle()) rewardSolve(S.me);
     Sound.play("correct");
-    if (isBattle() && S.me.combo >= 2) setTimeout(() => S.running && Sound.play("combo"), 90);
-    vibrate(30);
+    vibrate("correct");
+    if (isBattle() && S.me.combo >= 2) {
+      setTimeout(() => {
+        if (!S.running) return;
+        Sound.play("combo");
+        vibrate("combo");
+      }, 90);
+    }
     toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
     input.value = "";
     moveToCrossingWord(w);
@@ -9367,7 +9492,7 @@ class BotRunner {
       ON.pending.forEach(clearTimeout);
       ON.pending.clear();
       Sound.play("clear");
-      vibrate([40, 50, 80]);
+      vibrate("clear");
       showClearFx(m.r, by ? by.name : "", RACE_BONUS, !!m.last);
       renderAll();
       // 다음 판 소식이 안 오면 다시 달라고 한다 (메시지가 빠졌을 때)
@@ -9906,7 +10031,15 @@ class BotRunner {
     const covered = b.revealCovered(null);
     if (by === S.me.id) {
       Sound.play("correct");
-      vibrate(30);
+      vibrate("correct");
+      // 콤보는 온라인에서도 "내가" 이어서 맞혔을 때만 낸다 (방장이 계산해 보낸 콤보 값)
+      const combo = Number(player.combo) || 0;
+      if (combo >= 2)
+        setTimeout(() => {
+          if (!S.running) return;
+          Sound.play("combo");
+          vibrate("combo");
+        }, 90);
       toast(`🎯 '${w.word}' 획득! +${pts}점`, S.me.color);
     } else {
       Sound.play(player.team === S.me.team ? "ally" : "opponent");

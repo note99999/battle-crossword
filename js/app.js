@@ -138,9 +138,11 @@
   const setSel = (k) => ([S.sel.r, S.sel.c] = parseKey(k));
   const playerById = (id) => S.players.find((p) => p.id === id);
   const ownerColor = (id) => (id === null ? NEUTRAL_COLOR : (playerById(id) || {}).color || NEUTRAL_COLOR);
-  const vibrate = (ms) => {
+  // 진동은 sound.js 도우미를 그대로 쓴다 (웹 navigator.vibrate + 앱은 Capacitor Haptics, 음소거와 무관)
+  // sound.js를 못 받은 상황에도 게임이 멈추지 않게 감싸 둔다
+  const vibrate = (pattern) => {
     try {
-      navigator.vibrate && navigator.vibrate(ms);
+      Sound.vibrate(pattern);
     } catch (e) {}
   };
 
@@ -760,7 +762,7 @@
     const round = S.race.round;
     track("round_clear", { mode: S.mode || "battle", round, by_me: !!(S.me && by && by.id === S.me.id) });
     Sound.play("clear");
-    vibrate([40, 50, 80]);
+    vibrate("clear");
     const left = S.endsAt - Date.now();
     // 친구와 대전 방장: 모두에게 CLEAR를 알린다 (보너스가 들어간 점수표와 함께)
     if (isOnline() && ON.isHost) {
@@ -934,7 +936,7 @@
     if (to.isBot) delayBot(to, kind === "ink" ? 1800 : item.ms);
     if (to.id === S.me.id) {
       Sound.play(kind);
-      if (kind === "freeze") vibrate(120);
+      if (kind === "freeze") vibrate("freeze");
       toast(
         kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
         "var(--danger)"
@@ -1122,6 +1124,7 @@
       addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
     }
     Sound.play(res.outcome);
+    if (res.outcome === "win") vibrate("win"); // 이겼을 때만 짧게 한 번 더
     openModal({
       icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
       title: res.title,
@@ -1294,6 +1297,7 @@
     const counted = hintsUsed <= hintLimit;
     if (counted) addProfile({ clears: 1 });
     Sound.play("win");
+    vibrate("win");
     openModal({
       icon: "🎉",
       title: "퍼즐 완성!",
@@ -1395,7 +1399,7 @@
     r.base += S.me.score;
     S.me.score = 0;
     Sound.play("clear");
-    vibrate([40, 50, 80]);
+    vibrate("clear");
     const left = r.endsAt - Date.now();
     showClearFx(r.round, "", RACE_BONUS, left < 2600);
     if (left >= 2600) preparePuzzle(S.singleTheme);
@@ -1583,7 +1587,7 @@
     if (text !== w.word) {
       if (isBattle()) S.me.combo = 0; // 틀리면 콤보가 끊긴다
       Sound.play("wrong");
-      vibrate(80);
+      vibrate("wrong");
       shakeInput();
       animateCells(w.cells, "shake");
       toast("땡! 다시 생각해 보세요", "var(--danger)");
@@ -1601,8 +1605,14 @@
     const pts = addScore(S.me, [w]);
     if (isBattle()) rewardSolve(S.me);
     Sound.play("correct");
-    if (isBattle() && S.me.combo >= 2) setTimeout(() => S.running && Sound.play("combo"), 90);
-    vibrate(30);
+    vibrate("correct");
+    if (isBattle() && S.me.combo >= 2) {
+      setTimeout(() => {
+        if (!S.running) return;
+        Sound.play("combo");
+        vibrate("combo");
+      }, 90);
+    }
     toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
     input.value = "";
     moveToCrossingWord(w);
@@ -2443,7 +2453,7 @@
       ON.pending.forEach(clearTimeout);
       ON.pending.clear();
       Sound.play("clear");
-      vibrate([40, 50, 80]);
+      vibrate("clear");
       showClearFx(m.r, by ? by.name : "", RACE_BONUS, !!m.last);
       renderAll();
       // 다음 판 소식이 안 오면 다시 달라고 한다 (메시지가 빠졌을 때)
@@ -2982,7 +2992,15 @@
     const covered = b.revealCovered(null);
     if (by === S.me.id) {
       Sound.play("correct");
-      vibrate(30);
+      vibrate("correct");
+      // 콤보는 온라인에서도 "내가" 이어서 맞혔을 때만 낸다 (방장이 계산해 보낸 콤보 값)
+      const combo = Number(player.combo) || 0;
+      if (combo >= 2)
+        setTimeout(() => {
+          if (!S.running) return;
+          Sound.play("combo");
+          vibrate("combo");
+        }, 90);
       toast(`🎯 '${w.word}' 획득! +${pts}점`, S.me.color);
     } else {
       Sound.play(player.team === S.me.team ? "ally" : "opponent");
