@@ -737,14 +737,15 @@ button {
   aspect-ratio: 1;
 }
 
+/* 아케이드 블록: 살짝 볼록한 윗면 + 아랫면 그림자로 누르는 손맛을 낸다 */
 .grid-cell {
   position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--cell-bg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-bg) 74%, #ffffff 26%), var(--cell-bg) 58%, color-mix(in srgb, var(--cell-bg) 82%, #000000 18%));
   border: 1.5px solid var(--cell-border);
-  border-radius: 8px;
+  border-radius: 9px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -752,18 +753,24 @@ button {
   font-weight: 800;
   color: var(--text-main);
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 2px 3px rgba(0, 0, 0, 0.16);
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+.grid-cell:active {
+  transform: translateY(1px) scale(0.97);
 }
 
 .grid-cell.block {
-  background: var(--block-bg);
+  background: repeating-linear-gradient(135deg, var(--block-bg), var(--block-bg) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 5px, color-mix(in srgb, var(--block-bg) 88%, #ffffff 12%) 10px);
   border-color: transparent;
   cursor: default;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .grid-cell.highlight {
-  background: var(--cell-highlight);
-  border-color: rgba(245, 158, 11, 0.45);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cell-highlight) 70%, #ffffff 12%), var(--cell-highlight));
+  border-color: rgba(245, 158, 11, 0.55);
 }
 
 .grid-cell.owned {
@@ -777,8 +784,12 @@ button {
 
 .grid-cell.active {
   border: 2.5px solid var(--cell-active) !important;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18), 0 0 14px rgba(245, 158, 11, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.14);
   z-index: 2;
+}
+
+.grid-cell.owned {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 8px color-mix(in srgb, var(--own) 28%, transparent);
 }
 
 .grid-cell.wrong {
@@ -1465,5 +1476,472 @@ button {
 
   .item-slot .it-name {
     font-size: 9px;
+  }
+}
+
+/* ---------- 캐릭터 아바타 & 계급 ---------- */
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-card::after {
+  content: "";
+  position: absolute;
+  right: -34px;
+  top: -46px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 68%);
+  pointer-events: none;
+}
+
+.profile-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.avatar-hero {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #ffffff, #e2e8f0 72%);
+  border: 2px solid var(--card-border);
+  box-shadow: inset 0 -4px 8px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.avatar-hero svg {
+  width: 88%;
+  height: 88%;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.profile-name {
+  font-size: 15px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-stats {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-track {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
+  overflow: hidden;
+}
+
+.rank-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24 55%, #fde68a);
+  transition: width 0.4s ease;
+}
+
+.rank-next {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.rank-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  color: #ffffff;
+  background: linear-gradient(160deg, #94a3b8, #475569);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.28);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.rank-badge.sm {
+  min-width: 22px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  letter-spacing: -0.3px;
+}
+
+.rank-badge[data-rank="D-"],
+.rank-badge[data-rank="D+"] {
+  background: linear-gradient(160deg, #d6a06a, #a16207);
+}
+
+.rank-badge[data-rank="C-"],
+.rank-badge[data-rank="C+"] {
+  background: linear-gradient(160deg, #60a5fa, #1d4ed8);
+}
+
+.rank-badge[data-rank="B-"],
+.rank-badge[data-rank="B+"] {
+  background: linear-gradient(160deg, #c084fc, #7c3aed);
+}
+
+.rank-badge[data-rank="A-"],
+.rank-badge[data-rank="A+"] {
+  background: linear-gradient(160deg, #fb923c, #dc2626);
+}
+
+.rank-badge[data-rank="S"] {
+  background: linear-gradient(160deg, #fde047, #f59e0b);
+  color: #3b2503;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 12px rgba(253, 224, 71, 0.55);
+}
+
+.avatar-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  z-index: 1;
+}
+
+.avatar-choice {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--text-muted) 10%, var(--card-bg));
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.avatar-choice svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-choice:hover {
+  transform: translateY(-2px);
+}
+
+.avatar-choice.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent), 0 4px 10px rgba(0, 0, 0, 0.22);
+  transform: translateY(-2px);
+}
+
+.avatar-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #ffffff, #dbe3ee 78%);
+  box-shadow: inset 0 -1px 2px rgba(15, 23, 42, 0.16);
+  flex: 0 0 auto;
+}
+
+.avatar-badge svg {
+  width: 92%;
+  height: 92%;
+  display: block;
+}
+
+.avatar-badge.sm {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.slot-avatar .avatar-badge {
+  width: 24px;
+  height: 24px;
+}
+
+.slot-rank {
+  flex: 0 0 auto;
+}
+
+.slot .rank-badge {
+  margin-left: 2px;
+}
+
+/* ---------- ROUND · CLEAR HUD ---------- */
+.race-hud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.race-hud .timer {
+  font-size: 19px;
+  padding: 3px 11px;
+}
+
+.race-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.race-pill b {
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.race-pill.clear {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--card-bg));
+}
+
+.race-pill.clear b {
+  color: var(--accent);
+}
+
+.race-pill.score {
+  color: #fbbf24;
+}
+
+.battle-rounds {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.battle-rounds .race-pill {
+  padding: 3px 7px;
+  font-size: 9.5px;
+}
+
+.battle-rounds .race-pill b {
+  font-size: 11.5px;
+}
+
+.single-mode-seg {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+.single-mode-seg button.active {
+  background: linear-gradient(90deg, var(--accent), #f97316);
+}
+
+.sc-name .rank-badge {
+  min-width: 19px;
+  height: 13px;
+  padding: 0 3px;
+  font-size: 8.5px;
+  border-radius: 4px;
+}
+
+.pclear {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.res-clear {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* ---------- CLEAR! 연출 ---------- */
+.clear-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.22), rgba(8, 12, 20, 0.55) 46%, rgba(8, 12, 20, 0.72));
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.clear-fx.show {
+  opacity: 1;
+}
+
+.clear-card {
+  position: relative;
+  width: min(340px, 92vw);
+  padding: 20px 18px 18px;
+  border-radius: 22px;
+  text-align: center;
+  background: linear-gradient(165deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  border: 2px solid rgba(251, 191, 36, 0.65);
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.12), 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  transform: scale(0.86);
+}
+
+.clear-fx.show .clear-card {
+  animation: clearPop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+
+.clear-card::after {
+  content: "✦ ✧ ✦ ✧ ✦";
+  position: absolute;
+  inset: auto 0 10px;
+  font-size: 12px;
+  letter-spacing: 8px;
+  color: rgba(253, 230, 138, 0.6);
+  animation: clearShine 0.9s ease infinite alternate;
+  pointer-events: none;
+}
+
+.clear-round {
+  font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #93c5fd;
+}
+
+.clear-word {
+  margin: 2px 0 2px;
+  font-size: 46px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #fef9c3, #fbbf24 48%, #f97316);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(120, 53, 15, 0.55)) drop-shadow(0 0 18px rgba(251, 191, 36, 0.45));
+}
+
+.clear-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.clear-bonus {
+  margin-top: 5px;
+  font-size: 17px;
+  font-weight: 900;
+  color: #34d399;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+}
+
+.clear-next {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.race-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cell-bg);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+@keyframes clearPop {
+  0% { transform: scale(0.7) rotate(-3deg); opacity: 0; }
+  55% { transform: scale(1.06) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes clearShine {
+  from { opacity: 0.35; transform: translateY(0); }
+  to { opacity: 0.85; transform: translateY(-3px); }
+}
+
+@media (max-width: 380px) {
+  .clear-word {
+    font-size: 40px;
+  }
+
+  .battle-rounds .race-pill {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  .avatar-hero {
+    width: 48px;
+    height: 48px;
+  }
+
+  .avatar-choice {
+    width: 40px;
+    height: 40px;
   }
 }
