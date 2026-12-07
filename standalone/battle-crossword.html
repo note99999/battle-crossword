@@ -2446,9 +2446,35 @@ html {
 }
 
 .mode-card-big {
-  padding: 18px 40px 18px 16px;
-  gap: 9px;
-  min-height: 104px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon name" "icon desc";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  padding: 16px 40px 16px 16px;
+  min-height: 84px;
+}
+
+.mode-card-big .mode-icon {
+  grid-area: icon;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 25px;
+}
+
+.mode-card-big .mode-name {
+  grid-area: name;
+  align-self: end;
+  font-size: 20px;
+}
+
+.mode-card-big .mode-desc {
+  grid-area: desc;
+  align-self: start;
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 /* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 */
@@ -2463,22 +2489,6 @@ html {
   color: var(--text-muted);
   opacity: 0.55;
   pointer-events: none;
-}
-
-.mode-card-big .mode-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  font-size: 24px;
-}
-
-.mode-card-big .mode-name {
-  font-size: 23px;
-}
-
-.mode-card-big .mode-desc {
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 #screenSingle .mode-card {
