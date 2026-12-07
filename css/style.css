@@ -14,6 +14,7 @@
   --cell-active: #f59e0b;
   --cell-highlight: rgba(245, 158, 11, 0.18);
   --block-bg: #121824;
+  --block-strong: #0b1017;
   color-scheme: dark;
 }
 
@@ -35,6 +36,7 @@
     --cell-active: #d97706;
     --cell-highlight: rgba(217, 119, 6, 0.15);
     --block-bg: #e2e8f0;
+    --block-strong: #cbd5e1;
     color-scheme: light;
   }
 }
@@ -55,6 +57,7 @@
   --cell-active: #d97706;
   --cell-highlight: rgba(217, 119, 6, 0.15);
   --block-bg: #e2e8f0;
+  --block-strong: #cbd5e1;
   color-scheme: light;
 }
 
@@ -578,7 +581,7 @@ html {
   min-width: 0;
   min-height: 0;
   border-radius: 1.5px;
-  background: color-mix(in srgb, var(--text-muted) 11%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 17%, transparent);
 }
 
 .mmc.blank {
@@ -591,7 +594,7 @@ html {
 }
 
 .mmc.taken {
-  background: color-mix(in srgb, var(--text-muted) 24%, transparent);
+  background: color-mix(in srgb, var(--text-muted) 32%, transparent);
 }
 
 .mmc.own {
@@ -803,8 +806,9 @@ html {
 }
 
 .grid-cell.block {
-  background: var(--block-bg);
+  background: var(--block-strong);
   border-color: transparent;
+  border-radius: 5px;
   cursor: default;
   box-shadow: none;
 }
@@ -2258,9 +2262,23 @@ html {
 }
 
 .mode-card-big {
-  padding: 18px 16px;
+  padding: 18px 40px 18px 16px;
   gap: 9px;
   min-height: 104px;
+}
+
+/* 큰 메뉴 버튼은 오른쪽에 화살표를 두어 '누르는 카드'임을 분명히 한다 */
+.mode-card-big::after {
+  content: "›";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .mode-card-big .mode-icon {
