@@ -25,9 +25,9 @@ SITE = "https://battle-crossword.pages.dev"
 body = body.replace('href="guide.html"', f'href="{SITE}/guide"').replace('href="privacy.html"', f'href="{SITE}/privacy"')
 css = (src / "css/style.css").read_text(encoding="utf-8")
 js = "\n\n".join((src / s.split("?")[0]).read_text(encoding="utf-8") for s in scripts)
-# 파일 하나로 묶으면 옆에 assets/ 폴더가 없으니, 배경음악 3트랙은 배포 주소에서 받게 바꾼다
+# 파일 하나로 묶으면 옆에 assets/ 폴더가 없으니, 배경음악 3트랙과 승패 효과음은 배포 주소에서 받게 바꾼다
 # (오프라인이면 재생만 안 되고 게임은 그대로 돈다)
-js = js.replace("assets/bgm-", f"{SITE}/assets/bgm-")
+js = js.replace("assets/bgm-", f"{SITE}/assets/bgm-").replace("assets/sfx-", f"{SITE}/assets/sfx-")
 assert "</script" not in js.lower() and "</style" not in css.lower()
 
 if standalone:
