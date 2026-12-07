@@ -42,6 +42,58 @@
     { name: "호랑이", avatar: "🐯" },
   ];
 
+  // ---------- 캐릭터 아바타 & 계급 ----------
+  // 원조 배틀가로세로+의 배추·무·개구리·병아리 감성. 외부 이미지 없이 SVG로 그린다.
+  const AVATARS = [
+    {
+      id: "baechu",
+      name: "배추",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="31" rx="12" ry="14" fill="#ecfdf5"/><path d="M24 7c-8 0-13 7-13 15 0 3 .7 5.4 2 7.3 1.6-6.2 5.9-9.6 11-9.6s9.4 3.4 11 9.6c1.3-1.9 2-4.3 2-7.3 0-8-5-15-13-15z" fill="#22c55e"/><path d="M24 13c-5.4 0-8.8 5-8.8 10.6 0 2 .5 3.7 1.4 5.2 1.5-4.4 4.1-6.6 7.4-6.6s5.9 2.2 7.4 6.6c.9-1.5 1.4-3.2 1.4-5.2C32.8 18 29.4 13 24 13z" fill="#86efac"/><circle cx="19.5" cy="28" r="1.6" fill="#14532d"/><circle cx="28.5" cy="28" r="1.6" fill="#14532d"/><path d="M21 32.5q3 2.4 6 0" stroke="#14532d" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
+    },
+    {
+      id: "mu",
+      name: "무",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="19" cy="11" rx="3.6" ry="8" fill="#22c55e" transform="rotate(-24 19 11)"/><ellipse cx="29" cy="11" rx="3.6" ry="8" fill="#22c55e" transform="rotate(24 29 11)"/><ellipse cx="24" cy="9" rx="3.2" ry="8" fill="#86efac"/><path d="M24 15c6.5 0 11 5.4 11 12 0 7.7-5 13-11 13s-11-5.3-11-13c0-6.6 4.5-12 11-12z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/><path d="M24 40c0 3-3 5-5 5" stroke="#e2e8f0" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="27" r="1.6" fill="#334155"/><circle cx="28" cy="27" r="1.6" fill="#334155"/><path d="M21.5 31.5q2.5 2 5 0" stroke="#334155" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="31" r="2.2" fill="#fda4af" opacity=".55"/><circle cx="32" cy="31" r="2.2" fill="#fda4af" opacity=".55"/></svg>',
+    },
+    {
+      id: "frog",
+      name: "개구리",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="29" r="14" fill="#4ade80"/><circle cx="15" cy="15" r="7" fill="#4ade80"/><circle cx="33" cy="15" r="7" fill="#4ade80"/><circle cx="15" cy="15" r="4" fill="#ffffff"/><circle cx="33" cy="15" r="4" fill="#ffffff"/><circle cx="15.5" cy="15.5" r="2" fill="#14532d"/><circle cx="32.5" cy="15.5" r="2" fill="#14532d"/><circle cx="16" cy="28" r="2" fill="#86efac" opacity=".8"/><circle cx="32" cy="28" r="2" fill="#86efac" opacity=".8"/><path d="M18 33q6 4.5 12 0" stroke="#14532d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    },
+    {
+      id: "chick",
+      name: "병아리",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="28" r="14" fill="#fde047"/><path d="M20 14l1-5 4 3 3-4 1 6" stroke="#facc15" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="26" r="1.7" fill="#713f12"/><circle cx="29" cy="26" r="1.7" fill="#713f12"/><path d="M21 31l3 3 3-3z" fill="#f97316"/><circle cx="15" cy="31" r="2" fill="#fca5a5" opacity=".6"/><circle cx="33" cy="31" r="2" fill="#fca5a5" opacity=".6"/></svg>',
+    },
+    {
+      id: "rabbit",
+      name: "토끼",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="17" cy="12" rx="3.6" ry="9.5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/><ellipse cx="31" cy="12" rx="3.6" ry="9.5" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/><ellipse cx="17" cy="12" rx="1.7" ry="6" fill="#fbcfe8"/><ellipse cx="31" cy="12" rx="1.7" ry="6" fill="#fbcfe8"/><circle cx="24" cy="30" r="13" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/><circle cx="19" cy="28" r="1.7" fill="#334155"/><circle cx="29" cy="28" r="1.7" fill="#334155"/><path d="M22.5 32.5h3l-1.5 2z" fill="#f472b6"/><path d="M24 34.5q-2 2-4 0M24 34.5q2 2 4 0" stroke="#334155" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="14.5" cy="32" r="2.2" fill="#fda4af" opacity=".55"/><circle cx="33.5" cy="32" r="2.2" fill="#fda4af" opacity=".55"/></svg>',
+    },
+    {
+      id: "cat",
+      name: "고양이",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 20l2-11 10 6z" fill="#fb923c"/><path d="M35 20l-2-11-10 6z" fill="#fb923c"/><circle cx="24" cy="29" r="14" fill="#fb923c"/><path d="M18 17h12M16 20h6M26 20h6" stroke="#fdba74" stroke-width="1.6" stroke-linecap="round"/><circle cx="19" cy="27" r="1.7" fill="#431407"/><circle cx="29" cy="27" r="1.7" fill="#431407"/><path d="M22 32h4l-2 2z" fill="#fda4af"/><path d="M24 34q-2.5 2-4.5 0M24 34q2.5 2 4.5 0" stroke="#431407" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M11 30h6M31 30h6" stroke="#fdba74" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    },
+    {
+      id: "panda",
+      name: "판다",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="16" r="6.5" fill="#1f2937"/><circle cx="34" cy="16" r="6.5" fill="#1f2937"/><circle cx="24" cy="28" r="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/><ellipse cx="18" cy="26" rx="4.5" ry="5" fill="#1f2937" transform="rotate(-18 18 26)"/><ellipse cx="30" cy="26" rx="4.5" ry="5" fill="#1f2937" transform="rotate(18 30 26)"/><circle cx="18" cy="26" r="1.9" fill="#ffffff"/><circle cx="30" cy="26" r="1.9" fill="#ffffff"/><circle cx="18.4" cy="26.4" r=".9" fill="#1f2937"/><circle cx="29.6" cy="26.4" r=".9" fill="#1f2937"/><ellipse cx="24" cy="33" rx="2" ry="1.4" fill="#1f2937"/><path d="M22 35q2 1.6 4 0" stroke="#1f2937" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+    },
+    {
+      id: "fox",
+      name: "여우",
+      svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 22l2-12 10 6z" fill="#f97316"/><path d="M37 22l-2-12-10 6z" fill="#f97316"/><path d="M13 21l1.5-8 7 4z" fill="#fde68a"/><path d="M35 21l-1.5-8-7 4z" fill="#fde68a"/><circle cx="24" cy="29" r="13.5" fill="#fb923c"/><path d="M24 24c-5 0-9 3.6-9 8.5 0 5.3 4 8.5 9 8.5s9-3.2 9-8.5c0-4.9-4-8.5-9-8.5z" fill="#fff7ed"/><circle cx="19" cy="27" r="1.7" fill="#431407"/><circle cx="29" cy="27" r="1.7" fill="#431407"/><path d="M22.5 33h3l-1.5 2z" fill="#431407"/><path d="M24 34.5q-2 1.6-3.5 0M24 34.5q2 1.6 3.5 0" stroke="#431407" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+    },
+  ];
+
+  // 계급: 누적 점수 + 클리어×100 + 배틀 승×300 (명성) 기준
+  const RANKS = ["F", "E", "D-", "D+", "C-", "C+", "B-", "B+", "A-", "A+", "S"];
+  const RANK_MIN = [0, 1000, 3000, 6000, 10000, 15000, 22000, 30000, 40000, 52000, 70000];
+  const PROFILE_KEY = "bcw_profile";
+  const RACE_BONUS = 200; // 라운드 클리어 보너스
+  const SINGLE_RACE_SECONDS = 180; // 싱글 타임어택 3분
+
   // ---------- 상태 ----------
   const S = {
     mode: null,
@@ -65,6 +117,10 @@
     lastSubmit: { at: 0, text: "" },
     pendingSubmit: false,
     level: Store.get("bcw_level", "normal"),
+    race: null, // CPU 배틀 연속 CLEAR { round, clears }
+    singleRace: null, // 싱글 타임어택 { active, round, clears, base, endsAt, timerId }
+    clearing: false, // CLEAR! 연출 중에는 입력을 잠근다
+    roundTimer: null,
   };
   if (!BOT_LEVELS[S.level]) S.level = "normal";
   if (S.singleTheme !== RANDOM_THEME && !themeById(S.singleTheme)) S.singleTheme = RANDOM_THEME;
@@ -133,7 +189,8 @@
     return !!player && Date.now() < (player.freezeUntil || 0);
   }
   function canPlay() {
-    if (S.modalOpen || !S.board) return false;
+    if (S.modalOpen || !S.board || S.clearing) return false;
+    if (S.singleRace && S.singleRace.active && Date.now() >= S.singleRace.endsAt) return false;
     if (isBattle() && frozenNow(S.me)) return false; // 얼리기 아이템에 맞은 동안은 입력 잠금
     return isBattle() ? S.running : true;
   }
@@ -223,6 +280,113 @@
     return c;
   }
 
+  // ---------- 내 캐릭터 · 계급 ----------
+  // 누적 점수 · 클리어 수 · 배틀 승수를 저장하고, 그것으로 계급(F → S)을 매긴다
+  function readProfile() {
+    const raw = Store.getJSON(PROFILE_KEY, null);
+    const p = raw && typeof raw === "object" ? raw : {};
+    const n = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+    return {
+      avatar: AVATARS.some((a) => a.id === p.avatar) ? p.avatar : AVATARS[0].id,
+      score: n(p.score),
+      clears: n(p.clears),
+      wins: n(p.wins),
+    };
+  }
+  function saveProfile(p) {
+    Store.setJSON(PROFILE_KEY, p);
+  }
+  // 명성 = 누적 점수 + 클리어×100 + 배틀 승×300
+  function rankInfo(p) {
+    const pts = (Number(p && p.score) || 0) + (Number(p && p.clears) || 0) * 100 + (Number(p && p.wins) || 0) * 300;
+    let idx = 0;
+    while (idx + 1 < RANKS.length && pts >= RANK_MIN[idx + 1]) idx++;
+    const next = idx + 1 < RANKS.length ? RANK_MIN[idx + 1] : null;
+    const prev = RANK_MIN[idx];
+    return {
+      rank: RANKS[idx],
+      idx,
+      pts,
+      prev,
+      next,
+      need: next === null ? 0 : Math.max(0, next - pts),
+      pct: next === null ? 100 : Math.max(0, Math.min(100, Math.round(((pts - prev) / (next - prev)) * 100))),
+    };
+  }
+  function addProfile(delta) {
+    const before = readProfile();
+    const wasIdx = rankInfo(before).idx;
+    const add = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    before.score += add(delta && delta.score);
+    before.clears += add(delta && delta.clears);
+    before.wins += add(delta && delta.wins);
+    saveProfile(before);
+    const info = rankInfo(before);
+    if (info.idx > wasIdx) {
+      setTimeout(() => Sound.play("rankUp"), 700);
+      setTimeout(() => toast(`🎖 계급 상승! ${info.rank}`, "var(--accent)"), 1200);
+    }
+    return info;
+  }
+  const avatarById = (id) => AVATARS.find((a) => a.id === id) || null;
+  // 내 아바타는 SVG, CPU·예전 온라인 참가자는 이모지 그대로 보여준다
+  function avatarHtml(p, cls = "") {
+    const a = avatarById(p && p.avatar);
+    if (a) return `<span class="avatar-badge ${cls}" title="${esc(a.name)}">${a.svg}</span>`;
+    return `<span class="avatar-emoji">${esc((p && p.avatar) || "🙂")}</span>`;
+  }
+  function rankBadge(rank, cls = "") {
+    if (!RANKS.includes(rank)) return "";
+    return `<span class="rank-badge ${cls}" data-rank="${esc(rank)}">${esc(rank)}</span>`;
+  }
+  function renderProfile() {
+    const p = readProfile();
+    const info = rankInfo(p);
+    const av = avatarById(p.avatar);
+    $("profileAvatar").innerHTML = av ? av.svg : "";
+    $("profileRank").textContent = info.rank;
+    $("profileRank").dataset.rank = info.rank;
+    $("profileName").textContent = nickname();
+    $("profileStats").textContent = `누적 ${p.score.toLocaleString()}점 · 클리어 ${p.clears} · 배틀 ${p.wins}승`;
+    $("rankBar").style.width = `${info.pct}%`;
+    $("profileRankNext").textContent = info.next === null ? "최고 계급 S 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
+  }
+  function renderAvatarStrip() {
+    const cur = readProfile().avatar;
+    const el = $("avatarStrip");
+    el.innerHTML = "";
+    AVATARS.forEach((a) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "avatar-choice" + (a.id === cur ? " active" : "");
+      b.title = a.name;
+      b.setAttribute("aria-label", `캐릭터 ${a.name}`);
+      b.innerHTML = a.svg;
+      b.onclick = () => {
+        const p = readProfile();
+        p.avatar = a.id;
+        saveProfile(p);
+        Sound.play("select");
+        renderProfile();
+        renderAvatarStrip();
+        updateMyAvatar();
+      };
+      el.appendChild(b);
+    });
+  }
+  // 캐릭터를 바꾸면 로비·게임·온라인 방에도 바로 반영한다
+  function updateMyAvatar() {
+    const id = readProfile().avatar;
+    if (S.me && S.me.id === "me") S.me.avatar = id;
+    if (Array.isArray(S.players) && S.players[0] && S.players[0].id === "me") S.players[0].avatar = id;
+    if (ON.room && Array.isArray(ON.players)) {
+      const me = ON.players.find((x) => x.id === ON.myId);
+      if (me) me.avatar = id;
+    }
+    if (S.board) renderAll();
+    if (ON.room) renderOnline();
+  }
+
   // 주제 고르기 버튼 줄 (싱글 화면, 배틀 대기실에서 같이 쓴다)
   function renderThemeChips(el, selected, onPick) {
     el.innerHTML = "";
@@ -297,6 +461,11 @@
   function goHome() {
     if (ON.room) closeRoom();
     stopBattle();
+    stopSingleRace();
+    S.singleRace = null;
+    S.clearing = false;
+    S.race = null;
+    hideClearFx();
     $("modal").classList.remove("open");
     S.modalOpen = false;
     S.mode = null;
@@ -304,6 +473,8 @@
     input.value = "";
     $("nickname").value = Store.get("bcw_name", "");
     renderHomeRecord();
+    renderProfile();
+    renderAvatarStrip();
     showScreen("Home");
   }
 
@@ -314,7 +485,7 @@
     return cfg.teams.map((team, i) => {
       const idxInTeam = cfg.teams.slice(0, i).filter((t) => t === team).length;
       const color = cfg.teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i];
-      if (i === 0) return { id: "me", name: nickname(), avatar: "😎", team, color, isBot: false, score: 0 };
+      if (i === 0) return { id: "me", name: nickname(), avatar: readProfile().avatar, team, color, isBot: false, score: 0 };
       const p = profiles[i - 1];
       return { id: "bot" + i, name: "CPU " + p.name, avatar: p.avatar, team, color, isBot: true, score: 0 };
     });
@@ -358,7 +529,8 @@
       row.className = "slot";
       row.style.setProperty("--pc", p.color);
       const tag = cfg.teamMode ? TEAM_INFO[p.team].name : p.isBot ? "CPU" : "나";
-      row.innerHTML = `<span class="slot-avatar">${p.avatar}</span><span class="slot-name">${displayName(p)}</span><span class="slot-tag">${tag}</span>`;
+      const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
+      row.innerHTML = `<span class="slot-avatar">${avatarHtml(p)}</span><span class="slot-name">${displayName(p)}</span>${rank ? rankBadge(rank, "sm slot-rank") : ""}<span class="slot-tag">${tag}</span>`;
       el.appendChild(row);
     });
   }
@@ -380,6 +552,9 @@
   // 배틀 공통 시작 (CPU 배틀, 온라인 대전). S.players와 S.me는 미리 정해 둔다
   function beginBattle(puzzle) {
     stopBattle();
+    // CPU 배틀은 한 판을 다 풀어도 끝나지 않고 CLEAR 후 다음 ROUND로 이어지는 스피드 레이싱
+    S.race = isOnline() ? null : { round: 1, clears: 0 };
+    S.clearing = false;
     S.players.forEach((p) => {
       p.score = 0;
       p.items = [];
@@ -387,6 +562,7 @@
       p.doubleNext = false;
       p.inkUntil = 0;
       p.freezeUntil = 0;
+      p.roundClears = 0;
     });
     $("clueBanner").classList.remove("inked");
     $("answerSection").classList.remove("frozen");
@@ -446,6 +622,10 @@
 
   function stopBattle() {
     S.running = false;
+    S.clearing = false;
+    clearTimeout(S.roundTimer);
+    S.roundTimer = null;
+    hideClearFx();
     // 아이템 효과(먹물·얼음)가 남아 있으면 지우고 시작한다
     S.players.forEach((p) => {
       p.inkUntil = 0;
@@ -464,6 +644,79 @@
     clearTimeout(S.waitingEnd);
     S.waitingEnd = null;
     $("countdown").classList.add("hidden");
+  }
+
+  // ---------- CLEAR! 라운드 진행 ----------
+  function showClearFx(round, name, bonus) {
+    const el = $("clearFx");
+    if (!el) return;
+    $("clearRound").textContent = `ROUND ${round}`;
+    $("clearName").textContent = name ? `${name} 마지막 단어!` : "퍼즐 올 클리어!";
+    $("clearBonus").textContent = `+${bonus} 보너스`;
+    $("clearNext").textContent = `다음 ROUND ${round + 1} 준비!`;
+    el.classList.remove("hidden");
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+  }
+  function hideClearFx() {
+    const el = $("clearFx");
+    if (!el) return;
+    el.classList.remove("show");
+    el.classList.add("hidden");
+  }
+
+  // CPU 배틀: 한 판의 모든 단어를 풀면 마지막 단어를 맞힌 사람에게 보너스를 주고
+  // 잠깐 CLEAR! 연출 후 남은 시간 안에서 바로 다음 판을 시작한다
+  function finishRound(solverId) {
+    if (!S.running || !S.race || S.clearing) return;
+    S.clearing = true;
+    S.bots.forEach((b) => b.stop());
+    const by = playerById(solverId);
+    if (by) {
+      by.score += RACE_BONUS;
+      by.roundClears = (by.roundClears || 0) + 1;
+      S.bump.add(by.id);
+    }
+    S.race.clears += 1;
+    const round = S.race.round;
+    Sound.play("clear");
+    vibrate([40, 50, 80]);
+    showClearFx(round, by ? by.name : "", RACE_BONUS);
+    renderAll();
+    clearTimeout(S.roundTimer);
+    const left = S.endsAt - Date.now();
+    if (left < 2600) {
+      // 다음 판을 시작하기엔 시간이 너무 적다 → 바로 마무리
+      S.roundTimer = setTimeout(() => {
+        hideClearFx();
+        endBattle("time");
+      }, 1200);
+      return;
+    }
+    S.roundTimer = setTimeout(() => {
+      hideClearFx();
+      if (!S.running) return;
+      nextRound();
+    }, 1500);
+  }
+
+  function nextRound() {
+    if (!S.running || !S.race) return;
+    S.race.round += 1;
+    const puzzle = freshPuzzle(S.battleTheme);
+    S.board = new Board(puzzle);
+    S.board.revealCovered(null);
+    S.hintsLeft = BATTLE_HINTS;
+    input.value = "";
+    selectWordStart(firstWord());
+    $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.emoji || ""} ${puzzle.name || ""}`;
+    S.bots.forEach((b) => b.stop());
+    S.bots = isOnline() ? [] : S.players.filter((p) => p.isBot).map((p) => new BotRunner(botApi, p, S.level));
+    S.clearing = false;
+    renderAll();
+    S.bots.forEach((b) => b.start());
+    focusInput();
   }
 
   function tickTimer() {
@@ -682,13 +935,16 @@
     }
     renderAll();
     animateCells([...w.cells, ...covered.flatMap((x) => x.cells)], "pop");
-    if (b.allSolved()) endBattle("all");
+    if (b.allSolved()) {
+      if (S.race) finishRound(player.id);
+      else endBattle("all");
+    }
   }
 
   function computeResult() {
     const cfg = modeCfg();
     const row = (p, label) =>
-      `<div class="res-row${p.id === S.me.id ? " me" : ""}" style="--pc:${p.color}">${label ? `<span class="res-rank">${label}</span>` : ""}<span>${p.avatar}</span><span class="res-name">${esc(p.name)}</span><b class="res-score">${p.score}점</b></div>`;
+      `<div class="res-row${p.id === S.me.id ? " me" : ""}" style="--pc:${p.color}">${label ? `<span class="res-rank">${label}</span>` : ""}${avatarHtml(p, "sm")}<span class="res-name">${esc(p.name)}</span>${p.roundClears ? `<em class="res-clear">🏁${p.roundClears}</em>` : ""}<b class="res-score">${p.score}점</b></div>`;
 
     if (cfg.teamMode) {
       const totals = [0, 1].map((t) => S.players.filter((p) => p.team === t).reduce((s, p) => s + p.score, 0));
@@ -745,12 +1001,20 @@
       return;
     }
     const res = computeResult();
+    const race = S.race;
     addRecord(res.outcome);
+    // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
+    addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
     Sound.play(res.outcome);
     openModal({
       icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
       title: res.title,
-      desc: reason === "time" ? "⏰ 시간 종료!" : "모든 단어가 공개됐어요!",
+      desc:
+        reason === "time"
+          ? race
+            ? `⏰ 시간 종료! · ROUND ${race.round} · CLEAR ${race.clears}번`
+            : "⏰ 시간 종료!"
+          : "모든 단어가 공개됐어요!",
       bodyHtml: res.html,
       primary: online
         ? { label: "대기실로", onClick: () => { closeModal(); backToRoom(); } }
@@ -773,8 +1037,13 @@
   // fresh = true면 저장된 퍼즐을 버리고 지금 고른 주제로 새 판을 짠다
   function startSingle(fresh = false) {
     stopBattle();
+    stopSingleRace();
+    S.singleRace = null;
+    S.race = null;
+    S.clearing = false;
+    Store.set("bcw_single_mode", "free");
     S.mode = "single";
-    S.me = { id: "me", name: nickname(), avatar: "😎", team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
+    S.me = { id: "me", name: nickname(), avatar: readProfile().avatar, team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
     S.players = [S.me];
 
     // 하던 퍼즐이 있으면 이어서 푼다: 판 + 맞힌 단어 + 힌트로 연 칸
@@ -813,6 +1082,7 @@
 
   function saveSingle() {
     if (S.mode !== "single") return;
+    if (S.singleRace && S.singleRace.active) return; // 타임어택은 이어 풀기가 아니라 매판 새 판
     const b = S.board;
     Store.setJSON("bcw_single", {
       theme: S.singleTheme,
@@ -823,9 +1093,12 @@
   }
 
   function onSingleClear() {
+    // 타임어택은 모달 대신 CLEAR! 연출 후 다음 라운드로
+    if (S.singleRace && S.singleRace.active) return finishSingleRound();
     const puzzle = S.board.puzzle;
     const clears = addClear(puzzle.themeId);
     Store.remove("bcw_single");
+    addProfile({ clears: 1 });
     Sound.play("win");
     openModal({
       icon: "🎉",
@@ -859,6 +1132,122 @@
       S.singleTheme = id;
       Store.set("bcw_theme", id);
       startSingle(true);
+    });
+  }
+
+  // ---------- 싱글 3분 타임어택 ----------
+  function stopSingleRace() {
+    if (S.singleRace && S.singleRace.timerId) clearInterval(S.singleRace.timerId);
+    if (S.singleRace) S.singleRace.timerId = null;
+  }
+
+  function newSingleBoard() {
+    const puzzle = freshPuzzle(S.singleTheme);
+    S.board = new Board(puzzle);
+    S.board.revealCovered(S.me.id);
+    S.hintsLeft = 0;
+    input.value = "";
+    selectWordStart(firstWord());
+    $("gameTitle").textContent = `⏱ 타임어택 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+  }
+
+  function startSingleRace() {
+    stopBattle();
+    stopSingleRace();
+    S.mode = "single";
+    S.clearing = false;
+    S.me = { id: "me", name: nickname(), avatar: readProfile().avatar, team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
+    S.players = [S.me];
+    S.singleRace = { active: true, round: 1, clears: 0, base: 0, endsAt: Date.now() + SINGLE_RACE_SECONDS * 1000, timerId: null };
+    S.timeLeft = SINGLE_RACE_SECONDS;
+    S.lastRaceTick = 0;
+    Store.set("bcw_single_mode", "race");
+    newSingleBoard();
+    input.value = "";
+    $("singleHeader").classList.remove("hidden");
+    $("battleHeader").classList.add("hidden");
+    $("resetBtn").classList.add("hidden");
+    showScreen("Game");
+    renderAll();
+    S.singleRace.timerId = setInterval(tickSingleRace, 250);
+    focusInput();
+  }
+
+  function tickSingleRace() {
+    const r = S.singleRace;
+    if (!r || !r.active) return;
+    const left = Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000));
+    if (left !== S.timeLeft) {
+      S.timeLeft = left;
+      if (left > 0 && left <= 10 && left !== S.lastRaceTick) {
+        S.lastRaceTick = left;
+        Sound.play("tick");
+      }
+      renderSingleRaceHud();
+    }
+    if (left <= 0) endSingleRace();
+  }
+
+  function finishSingleRound() {
+    const r = S.singleRace;
+    if (!r || !r.active || S.clearing) return;
+    S.clearing = true;
+    r.clears += 1;
+    S.me.score += RACE_BONUS; // 클리어 보너스
+    r.base += S.me.score;
+    S.me.score = 0;
+    Sound.play("clear");
+    vibrate([40, 50, 80]);
+    showClearFx(r.round, "", RACE_BONUS);
+    renderAll();
+    clearTimeout(S.roundTimer);
+    const left = r.endsAt - Date.now();
+    if (left < 2600) {
+      S.roundTimer = setTimeout(() => {
+        hideClearFx();
+        endSingleRace();
+      }, 1200);
+      return;
+    }
+    S.roundTimer = setTimeout(() => {
+      hideClearFx();
+      if (!r.active) return;
+      r.round += 1;
+      newSingleBoard();
+      S.clearing = false;
+      renderAll();
+      focusInput();
+    }, 1500);
+  }
+
+  function endSingleRace() {
+    const r = S.singleRace;
+    if (!r || !r.active) return;
+    r.active = false;
+    stopSingleRace();
+    const total = r.base + ((S.me && S.me.score) || 0);
+    const rounds = r.clears;
+    S.clearing = false;
+    hideClearFx();
+    const prevBest = Number(Store.get("bcw_race_best", "0")) || 0;
+    const isBest = total > prevBest;
+    const best = Math.max(prevBest, total);
+    Store.set("bcw_race_best", best);
+    const info = addProfile({ score: total, clears: rounds });
+    Sound.play(isBest && total > 0 ? "win" : "draw");
+    renderProfile();
+    renderAll();
+    openModal({
+      icon: "🏁",
+      title: "타임어택 종료!",
+      desc: `ROUND ${r.round}까지 달렸어요.<br>클리어 <b>${rounds}번</b> · 총점 <b>${total.toLocaleString()}점</b><br>${
+        isBest && total > 0 ? "🎉 최고 기록!" : `최고 기록 ${best.toLocaleString()}점`
+      }`,
+      bodyHtml: `<div class="race-result">${rankBadge(info.rank, "sm")}<span>${info.rank} 계급 · ${
+        info.next === null ? "최고 계급" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`
+      }</span></div>`,
+      primary: { label: "한 번 더", onClick: () => { closeModal(); startSingleRace(); } },
+      secondary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
     });
   }
 
@@ -1007,6 +1396,7 @@
     const pts = addScore(S.me, [w]);
     if (isBattle()) rewardSolve(S.me);
     Sound.play("correct");
+    if (isBattle() && S.me.combo >= 2) setTimeout(() => S.running && Sound.play("combo"), 90);
     vibrate(30);
     toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
     input.value = "";
@@ -1016,7 +1406,10 @@
     animateCells([...w.cells, ...covered.flatMap((x) => x.cells)], "pop");
 
     if (isBattle()) {
-      if (b.allSolved()) endBattle("all");
+      if (b.allSolved()) {
+        if (S.race) finishRound(S.me.id);
+        else endBattle("all");
+      }
     } else if (b.allSolved()) {
       onSingleClear();
     }
@@ -1065,6 +1458,7 @@
       renderItemBar();
       renderBattleEffects();
       renderTimer();
+      renderBattleRoundHud();
       $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
     } else {
@@ -1080,10 +1474,40 @@
   }
 
   function renderSingleHeader() {
+    const racing = !!(S.singleRace && S.singleRace.active);
+    $("singleStatsRow").classList.toggle("hidden", racing);
+    $("stageTabs").classList.toggle("hidden", racing);
+    $("raceHud").classList.toggle("hidden", !racing);
+    document.querySelectorAll("#singleModeSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.smode === "race") === racing));
+    if (racing) {
+      renderSingleRaceHud();
+      return;
+    }
     renderThemeChips($("stageTabs"), S.singleTheme, pickSingleTheme);
     const solved = S.board.words.filter((w) => S.board.isSolved(w)).length;
     $("solvedCount").textContent = `${solved}/${S.board.words.length}`;
     $("clearedCount").textContent = `${readClears().total}개`;
+  }
+
+  // 싱글 타임어택 상단: 남은 시간 · ROUND · CLEAR · 누적 점수
+  function renderSingleRaceHud() {
+    const r = S.singleRace;
+    if (!r || !r.active) return;
+    const t = Math.max(0, S.timeLeft);
+    const el = $("raceTimer");
+    el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    el.classList.toggle("urgent", t <= 30);
+    $("raceRound").textContent = r.round;
+    $("raceClear").textContent = r.clears;
+    $("raceScore").textContent = (r.base + ((S.me && S.me.score) || 0)).toLocaleString();
+  }
+
+  // CPU 배틀 상단: ROUND · CLEAR (온라인 단판 대전에서는 숨긴다)
+  function renderBattleRoundHud() {
+    $("battleRoundHud").classList.toggle("hidden", !S.race);
+    if (!S.race) return;
+    $("battleRound").textContent = S.race.round;
+    $("battleClears").textContent = S.race.clears;
   }
 
   function renderTimer() {
@@ -1125,8 +1549,9 @@
     ]
       .filter(Boolean)
       .join(" ");
+    const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
     return `<div class="${cls}" style="--pc:${p.color}">
-      <span class="sc-name">${p.avatar} ${esc(p.name)}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
+      <span class="sc-name">${avatarHtml(p, "sm")} ${esc(p.name)}${rank ? rankBadge(rank, "sm") : ""}${p.roundClears ? `<b class="pclear">🏁${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
       <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}</span>
     </div>`;
@@ -1427,7 +1852,8 @@
     if (!(await connectRoom(makeRoomCode()))) return;
     ON.isHost = true;
     ON.hostId = ON.myId;
-    ON.players = [{ id: ON.myId, name, seen: Date.now() }];
+    const prof = readProfile();
+    ON.players = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }];
     ON.phase = "lobby";
     ON.timers.push(setInterval(hostTick, 3000));
     history.replaceState(null, "", "?room=" + ON.code);
@@ -1453,7 +1879,10 @@
     ON.phase = "joining";
     setOnlineStatus("방을 찾는 중…");
     renderOnline();
-    const hello = () => sendRoom({ t: "hello", name });
+    const hello = () => {
+      const prof = readProfile();
+      sendRoom({ t: "hello", name, avatar: prof.avatar, rank: rankInfo(prof).rank });
+    };
     hello();
     let tries = 0;
     ON.joinTimer = setInterval(() => {
@@ -1519,7 +1948,7 @@
       phase: ON.phase,
       theme: ON.theme,
       team: ON.team,
-      players: ON.players.map((p) => ({ id: p.id, name: p.name })),
+      players: ON.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, rank: p.rank })),
       g: ON.phase === "game" ? ON.gameId : null,
       owners: ON.phase === "game" ? ownersMap() : null,
     });
@@ -1557,14 +1986,19 @@
     const p = ON.players.find((x) => x.id === m.from);
     if (m.t === "hello") {
       const name = String(m.name || "").trim().slice(0, 8) || "손님";
+      // 새 버전은 캐릭터·계급을 함께 보낸다. 예전 버전은 없으니 그때는 비워 둔다 (하위 호환)
+      const avatar = typeof m.avatar === "string" && avatarById(m.avatar) ? m.avatar : "";
+      const rank = RANKS.includes(m.rank) ? m.rank : "";
       if (p) {
         p.seen = Date.now();
         p.name = name;
+        if (avatar) p.avatar = avatar;
+        if (rank) p.rank = rank;
       } else if (ON.players.length >= ONLINE_MAX) {
         sendRoom({ t: "reject", to: m.from, reason: "방이 가득 찼어요 (최대 4명)" });
         return;
       } else {
-        ON.players.push({ id: m.from, name, seen: Date.now() });
+        ON.players.push({ id: m.from, name, seen: Date.now(), avatar, rank });
         Sound.play("ally");
         toast(`👋 ${name} 님이 들어왔어요`);
       }
@@ -1611,7 +2045,12 @@
     if (m.t === "lobby") {
       if (!ON.hostId) ON.hostId = m.from;
       const list = Array.isArray(m.players) ? m.players.filter((x) => x && typeof x.id === "string").slice(0, ONLINE_MAX) : [];
-      ON.players = list.map((x) => ({ id: x.id, name: String(x.name || "").slice(0, 8) }));
+      ON.players = list.map((x) => ({
+        id: x.id,
+        name: String(x.name || "").slice(0, 8),
+        avatar: typeof x.avatar === "string" && avatarById(x.avatar) ? x.avatar : "",
+        rank: RANKS.includes(x.rank) ? x.rank : "",
+      }));
       ON.theme = typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME;
       ON.team = !!m.team;
       ON.hostPhase = m.phase === "game" ? "game" : "lobby";
@@ -1692,7 +2131,9 @@
       const me = p.id === ON.myId;
       const host = p.id === (ON.isHost ? ON.myId : ON.hostId);
       const tag = [host ? "👑 방장" : "", teamMode ? TEAM_INFO[i < 2 ? 0 : 1].name : ""].filter(Boolean).join(" · ");
-      row.innerHTML = `<span class="slot-avatar">${ONLINE_AVATARS[i]}</span><span class="slot-name">${esc(p.name)}${me ? " (나)" : ""}</span><span class="slot-tag">${tag}</span>`;
+      const rank = me ? rankInfo(readProfile()).rank : p.rank;
+      const shownAvatar = p.avatar || ONLINE_AVATARS[i];
+      row.innerHTML = `<span class="slot-avatar">${avatarHtml({ avatar: shownAvatar })}</span><span class="slot-name">${esc(p.name)}${me ? " (나)" : ""}</span>${rank ? rankBadge(rank, "sm slot-rank") : ""}<span class="slot-tag">${tag}</span>`;
       el.appendChild(row);
     });
 
@@ -1736,7 +2177,9 @@
     const players = ON.players.map((p, i) => ({
       id: p.id,
       name: p.name,
-      avatar: ONLINE_AVATARS[i],
+      // 새 버전은 고른 캐릭터를, 예전 버전은 기본 이모지를 쓴다
+      avatar: p.avatar || ONLINE_AVATARS[i],
+      rank: p.rank || "",
       team: teamMode ? (i < 2 ? 0 : 1) : i,
       color: teamMode ? TEAM_INFO[i < 2 ? 0 : 1].colors[i % 2] : FFA_COLORS[i],
     }));
@@ -1756,7 +2199,8 @@
     const players = m.players.slice(0, ONLINE_MAX).map((p, i) => ({
       id: String(p.id),
       name: String(p.name || "").slice(0, 8) || "손님",
-      avatar: ONLINE_AVATARS[i],
+      avatar: (typeof p.avatar === "string" && (avatarById(p.avatar) || ONLINE_AVATARS.includes(p.avatar))) ? p.avatar : ONLINE_AVATARS[i],
+      rank: RANKS.includes(p.rank) ? p.rank : "",
       team: Number(p.team) || 0,
       color: typeof p.color === "string" && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : FFA_COLORS[i],
       isBot: false,
@@ -1880,7 +2324,8 @@
       Sound.play("select");
       const mode = card.dataset.mode;
       if (mode === "single") {
-        startSingle();
+        if (Store.get("bcw_single_mode", "free") === "race") startSingleRace();
+        else startSingle();
         focusInput();
       } else if (mode === "online") {
         openOnline();
@@ -1890,7 +2335,10 @@
     })
   );
 
-  $("nickname").addEventListener("input", (e) => Store.set("bcw_name", e.target.value.trim().slice(0, 8)));
+  $("nickname").addEventListener("input", (e) => {
+    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
+    $("profileName").textContent = e.target.value.trim() || "나";
+  });
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -1924,6 +2372,16 @@
 
   $("gameBack").addEventListener("click", () => {
     if (S.modalOpen) return;
+    if (S.mode === "single" && S.singleRace && S.singleRace.active) {
+      openModal({
+        icon: "🏁",
+        title: "타임어택을 그만둘까요?",
+        desc: "지금까지 점수는 기록되지 않아요.",
+        primary: { label: "계속하기", onClick: () => { closeModal(); focusInput(); } },
+        secondary: { label: "그만두기", onClick: () => { closeModal(); goHome(); } },
+      });
+      return;
+    }
     if (isBattle() && S.running) {
       openModal({
         icon: "🏳️",
@@ -1989,6 +2447,28 @@
   $("hintBtn").addEventListener("click", useHint);
   $("skipBtn").addEventListener("click", skipWord);
   $("resetBtn").addEventListener("click", newSinglePuzzle);
+
+  // 싱글 자유 모드 ↔ 3분 타임어택
+  document.querySelectorAll("#singleModeSeg button").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (S.mode !== "single" || !S.board) return;
+      const wantRace = btn.dataset.smode === "race";
+      const racing = !!(S.singleRace && S.singleRace.active);
+      if (wantRace === racing) return;
+      Sound.play("select");
+      if (wantRace) {
+        confirmNewPuzzle(() => startSingleRace());
+        return;
+      }
+      openModal({
+        icon: "🧩",
+        title: "자유 모드로 돌아갈까요?",
+        desc: "지금 타임어택 점수는 기록되지 않아요.",
+        primary: { label: "자유 모드", onClick: () => { closeModal(); startSingle(false); } },
+        secondary: { label: "계속 타임어택", onClick: () => { closeModal(); focusInput(); } },
+      });
+    })
+  );
   $("clueBanner").addEventListener("click", toggleDirection);
   $("drawerHeader").addEventListener("click", toggleDrawer);
 
@@ -2026,6 +2506,8 @@
   });
   Store.remove("bcw_stage");
   refreshSoundButtons();
+  renderProfile();
+  renderAvatarStrip();
   goHome();
   settleAbandoned();
   // 초대 링크(?room=코드)로 들어왔으면 바로 그 방으로
@@ -2041,6 +2523,6 @@
 
   // 테스트용: 주소에 ?debug=1을 붙이면 내부 상태를 열어 둔다 (일반 실행에는 아무 영향 없음)
   if (new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll };
+    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord };
   }
 })();

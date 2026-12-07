@@ -52,6 +52,14 @@ const Sound = (() => {
       tone(2093, 0.16, { type: "sine", vol: 0.06, delay: 0.07 });
       tone(1046, 0.2, { type: "sine", vol: 0.05, delay: 0.16 });
     },
+    combo: () => seq([784, 988, 1175, 1568], 0.055, { dur: 0.11, type: "square", vol: 0.055 }),
+    clear: () => {
+      // CLEAR! 팡파레: 짧게 올라가는 아르페지오 두 번 + 반짝이는 마무리
+      seq([523, 659, 784, 1046], 0.09, { dur: 0.17, type: "square", vol: 0.06 });
+      seq([784, 988, 1175, 1568], 0.09, { dur: 0.19, type: "triangle", vol: 0.085, delay: 0.36 });
+      tone(2093, 0.42, { type: "sine", vol: 0.055, delay: 0.74 });
+    },
+    rankUp: () => seq([659, 784, 988, 1319, 1568], 0.075, { dur: 0.16, type: "triangle", vol: 0.1 }),
     opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.045 }),
     ally: () => seq([587, 880], 0.07, { dur: 0.12, type: "triangle", vol: 0.1 }),
     count: () => tone(587, 0.14, { type: "square", vol: 0.06 }),

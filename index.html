@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>배틀 가로세로 낱말맞추기</title>
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261207g">
+  <link rel="stylesheet" href="css/style.css?v=20261207h">
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -24,6 +24,23 @@
       <span>닉네임</span>
       <input id="nickname" maxlength="8" placeholder="닉네임을 입력하세요" autocomplete="off">
     </label>
+
+    <!-- 내 캐릭터 · 계급 -->
+    <div class="profile-card">
+      <div class="profile-top">
+        <span class="avatar-hero" id="profileAvatar"></span>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <span class="rank-badge" id="profileRank" data-rank="F">F</span>
+            <b class="profile-name" id="profileName">나</b>
+          </div>
+          <div class="profile-stats" id="profileStats">누적 0점 · 클리어 0 · 배틀 0승</div>
+          <div class="rank-track"><i id="rankBar"></i></div>
+          <div class="rank-next" id="profileRankNext">다음 계급 E까지 1,000점</div>
+        </div>
+      </div>
+      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
+    </div>
 
     <div class="mode-grid">
       <button class="mode-card" data-mode="single" type="button" style="--mc:#10b981">
@@ -169,17 +186,31 @@
 
     <!-- 싱글 전용 -->
     <div id="singleHeader" class="header-stack">
-      <div class="stats-row">
+      <div class="seg seg2 single-mode-seg" id="singleModeSeg">
+        <button type="button" data-smode="free">🧩 자유</button>
+        <button type="button" data-smode="race">⏱ 3분 타임어택</button>
+      </div>
+      <div class="stats-row" id="singleStatsRow">
         <span class="stat-pill">⭐ <b id="solvedCount">0/0</b></span>
         <span class="stat-pill">🧩 푼 퍼즐 <b id="clearedCount">0개</b></span>
       </div>
       <div class="theme-chips" id="stageTabs" aria-label="주제 고르기"></div>
+      <div class="race-hud hidden" id="raceHud">
+        <div class="timer" id="raceTimer">3:00</div>
+        <span class="race-pill">ROUND <b id="raceRound">1</b></span>
+        <span class="race-pill clear">🏁 CLEAR <b id="raceClear">0</b></span>
+        <span class="race-pill score">⭐ <b id="raceScore">0</b></span>
+      </div>
     </div>
 
     <!-- 배틀 전용 -->
     <div id="battleHeader" class="header-stack hidden">
       <div class="battle-top">
         <div class="timer" id="timer">3:00</div>
+        <div class="battle-rounds" id="battleRoundHud">
+          <span class="race-pill">ROUND <b id="battleRound">1</b></span>
+          <span class="race-pill clear">🏁 CLEAR <b id="battleClears">0</b></span>
+        </div>
         <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
       </div>
       <div class="scoreboard" id="scoreboard"></div>
@@ -246,6 +277,17 @@
   <!-- 카운트다운 -->
   <div class="countdown hidden" id="countdown"><span id="countdownNum">3</span></div>
 
+  <!-- CLEAR! 라운드 클리어 연출 -->
+  <div class="clear-fx hidden" id="clearFx" aria-live="assertive">
+    <div class="clear-card">
+      <div class="clear-round" id="clearRound">ROUND 1</div>
+      <div class="clear-word">CLEAR!</div>
+      <div class="clear-name" id="clearName"></div>
+      <div class="clear-bonus" id="clearBonus">+200 보너스</div>
+      <div class="clear-next" id="clearNext">다음 ROUND 준비!</div>
+    </div>
+  </div>
+
   <!-- 결과 / 클리어 팝업 -->
   <div class="modal-overlay" id="modal">
     <div class="modal-card">
@@ -260,13 +302,13 @@
     </div>
   </div>
 
-  <script src="js/store.js?v=20261207g"></script>
-  <script src="js/wordbank.js?v=20261207g"></script>
-  <script src="js/sound.js?v=20261207g"></script>
-  <script src="js/board.js?v=20261207g"></script>
-  <script src="js/generator.js?v=20261207g"></script>
-  <script src="js/net.js?v=20261207g"></script>
-  <script src="js/bots.js?v=20261207g"></script>
-  <script src="js/app.js?v=20261207g"></script>
+  <script src="js/store.js?v=20261207h"></script>
+  <script src="js/wordbank.js?v=20261207h"></script>
+  <script src="js/sound.js?v=20261207h"></script>
+  <script src="js/board.js?v=20261207h"></script>
+  <script src="js/generator.js?v=20261207h"></script>
+  <script src="js/net.js?v=20261207h"></script>
+  <script src="js/bots.js?v=20261207h"></script>
+  <script src="js/app.js?v=20261207h"></script>
 </body>
 </html>
