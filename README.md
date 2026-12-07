@@ -113,6 +113,14 @@ original/crossword_quiz_code_20261203.zip   처음 받은 원본 코드
 index.html        화면 뼈대 (홈 / 대기실 / 게임 화면 / 팝업) + 카톡 미리보기(OG) 메타 태그
 css/style.css     디자인 (다크·라이트 테마 자동)
 assets/og-thumb.png   카톡·문자 링크 미리보기 썸네일 (1200×630, tools/gen_og_thumb.py로 생성)
+assets/icon-512.png, icon-192.png, icon-maskable-512.png, apple-touch-icon.png   앱 아이콘
+assets/splash.png    앱 시작 화면 (1280×1920)  → 아이콘·스플래시는 tools/gen_app_icons.py로 다시 만든다
+manifest.json     홈 화면에 추가(PWA) 설정 — 이름·아이콘·테마 색
+favicon.ico       탭 아이콘 (16/32/48 멀티)
+package.json      Capacitor 의존성 + 빌드 스크립트 (앱 패키징용)
+capacitor.config.json   앱 ID·이름·webDir·스플래시 설정
+resources/        앱 아이콘·스플래시 원본 (@capacitor/assets 입력)
+docs/ANDROID_DEPLOY.md   맥북에서 .apk/.aab 뽑아 플레이 스토어에 올리는 절차
 js/config.js      카카오 JavaScript 키 한 줄 (비어 있으면 링크 공유로 자동 대체)
 js/store.js       브라우저 저장소 래퍼 (저장이 막혀도 앱이 안 멈추게)
 js/wordbank.js    주제별 단어장 (단어 + 뜻풀이)  ← 단어·주제를 추가할 때는 여기만 고치면 된다
@@ -128,6 +136,8 @@ tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
 tools/gen_og_thumb.py     카톡 미리보기 썸네일(assets/og-thumb.png) 생성 (Python Pillow)
+tools/gen_app_icons.py    앱 아이콘·스플래시·파비콘 생성 (Python Pillow)
+tools/sync_www.py         Capacitor가 읽을 www/ 폴더 생성 + 누락 검증
 ```
 
 코드를 고친 뒤 `standalone/battle-crossword.html`도 새로 만들려면:
@@ -218,7 +228,25 @@ claude.ai 링크 페이지의 제약:
 
 ---
 
-## 8. 지금까지 결정한 것
+## 8. 앱으로 만들기 (안드로이드)
+
+Capacitor 설정·아이콘·스플래시·빌드 스크립트가 이미 들어 있다. 맥북에서:
+
+```
+npm install
+npm run prepare:www     # 웹 파일 → www/ (누락 0건 검증)
+npx cap add android     # android/ 폴더 생성
+npm run icons           # resources/ 아이콘·스플래시 적용
+npm run android:open    # Android Studio에서 실행
+```
+
+- 서명 키 만들기, `.aab` 뽑기, 플레이 스토어 비공개 테스트(12명 14일) 절차는 **`docs/ANDROID_DEPLOY.md`** 참고.
+- 웹 코드를 고친 뒤에는 항상 `npm run cap:sync` (앱에 옛 화면이 남지 않게).
+- `www/`, `android/`, `node_modules/`는 git에 올라가지 않는다.
+
+---
+
+## 9. 지금까지 결정한 것
 
 - 처음 받은 코드는 파일 하나(index.html)였다 → 기능별 파일로 나눴다.
 - 처음 코드 리뷰에서 찾은 버그들 수정: 목록 취소선 갱신, 방향키, 확인 버튼 반응, 완료 팝업 중복, 방향 전환 꼬임, 저장소 오류 시 멈춤, 번호 순서.
@@ -285,7 +313,7 @@ claude.ai 링크 페이지의 제약:
 
 ---
 
-## 9. 남은 일
+## 10. 남은 일
 
 - [x] 퍼즐 늘리기 → 주제별 단어장 + 랜덤 생성 (2026-12-07)
 - [ ] 단어장 뜻풀이를 직접 풀어 보면서 어색한 것 고치기
@@ -294,6 +322,8 @@ claude.ai 링크 페이지의 제약:
 - [ ] 효과음·진동 실제 확인
 - [x] GitHub Pages에 올리기 (2026-12-05)
 - [x] 사람끼리 온라인 대전 → 친구와 대전 (2026-12-07, 공개 중계 서버)
+- [x] 앱 아이콘·스플래시·PWA 매니페스트 + Capacitor 안드로이드 설정 (2026-12-07)
+- [ ] 맥북에서 Android Studio로 `.aab` 뽑아 비공개 테스트 올리기
 - [ ] 친구와 실제 폰으로 온라인 대전 해보기 (지금은 같은 컴퓨터 탭 두 개로만 시험함)
 - [ ] 사람이 많아지면 중계를 Supabase로 바꾸기
 - [ ] (선택) 매일 퍼즐 + 결과 공유 기능

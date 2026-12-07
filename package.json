@@ -1,0 +1,33 @@
+{
+  "name": "battle-crossword",
+  "version": "1.0.0",
+  "private": true,
+  "description": "배틀 가로세로 낱말맞추기 — 사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀 (Capacitor 안드로이드/iOS 패키징)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "prepare:www": "python3 tools/sync_www.py",
+    "cap:sync": "npm run prepare:www && npx cap sync",
+    "icons": "npx @capacitor/assets generate --android",
+    "icons:ios": "npx @capacitor/assets generate --ios",
+    "android:add": "npx cap add android",
+    "android:open": "npx cap open android",
+    "android:debug": "npm run prepare:www && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run prepare:www && npx cap sync android && cd android && ./gradlew bundleRelease",
+    "ios:add": "npx cap add ios",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0"
+  }
+}

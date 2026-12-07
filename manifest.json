@@ -1,0 +1,35 @@
+{
+  "id": "/battle-crossword/",
+  "name": "배틀 가로세로 낱말맞추기",
+  "short_name": "배틀가로세로",
+  "description": "사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f16",
+  "theme_color": "#0f141c",
+  "categories": ["games", "education"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
