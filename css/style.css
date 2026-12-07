@@ -81,6 +81,11 @@ button {
   touch-action: manipulation;
 }
 
+/* 두 손가락 확대는 되게 두고, 빠르게 두 번 탭할 때의 확대만 막는다 (판을 연타해도 화면이 안 커지게) */
+html {
+  touch-action: manipulation;
+}
+
 .hidden {
   display: none !important;
 }
