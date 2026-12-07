@@ -10,6 +10,8 @@
   "scripts": {
     "prepare:www": "python3 tools/sync_www.py",
     "cap:sync": "npm run prepare:www && npx cap sync",
+    "ait:sync": "python3 tools/sync_www.py",
+    "ait:build": "python3 tools/sync_www.py && ait build",
     "icons": "npx @capacitor/assets generate --android",
     "icons:ios": "npx @capacitor/assets generate --ios",
     "android:add": "npx cap add android",
@@ -20,6 +22,7 @@
     "ios:open": "npx cap open ios"
   },
   "dependencies": {
+    "@apps-in-toss/web-framework": "^3.12.2",
     "@capacitor/android": "^9.1.0",
     "@capacitor/core": "^9.1.0",
     "@capacitor/haptics": "^9.0.0",
