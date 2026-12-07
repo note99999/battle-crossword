@@ -1434,7 +1434,9 @@
     const best = Math.max(prevBest, total);
     Store.set("bcw_race_best", best);
     const info = addProfile({ score: total, clears: rounds });
-    Sound.play(isBest && total > 0 ? "win" : "draw");
+    // 싱글 타임어택: 최고 기록이면 승리 팡파레, 아니면 "잘 달렸다"는 CLEAR 팡파레
+    // (혼자 하는 판에 "Draw!" 보이스는 어울리지 않는다)
+    Sound.play(isBest && total > 0 ? "win" : total > 0 ? "clear" : "draw");
     Sound.setBgmScene("lobby"); // 결과 화면은 로비 음악
     renderProfile();
     renderAll();

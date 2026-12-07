@@ -5692,9 +5692,47 @@ const Sound = (() => {
 
   const seq = (notes, gap, opts) => notes.forEach((f, i) => tone(f, opts.dur, { ...opts, delay: i * gap }));
 
+  // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 480→300Hz로 떨어지는 몸통 (총 0.05초)
+  let tapNoise = null;
+  function tapPop() {
+    withRunningCtx((a) => {
+      const t0 = a.currentTime;
+      // 1) 손끝이 닿는 순간의 마른 클릭 (노이즈 0.012초, 대역 통과로 "톡" 소리만 남긴다)
+      if (!tapNoise) {
+        const n = Math.floor(a.sampleRate * 0.012);
+        tapNoise = a.createBuffer(1, n, a.sampleRate);
+        const d = tapNoise.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+      }
+      const src = a.createBufferSource();
+      src.buffer = tapNoise;
+      const bp = a.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 2100;
+      bp.Q.value = 1.1;
+      const ng = a.createGain();
+      ng.gain.value = 0.32;
+      src.connect(bp).connect(ng).connect(master);
+      src.start(t0);
+      // 2) 몸통: 살짝 올라갔다 빠르게 떨어지는 톤 (우드블록 느낌)
+      const osc = a.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, t0);
+      osc.frequency.exponentialRampToValueAtTime(300, t0 + 0.045);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.13, t0 + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+      osc.connect(g).connect(master);
+      osc.start(t0);
+      osc.stop(t0 + 0.06);
+    });
+  }
+
   const SFX = {
-    tap: () => tone(880, 0.06, { type: "triangle", vol: 0.08 }),
-    select: () => tone(660, 0.04, { vol: 0.05 }),
+    tap: tapPop,
+    select: tapPop, // 버튼 선택음도 같은 "톡" — 화면 어디를 눌러도 같은 느낌이 나게 한다
+
     erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
     correct: () => seq([523, 659, 784], 0.07, { dur: 0.16, type: "triangle", vol: 0.14 }),
     wrong: () => {
@@ -5729,6 +5767,75 @@ const Sound = (() => {
     lose: () => seq([392, 349, 311, 262], 0.16, { dur: 0.26, type: "triangle", vol: 0.12 }),
     draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
   };
+
+  // ---------- 승패 보이스 (mp3) ----------
+  //  "You win!" / "You lose." / "Draw!" 아나운서 보이스에 짧은 팡파레를 미리 섞어 둔 초경량 파일
+  //  (tools/make_sfx.py 로 만든다). 음원을 못 받으면 위의 합성 팡파레로 대신한다.
+  const VOICE_V = "20261208b";
+  const VOICE_TRACK = {
+    win: `https://battle-crossword.pages.dev/assets/sfx-win.mp3?v=${VOICE_V}`,
+    lose: `https://battle-crossword.pages.dev/assets/sfx-lose.mp3?v=${VOICE_V}`,
+    draw: `https://battle-crossword.pages.dev/assets/sfx-draw.mp3?v=${VOICE_V}`,
+  };
+  const VOICE_VOL = 0.9;
+  const voicePool = {};
+  let voicesPreloaded = false;
+
+  function voiceEl(name) {
+    if (!VOICE_TRACK[name]) return null;
+    let a = voicePool[name];
+    if (a) return a;
+    try {
+      a = new Audio();
+      a.preload = "auto";
+      a.volume = VOICE_VOL;
+      a.setAttribute("playsinline", "");
+      a.addEventListener("error", () => {}); // 404·오프라인: 다음 재생은 합성음으로 넘어간다
+      a.src = VOICE_TRACK[name];
+      voicePool[name] = a;
+    } catch (e) {
+      return null;
+    }
+    return a;
+  }
+
+  // 첫 사용자 제스처 뒤 세 파일을 미리 받아 둔다 (합쳐 35KB 수준) — 결과 창에서 바로 울리게
+  function preloadVoices() {
+    if (voicesPreloaded) return;
+    voicesPreloaded = true;
+    Object.keys(VOICE_TRACK).forEach(voiceEl);
+  }
+
+  function stopVoices() {
+    Object.keys(voicePool).forEach((n) => {
+      try {
+        voicePool[n].pause();
+      } catch (e) {}
+    });
+  }
+
+  // 재생을 걸어 두고, 실패하면 합성 팡파레로 대신한다
+  function playVoice(name) {
+    const a = voiceEl(name);
+    if (!a || a.error) return false;
+    try {
+      a.currentTime = 0;
+    } catch (e) {}
+    try {
+      const p = a.play();
+      if (p && p.catch)
+        p.catch(() => {
+          if (!muted) {
+            try {
+              SFX[name]();
+            } catch (e) {}
+          }
+        });
+    } catch (e) {
+      return false;
+    }
+    return true;
+  }
 
   // ---------- 배경음악: 상황별 3트랙 (로비 → 플레이 → 막판 피버) ----------
   //  topic 선곡: lobby=bgm_4_chill_lobby / play=bgm_5_quiz_funk / fever=bgm_3_battle_rush
@@ -5841,6 +5948,7 @@ const Sound = (() => {
       () => {
         if (muted) return;
         unlock();
+        preloadVoices();
         // 첫 제스처에서만 BGM 시동 (이후에는 장면 전환이 알아서 맞춘다)
         if (!bgmArmed) {
           bgmArmed = true;
@@ -5849,6 +5957,46 @@ const Sound = (() => {
       },
       { capture: true, passive: true }
     )
+  );
+
+  // ---------- 모든 버튼·선택 요소의 클릭음 ----------
+  // 화면마다 일일이 효과음을 달지 않고, 문서 전체에서 한 번만 잡아 "톡"을 울린다.
+  // click(캡처)에서 잡고 한 틱 뒤에 재생하는 이유:
+  //  같은 클릭으로 정답·오답·아이템·힌트 같은 효과음이 나면 그쪽 소리만 들리게 하려고.
+  const TAP_SELECTOR = [
+    "button",
+    "[role=\"button\"]",
+    ".mode-card",
+    ".theme-chip",
+    ".avatar-choice",
+    ".clue-item",
+    "#grid .cell",
+    "#clueBanner",
+    "#drawerHeader",
+  ].join(",");
+  let lastSfxAt = 0;
+  const nowMs = () => (window.performance && performance.now ? performance.now() : Date.now());
+  function markSfx() {
+    lastSfxAt = nowMs();
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const el = t.closest(TAP_SELECTOR);
+      if (!el) return;
+      if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      if (el.dataset && el.dataset.sfx === "none") return; // 소리를 직접 내는 요소는 빼고 싶을 때
+      const before = lastSfxAt;
+      setTimeout(() => {
+        // 이 클릭으로 다른 효과음이 이미 났으면 겹치지 않게 건너뛴다
+        if (lastSfxAt !== before) return;
+        Sound.play("tap");
+      }, 0);
+    },
+    true
   );
 
   // 앱/탭이 백그라운드로 가면 BGM 정지, 돌아오면 (음소거·BGM 끔이 아니면) 재개
@@ -5860,9 +6008,12 @@ const Sound = (() => {
   return {
     play(name) {
       if (muted || !SFX[name]) return;
+      if (name !== "tap") markSfx();
       try {
         // 재생 직전에도 잠금을 확인한다 (백그라운드에서 돌아온 경우)
         unlock();
+        // 승패는 아나운서 보이스 파일이 먼저, 실패하면 합성 팡파레
+        if (VOICE_TRACK[name] && playVoice(name)) return;
         SFX[name]();
       } catch (e) {}
     },
@@ -5870,8 +6021,10 @@ const Sound = (() => {
     toggle() {
       muted = !muted;
       Store.set("bcw_muted", muted ? "1" : "0");
-      if (muted) bgmSync(180);
-      else {
+      if (muted) {
+        bgmSync(180);
+        stopVoices();
+      } else {
         bgmArmed = true;
         bgmSync(400);
         this.play("select");
@@ -8005,7 +8158,9 @@ class BotRunner {
     const best = Math.max(prevBest, total);
     Store.set("bcw_race_best", best);
     const info = addProfile({ score: total, clears: rounds });
-    Sound.play(isBest && total > 0 ? "win" : "draw");
+    // 싱글 타임어택: 최고 기록이면 승리 팡파레, 아니면 "잘 달렸다"는 CLEAR 팡파레
+    // (혼자 하는 판에 "Draw!" 보이스는 어울리지 않는다)
+    Sound.play(isBest && total > 0 ? "win" : total > 0 ? "clear" : "draw");
     Sound.setBgmScene("lobby"); // 결과 화면은 로비 음악
     renderProfile();
     renderAll();
