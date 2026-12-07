@@ -108,7 +108,7 @@ html {
 /* ---------- 공통 ---------- */
 .bar {
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
 }
@@ -136,6 +136,30 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+}
+
+/* 효과음(🔊) + 배경음악(🎵) 버튼 묶음 */
+.sound-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* BGM만 꺼진 상태: 아이콘을 흐리게 + 사선 */
+.bgm-toggle.off {
+  opacity: 0.45;
+}
+
+.bgm-toggle.off::after {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
 }
 
 .card {
@@ -175,6 +199,7 @@ html {
 .home-top {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
 }
 
 .hero {
@@ -2404,7 +2429,10 @@ html {
 <!-- ===== 홈 ===== -->
   <section class="screen" id="screenHome">
     <div class="home-top">
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </div>
 
     <div class="hero">
@@ -2465,7 +2493,10 @@ html {
     <header class="bar">
       <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
       <h2>🧩 싱글 모드</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <div class="mode-grid">
@@ -2503,7 +2534,10 @@ html {
     <header class="bar">
       <button class="icon-btn" id="onlineBack" type="button" aria-label="홈으로">←</button>
       <h2>🌐 친구와 대전</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <!-- 방에 들어가기 전 -->
@@ -2581,7 +2615,10 @@ html {
     <header class="bar">
       <button class="icon-btn" id="lobbyBack" type="button" aria-label="홈으로">←</button>
       <h2 id="lobbyTitle">1:1 배틀</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <div class="card">
@@ -2625,7 +2662,10 @@ html {
     <header class="bar">
       <button class="icon-btn" id="gameBack" type="button" aria-label="홈으로">←</button>
       <h2 id="gameTitle">싱글</h2>
-      <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      <div class="sound-group">
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+      </div>
     </header>
 
     <!-- 싱글 전용 -->
@@ -5555,6 +5595,7 @@ const THEMES = [
 
 
 // 효과음: 음원 파일 없이 Web Audio API로 직접 합성한다.
+// 배경음악: 상황별(lobby·play·fever) 경량 MP3 3트랙을 HTMLAudioElement로 재생한다.
 const Sound = (() => {
   let ctx = null;
   let master = null; // 전체 볼륨 + 클리핑 방지 컴프레서
@@ -5689,6 +5730,109 @@ const Sound = (() => {
     draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
   };
 
+  // ---------- 배경음악: 상황별 3트랙 (로비 → 플레이 → 막판 피버) ----------
+  //  topic 선곡: lobby=bgm_4_chill_lobby / play=bgm_5_quiz_funk / fever=bgm_3_battle_rush
+  //  64kbps 경량 루프라 3곡을 다 받아도 1.2MB 수준이다.
+  const BGM_V = "20261208a";
+  const BGM_TRACK = {
+    lobby: `https://battle-crossword.pages.dev/assets/bgm-lobby.mp3?v=${BGM_V}`,
+    play: `https://battle-crossword.pages.dev/assets/bgm-play.mp3?v=${BGM_V}`,
+    fever: `https://battle-crossword.pages.dev/assets/bgm-fever.mp3?v=${BGM_V}`,
+  };
+  const BGM_VOL = 0.26; // 효과음이 묻히지 않는 배경음량
+  const BGM_FADE = 420; // 장면 전환 페이드(ms)
+  const bgmPool = {}; // scene -> HTMLAudioElement (한 번 만든 트랙은 재사용)
+  let bgmScene = "none";
+  let bgmOn = Store.get("bcw_bgm") !== "0"; // 🎵 로 끄면 기억한다 (기본 켜짐)
+  let bgmArmed = false; // 첫 사용자 제스처 뒤에만 소리를 낸다 (iOS·WebView 자동재생 정책)
+
+  function bgmEl(scene) {
+    if (!scene || !BGM_TRACK[scene]) return null;
+    let a = bgmPool[scene];
+    if (a) return a;
+    try {
+      a = new Audio(BGM_TRACK[scene]);
+      a.loop = true;
+      a.preload = "auto";
+      a.volume = 0;
+      a.setAttribute("playsinline", "");
+      a.addEventListener("error", () => {}); // 음원을 못 받아도 게임은 그대로 진행
+      bgmPool[scene] = a;
+    } catch (e) {
+      return null;
+    }
+    return a;
+  }
+
+  // 한 엘리먼트의 볼륨을 부드럽게 옮긴다. 그 사이 새 요청이 오면 이전 요청은 스스로 멈춘다.
+  function bgmFade(a, to, ms, done) {
+    const token = (a._fadeToken = (a._fadeToken || 0) + 1);
+    const from = a.volume;
+    const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+    const t0 = now();
+    const step = () => {
+      if (a._fadeToken !== token) return;
+      const k = ms <= 0 ? 1 : Math.min(1, (now() - t0) / ms);
+      try {
+        a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      } catch (e) {}
+      if (k < 1) {
+        if (window.requestAnimationFrame) requestAnimationFrame(step);
+        else setTimeout(step, 50);
+      } else if (done) done();
+    };
+    step();
+  }
+
+  function bgmCanPlay() {
+    return bgmArmed && !muted && bgmOn && bgmScene !== "none" && !document.hidden;
+  }
+
+  // 현재 장면에 맞춰 재생/정지 (ms=0 이면 즉시)
+  function bgmSync(ms) {
+    const fade = ms === undefined ? BGM_FADE : ms;
+    Object.keys(bgmPool).forEach((s) => {
+      const a = bgmPool[s];
+      if (bgmCanPlay() && s === bgmScene) return;
+      if (a.paused) {
+        try {
+          a.pause();
+        } catch (e) {}
+        return;
+      }
+      bgmFade(a, 0, fade, () => {
+        try {
+          if (a.volume <= 0.001) a.pause();
+        } catch (e) {}
+      });
+    });
+    if (!bgmCanPlay()) return;
+    const a = bgmEl(bgmScene);
+    if (!a) return;
+    if (a.paused) {
+      try {
+        a.volume = 0;
+      } catch (e) {}
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {}); // 자동재생 차단은 조용히 넘긴다
+    }
+    bgmFade(a, BGM_VOL, Math.max(fade, 260), null);
+  }
+
+  // scene: "lobby" | "play" | "fever" | "none"
+  // 같은 장면이면 아무것도 하지 않고, 바뀔 때만 짧게 페이드하며 트랙을 갈아탄다.
+  function setBgmScene(scene) {
+    const next = BGM_TRACK[scene] ? scene : "none";
+    if (next === bgmScene) return bgmScene;
+    const wasNone = bgmScene === "none";
+    bgmScene = next;
+    // 피버 트랙은 막판에 쓰니 플레이 중에 미리 받아 둔다 (30초에 끊김 없게)
+    if (next === "play") bgmEl("fever");
+    // 첫 장면은 재생 중인 트랙이 없으니 바로 맞춘다
+    bgmSync(wasNone ? 0 : BGM_FADE);
+    return bgmScene;
+  }
+
   // iOS·안드로이드 WebView: 첫 터치 계열 이벤트마다 오디오 잠금을 풀어 둔다.
   // (전화 수신 등으로 interrupted가 된 뒤 다시 열리는 경우도 있어 once로 걸지 않는다)
   ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((ev) =>
@@ -5697,10 +5841,21 @@ const Sound = (() => {
       () => {
         if (muted) return;
         unlock();
+        // 첫 제스처에서만 BGM 시동 (이후에는 장면 전환이 알아서 맞춘다)
+        if (!bgmArmed) {
+          bgmArmed = true;
+          bgmSync(700);
+        }
       },
       { capture: true, passive: true }
     )
   );
+
+  // 앱/탭이 백그라운드로 가면 BGM 정지, 돌아오면 (음소거·BGM 끔이 아니면) 재개
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) bgmSync(0);
+    else bgmSync(500);
+  });
 
   return {
     play(name) {
@@ -5715,8 +5870,32 @@ const Sound = (() => {
     toggle() {
       muted = !muted;
       Store.set("bcw_muted", muted ? "1" : "0");
-      if (!muted) this.play("select");
+      if (muted) bgmSync(180);
+      else {
+        bgmArmed = true;
+        bgmSync(400);
+        this.play("select");
+      }
       return muted;
+    },
+    // 배경음악만 따로 켜고 끄기 (효과음은 그대로)
+    setBgmScene,
+    isBgmOn: () => bgmOn,
+    bgmScene: () => bgmScene,
+    // ?debug=1 에서만 노출되는 상태 확인용
+    debugBgm: () =>
+      Object.keys(bgmPool).map((s) => ({
+        scene: s,
+        paused: bgmPool[s].paused,
+        volume: Math.round(bgmPool[s].volume * 100) / 100,
+        t: Math.round(bgmPool[s].currentTime * 10) / 10,
+      })),
+    toggleBgm() {
+      bgmOn = !bgmOn;
+      Store.set("bcw_bgm", bgmOn ? "1" : "0");
+      if (bgmOn) bgmArmed = true;
+      bgmSync(bgmOn ? 320 : 220);
+      return bgmOn;
     },
   };
 })();
@@ -6633,10 +6812,21 @@ class BotRunner {
   function showScreen(name) {
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
     window.scrollTo(0, 0);
+    // 배경음악: 게임 화면만 플레이, 나머지(홈·싱글 선택·친구와 대전·대기방)는 로비
+    Sound.setBgmScene(name === "Game" ? "play" : "lobby");
   }
 
   function refreshSoundButtons() {
     document.querySelectorAll(".sound-toggle").forEach((b) => (b.textContent = Sound.isMuted() ? "🔇" : "🔊"));
+  }
+
+  function refreshBgmButtons() {
+    const on = Sound.isBgmOn();
+    document.querySelectorAll(".bgm-toggle").forEach((b) => {
+      b.classList.toggle("off", !on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
+    });
   }
 
   function toast(msg, color) {
@@ -7471,6 +7661,7 @@ class BotRunner {
     // 방장과 끊겨서 중단된 판은 승패를 기록하지 않는다
     if (reason === "host") {
       Sound.play("lose");
+      Sound.setBgmScene("lobby");
       openModal({
         icon: "🔌",
         title: "게임이 중단됐어요",
@@ -7495,6 +7686,7 @@ class BotRunner {
     const online = isOnline();
     const res = computeResult();
     const race = S.race;
+    Sound.setBgmScene("lobby"); // 결과 화면부터는 로비 음악
     if (record) {
       addRecord(res.outcome);
       // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
@@ -7814,6 +8006,7 @@ class BotRunner {
     Store.set("bcw_race_best", best);
     const info = addProfile({ score: total, clears: rounds });
     Sound.play(isBest && total > 0 ? "win" : "draw");
+    Sound.setBgmScene("lobby"); // 결과 화면은 로비 음악
     renderProfile();
     renderAll();
     openModal({
@@ -8081,6 +8274,8 @@ class BotRunner {
     const el = $("raceTimer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", t <= 30);
+    // 타임어택도 막판 30초는 피버 트랙
+    Sound.setBgmScene(t <= 30 ? "fever" : "play");
     $("raceRound").textContent = r.round;
     $("raceClear").textContent = r.clears;
     $("raceScore").textContent = (r.base + ((S.me && S.me.score) || 0)).toLocaleString();
@@ -8099,6 +8294,8 @@ class BotRunner {
     const el = $("timer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", S.running && t <= 30);
+    // 막판 30초는 피버 트랙으로 긴장을 올린다 (끝나면 플레이 트랙으로 복귀)
+    Sound.setBgmScene(S.running && t <= 30 ? "fever" : "play");
   }
 
   // 참가자별 7×7 미니보드 (그 사람이 연 칸은 그 사람 색으로 채운다)
@@ -9718,6 +9915,15 @@ class BotRunner {
     })
   );
 
+  // 🎵 배경음악만 켜고 끄기 (효과음 설정은 그대로)
+  document.querySelectorAll(".bgm-toggle").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      Sound.toggleBgm();
+      refreshBgmButtons();
+      Sound.play("select");
+    })
+  );
+
   // 정답 입력창
   $("answerForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -9818,6 +10024,7 @@ class BotRunner {
   });
   Store.remove("bcw_stage");
   refreshSoundButtons();
+  refreshBgmButtons();
   renderProfile();
   renderAvatarStrip();
   goHome();
@@ -9835,7 +10042,7 @@ class BotRunner {
 
   // 테스트용: 주소에 ?debug=1을 붙이면 내부 상태를 열어 둔다 (일반 실행에는 아무 영향 없음)
   if (new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord };
+    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
   }
 })();
 

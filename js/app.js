@@ -241,10 +241,21 @@
   function showScreen(name) {
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
     window.scrollTo(0, 0);
+    // 배경음악: 게임 화면만 플레이, 나머지(홈·싱글 선택·친구와 대전·대기방)는 로비
+    Sound.setBgmScene(name === "Game" ? "play" : "lobby");
   }
 
   function refreshSoundButtons() {
     document.querySelectorAll(".sound-toggle").forEach((b) => (b.textContent = Sound.isMuted() ? "🔇" : "🔊"));
+  }
+
+  function refreshBgmButtons() {
+    const on = Sound.isBgmOn();
+    document.querySelectorAll(".bgm-toggle").forEach((b) => {
+      b.classList.toggle("off", !on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
+    });
   }
 
   function toast(msg, color) {
@@ -1079,6 +1090,7 @@
     // 방장과 끊겨서 중단된 판은 승패를 기록하지 않는다
     if (reason === "host") {
       Sound.play("lose");
+      Sound.setBgmScene("lobby");
       openModal({
         icon: "🔌",
         title: "게임이 중단됐어요",
@@ -1103,6 +1115,7 @@
     const online = isOnline();
     const res = computeResult();
     const race = S.race;
+    Sound.setBgmScene("lobby"); // 결과 화면부터는 로비 음악
     if (record) {
       addRecord(res.outcome);
       // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
@@ -1422,6 +1435,7 @@
     Store.set("bcw_race_best", best);
     const info = addProfile({ score: total, clears: rounds });
     Sound.play(isBest && total > 0 ? "win" : "draw");
+    Sound.setBgmScene("lobby"); // 결과 화면은 로비 음악
     renderProfile();
     renderAll();
     openModal({
@@ -1689,6 +1703,8 @@
     const el = $("raceTimer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", t <= 30);
+    // 타임어택도 막판 30초는 피버 트랙
+    Sound.setBgmScene(t <= 30 ? "fever" : "play");
     $("raceRound").textContent = r.round;
     $("raceClear").textContent = r.clears;
     $("raceScore").textContent = (r.base + ((S.me && S.me.score) || 0)).toLocaleString();
@@ -1707,6 +1723,8 @@
     const el = $("timer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", S.running && t <= 30);
+    // 막판 30초는 피버 트랙으로 긴장을 올린다 (끝나면 플레이 트랙으로 복귀)
+    Sound.setBgmScene(S.running && t <= 30 ? "fever" : "play");
   }
 
   // 참가자별 7×7 미니보드 (그 사람이 연 칸은 그 사람 색으로 채운다)
@@ -3326,6 +3344,15 @@
     })
   );
 
+  // 🎵 배경음악만 켜고 끄기 (효과음 설정은 그대로)
+  document.querySelectorAll(".bgm-toggle").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      Sound.toggleBgm();
+      refreshBgmButtons();
+      Sound.play("select");
+    })
+  );
+
   // 정답 입력창
   $("answerForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -3426,6 +3453,7 @@
   });
   Store.remove("bcw_stage");
   refreshSoundButtons();
+  refreshBgmButtons();
   renderProfile();
   renderAvatarStrip();
   goHome();
@@ -3443,6 +3471,6 @@
 
   // 테스트용: 주소에 ?debug=1을 붙이면 내부 상태를 열어 둔다 (일반 실행에는 아무 영향 없음)
   if (new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord };
+    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
   }
 })();
