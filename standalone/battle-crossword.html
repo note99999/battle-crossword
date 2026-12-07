@@ -5557,33 +5557,96 @@ const THEMES = [
 // 효과음: 음원 파일 없이 Web Audio API로 직접 합성한다.
 const Sound = (() => {
   let ctx = null;
+  let master = null; // 전체 볼륨 + 클리핑 방지 컴프레서
   let muted = Store.get("bcw_muted") === "1";
+  let silentPlayed = false; // iOS 잠금 해제용 무음 1샘플을 이미 재생했는지
 
-  function audio() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
+  // 모바일 스피커에서도 들리도록 전체 게인을 올린다 (컴프레서가 과한 피크를 눌러 준다)
+  const VOL_BOOST = 1.9;
+
+  function ensureCtx() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
       ctx = new AC();
+    } catch (e) {
+      return null;
     }
-    if (ctx.state === "suspended") ctx.resume();
+    // master(볼륨) → compressor(피크 제한) → 출력
+    master = ctx.createGain();
+    master.gain.value = VOL_BOOST;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12;
+    comp.knee.value = 10;
+    comp.ratio.value = 6;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.25;
+    master.connect(comp).connect(ctx.destination);
     return ctx;
   }
 
-  function tone(freq, dur, { type = "sine", vol = 0.12, delay = 0, slide = null } = {}) {
-    const a = audio();
+  // iOS Safari/WebView는 사용자 제스처 안에서 무음을 한 번 재생해야 오디오가 열린다.
+  function unlock() {
+    const a = ensureCtx();
     if (!a) return;
-    const t0 = a.currentTime + delay;
-    const osc = a.createOscillator();
-    const gain = a.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain).connect(a.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
+    if (!silentPlayed) {
+      silentPlayed = true;
+      try {
+        const buf = a.createBuffer(1, 1, 22050); // 1샘플 무음
+        const src = a.createBufferSource();
+        src.buffer = buf;
+        src.connect(master);
+        src.start(0);
+      } catch (e) {}
+    }
+    if (a.state !== "running" && typeof a.resume === "function") {
+      try {
+        a.resume().catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  // 일시정지(suspended/interrupted) 상태면 resume이 끝난 뒤에 소리를 낸다.
+  function withRunningCtx(fn) {
+    const a = ensureCtx();
+    if (!a || !master) return;
+    if (a.state === "running") {
+      fn(a);
+      return;
+    }
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      try {
+        fn(a);
+      } catch (e) {}
+    };
+    try {
+      // resume이 늦게 끝나도 소리가 사라지지 않게 150ms 뒤 한 번 더 시도한다
+      a.resume().then(go, go);
+    } catch (e) {
+      go();
+    }
+    setTimeout(go, 150);
+  }
+
+  function tone(freq, dur, { type = "sine", vol = 0.12, delay = 0, slide = null } = {}) {
+    withRunningCtx((a) => {
+      const t0 = a.currentTime + delay;
+      const osc = a.createOscillator();
+      const gain = a.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(master);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    });
   }
 
   const seq = (notes, gap, opts) => notes.forEach((f, i) => tone(f, opts.dur, { ...opts, delay: i * gap }));
@@ -5626,15 +5689,25 @@ const Sound = (() => {
     draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
   };
 
-  // iOS 등은 사용자 터치 안에서 오디오를 깨워야 소리가 난다.
-  ["pointerdown", "keydown"].forEach((ev) =>
-    document.addEventListener(ev, () => !muted && audio(), { once: true, capture: true })
+  // iOS·안드로이드 WebView: 첫 터치 계열 이벤트마다 오디오 잠금을 풀어 둔다.
+  // (전화 수신 등으로 interrupted가 된 뒤 다시 열리는 경우도 있어 once로 걸지 않는다)
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((ev) =>
+    document.addEventListener(
+      ev,
+      () => {
+        if (muted) return;
+        unlock();
+      },
+      { capture: true, passive: true }
+    )
   );
 
   return {
     play(name) {
       if (muted || !SFX[name]) return;
       try {
+        // 재생 직전에도 잠금을 확인한다 (백그라운드에서 돌아온 경우)
+        unlock();
         SFX[name]();
       } catch (e) {}
     },
@@ -7487,22 +7560,32 @@ class BotRunner {
   }
 
   // 결과를 카톡 카드로 자랑. 친구와 대전이면 같은 방 초대 링크가 같이 간다
+  // 문구는 짧고 또렷하게: 점수 + 순위 + 한 줄 권유. (라운드·연속 CLEAR 같은 잔숫자는 카드에서 뺀다)
   function shareResult(res) {
     const me = S.me;
     if (!me) return;
+    const score = me.score || 0;
+    const n = S.players.length;
     const rank = 1 + S.players.filter((x) => x.score > me.score).length;
-    const head = { win: "🏆", lose: "😤", draw: "🤝" }[res.outcome] || "🎮";
-    const title = `${head} ${res.title} · ${me.score}점`;
-    const parts = [isOnline() ? `${S.players.length}명 친구 대전 ${rank}위` : `${modeCfg().title} ${rank}위`];
-    if (S.race) parts.push(`ROUND ${S.race.round} · CLEAR ${S.race.clears}번`);
-    const desc = `${parts.join(" · ")} — 너도 붙어볼래?`;
     const inRoom = isOnline() && ON.room && ON.code;
+    const win = res.outcome === "win";
+    const draw = res.outcome === "draw";
+    let title, desc;
+    if (isOnline() && n > 1) {
+      title = win ? `🏆 ${score}점으로 1위!` : draw ? `🤝 ${score}점 공동 1위` : `😤 ${score}점 · ${n}명 중 ${rank}위`;
+      desc = win
+        ? `친구 ${n - 1}명 제치고 7×7 낱말 배틀 완승. 너도 붙어볼래?`
+        : `방금 7×7 낱말 배틀 한 판. 너라면 이길 수 있어?`;
+    } else {
+      title = win ? `🏆 ${score}점 달성!` : `${draw ? "🤝" : "😤"} ${score}점 기록`;
+      desc = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 너는 몇 점 나와?";
+    }
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
       channel: "result",
       title,
       description: desc,
-      buttonTitle: inRoom ? "이 방에서 붙어보기" : "나도 도전하기",
+      buttonTitle: inRoom ? "이 방에서 나와 대결" : "나도 도전하기",
       text: `${title}\n${desc}`,
     });
   }
@@ -8283,8 +8366,8 @@ class BotRunner {
     phase: "idle", // idle | connecting | joining | lobby | game
     players: [], // 사람 참가자 (ON.seats에서 뽑아 유지한다)
     seats: [null, null, null, null], // 자리 0·1 = 블루팀, 2·3 = 레드팀 (개인전은 4자리)
-    rmode: "team22", // 대전 방식: duel(1:1) | ffa(1:1:1:1) | team22(2:2)
-    createMode: Store.get("bcw_online_mode", "team22"),
+    rmode: "duel", // 대전 방식: duel(1:1) | ffa(1:1:1:1) | team22(2:2)
+    createMode: Store.get("bcw_online_mode", "duel"),
     theme: Store.get("bcw_online_theme", RANDOM_THEME),
     gameId: null,
     hostSeen: 0,
@@ -8303,8 +8386,8 @@ class BotRunner {
   const ROOM_MODES = ["duel", "ffa", "team22"];
   const ROOM_MODE_LABEL = { duel: "1:1 맞대결", ffa: "1:1:1:1 개인전", team22: "2:2 팀전" };
   const ROOM_MODE_SHORT = { duel: "1:1", ffa: "4인", team22: "2:2" };
-  if (!ROOM_MODES.includes(ON.createMode)) ON.createMode = "team22";
-  const roomModeLabel = (m) => ROOM_MODE_LABEL[m] || ROOM_MODE_LABEL.team22;
+  if (!ROOM_MODES.includes(ON.createMode)) ON.createMode = "duel";
+  const roomModeLabel = (m) => ROOM_MODE_LABEL[m] || ROOM_MODE_LABEL.duel;
   const roomCapacity = () => (ON.rmode === "duel" ? 2 : 4);
   const seatTeamOf = (seat) => (ON.rmode === "team22" ? (seat < 2 ? 0 : 1) : seat);
   const participantCount = () => ON.seats.filter(Boolean).length;
@@ -8342,9 +8425,14 @@ class BotRunner {
   }
 
   function openOnline(prefillCode) {
+    // 친구와 대전에 들어올 때마다 방 만들기 방식은 항상 1:1로 시작한다
+    // (지난번에 2:2·1:1:1:1을 골랐어도 새로 들어오면 1:1이 선택돼 있다)
+    ON.createMode = "duel";
+    Store.set("bcw_online_mode", "duel");
     showScreen("Online");
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
+    renderCreateModeSeg();
     renderOnline();
     // 열린 방 목록을 듣기 시작한다
     lobbyConnect().then(renderOpenRooms);
@@ -8400,7 +8488,7 @@ class BotRunner {
     ON.hostId = ON.myId;
     const prof = readProfile();
     // 방을 만들 때 고른 방식으로 자리를 준비한다 (사람은 첫 자리에)
-    ON.rmode = ROOM_MODES.includes(ON.createMode) ? ON.createMode : "team22";
+    ON.rmode = ROOM_MODES.includes(ON.createMode) ? ON.createMode : "duel";
     ON.seats = [{ id: ON.myId, name, seen: Date.now(), avatar: prof.avatar, rank: rankInfo(prof).rank }, null, null, null];
     syncPlayers();
     ON.phase = "lobby";
@@ -9000,8 +9088,11 @@ class BotRunner {
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
   const SHARE_TITLE = "배틀 가로세로 낱말맞추기";
-  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀! 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
-  const SHARE_IMG = SHARE_BASE + "assets/og-thumb.png";
+  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
+  // 새 파일명(og-card-v2)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v2.png";
+  const SHARE_IMG_W = 1200;
+  const SHARE_IMG_H = 630;
 
   // 지금 열린 주소 그대로. 앱이나 파일로 열었을 때는 배포 주소를 쓴다
   function sharePageUrl() {
@@ -9058,6 +9149,8 @@ class BotRunner {
             title: opts.title || SHARE_TITLE,
             description: opts.description || SHARE_DESC,
             imageUrl: SHARE_IMG,
+            imageWidth: SHARE_IMG_W,
+            imageHeight: SHARE_IMG_H,
             link,
           },
           buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
@@ -9083,8 +9176,8 @@ class BotRunner {
     await shareToKakao({
       url: inviteUrl(),
       channel: "invite",
-      description: `방 코드 ${ON.code} · 링크를 누르면 바로 참가돼요`,
-      buttonTitle: "지금 바로 참가하기",
+      description: `방 코드 ${ON.code} · 누르면 바로 입장`,
+      buttonTitle: "지금 입장하기",
       text: inviteText(),
     });
   }
