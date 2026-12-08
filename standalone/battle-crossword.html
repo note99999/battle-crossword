@@ -1435,10 +1435,19 @@ html {
 
 .modal-actions {
   width: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* 보조 버튼이 둘이면 50:50 한 줄 (결과 창의 대기실로 · 방 나가기) */
+.modal-actions.split {
+  grid-template-columns: 1fr 1fr;
+}
+
+.modal-actions.split #modalPrimary {
+  grid-column: 1 / -1;
 }
 
 .modal-btn {
@@ -1814,6 +1823,11 @@ html {
 .copy-share-btn {
   width: 100%;
   padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  line-height: 1.2;
   border-radius: 12px;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
@@ -2493,6 +2507,19 @@ html {
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+/* 자랑 버튼 두 개(카톡 · 복사)를 한 줄에 — 결과 창 세로 단 수를 줄인다 */
+.res-actions.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.res-actions.two .kakao-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  line-height: 1.2;
 }
 
 /* ---------- 이모지 반응 ---------- */
@@ -3460,9 +3487,10 @@ body.kb-open {
       <div class="modal-title" id="modalTitle"></div>
       <div class="modal-desc" id="modalDesc"></div>
       <div class="modal-body" id="modalBody"></div>
-      <div class="modal-actions">
+      <div class="modal-actions" id="modalActions">
         <button class="modal-btn" id="modalPrimary" type="button"></button>
         <button class="modal-btn secondary" id="modalSecondary" type="button"></button>
+        <button class="modal-btn secondary" id="modalSecondary2" type="button"></button>
       </div>
     </div>
   </div>
@@ -8815,7 +8843,8 @@ class BotRunner {
     S.toastId = setTimeout(() => el.classList.remove("show"), 1900);
   }
 
-  function openModal({ icon, title, desc, bodyHtml = "", primary, secondary }) {
+  // secondary2 = 보조 버튼 두 개를 한 줄에 나란히 둘 때 (예: 결과 창의 대기실로 · 방 나가기)
+  function openModal({ icon, title, desc, bodyHtml = "", primary, secondary, secondary2 }) {
     input.blur();
     $("modalIcon").textContent = icon;
     $("modalTitle").textContent = title;
@@ -8835,7 +8864,19 @@ class BotRunner {
     if (secondary) {
       s.textContent = secondary.label;
       s.onclick = secondary.onClick;
+    } else {
+      s.onclick = null;
     }
+    // 두 번째 보조 버튼이 있으면 보조 버튼끼리 50:50으로 나란히 놓는다
+    const s2 = $("modalSecondary2");
+    s2.classList.toggle("hidden", !secondary2);
+    if (secondary2) {
+      s2.textContent = secondary2.label;
+      s2.onclick = secondary2.onClick;
+    } else {
+      s2.onclick = null;
+    }
+    $("modalActions").classList.toggle("split", !!secondary2);
     $("modal").classList.add("open");
     S.modalOpen = true;
     S.modalOpenedAt = Date.now();
@@ -10190,13 +10231,26 @@ class BotRunner {
     }
   }
 
-  // 결과 자랑 복사 버튼 → 복사하고 토스트로 알린다
-  async function copyResultShare(text, channel) {
+  // 버튼 글자를 잠깐 바꿔서 반응을 보여 준다 (원래 글자는 기억해 두었다가 돌려놓는다)
+  function flashButtonLabel(btn, label, ms = 1500) {
+    if (!btn || !btn.dataset) return;
+    if (btn.dataset.origLabel === undefined) btn.dataset.origLabel = btn.textContent;
+    clearTimeout(btn._labelTimer);
+    btn.textContent = label;
+    btn._labelTimer = setTimeout(() => {
+      btn.textContent = btn.dataset.origLabel;
+      delete btn.dataset.origLabel;
+    }, ms);
+  }
+
+  // 결과 자랑 복사 버튼 → 복사하고 토스트·버튼 글자로 알린다
+  async function copyResultShare(text, channel, btn) {
     const ok = await copyToClipboard(text);
     toast(
       ok ? "📋 결과를 복사했어요! 카톡에 붙여넣기 하세요" : "복사하지 못했어요. 화면을 길게 눌러 복사해 주세요",
       ok ? "var(--accent)" : "var(--danger)"
     );
+    if (ok) flashButtonLabel(btn, "✅ 복사 완료!");
     track("share_copy", { channel: channel || "result", ok });
     return ok;
   }
@@ -10313,10 +10367,10 @@ class BotRunner {
         (record ? "" : "<br><small>방장 결과를 아직 못 받아서 기록에는 안 남겼어요. 결과가 오면 맞춰서 기록해요.</small>"),
       bodyHtml:
         res.html +
-        `<div class="res-actions">
-          <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 결과 카톡으로 자랑하기</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
-          ${online ? '<button type="button" class="invite-btn" id="resLobbyBtn">대기실로</button>' : ""}
+        // 자랑 두 개는 한 줄에 나란히 둔다 (세로로 길어지면 모바일에서 결과가 안 보인다)
+        `<div class="res-actions two">
+          <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 카톡 자랑</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 복사</button>
         </div>`,
       // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
       primary: online
@@ -10324,18 +10378,16 @@ class BotRunner {
           ? { label: "🔁 한 판 더!", onClick: hostRematch }
           : { label: "🙋 한 판 더!", onClick: askRematch }
         : { label: "한 판 더!", onClick: () => { closeModal(); startBattle(); } },
-      secondary: { label: online ? "방 나가기" : "홈으로", onClick: goHome },
+      // 나가는 길 두 개는 한 줄에 (대기실로 · 방 나가기)
+      secondary: online
+        ? { label: "대기실로", onClick: () => { closeModal(); backToRoom(); } }
+        : { label: "홈으로", onClick: goHome },
+      secondary2: online ? { label: "방 나가기", onClick: goHome } : null,
     });
     const copyText = battleShareText(res, rpDelta);
     $("resShareBtn").onclick = () => shareResult(res);
-    $("resCopyBtn").onclick = () => copyResultShare(copyText, online ? "battle_online" : "battle_ai");
-    if (online) {
-      ON.againIds = new Set();
-      $("resLobbyBtn").onclick = () => {
-        closeModal();
-        backToRoom();
-      };
-    }
+    $("resCopyBtn").onclick = (e) => copyResultShare(copyText, online ? "battle_online" : "battle_ai", e.currentTarget);
+    if (online) ON.againIds = new Set();
   }
 
   // ---------- 한 판 더 · 결과 자랑 ----------
@@ -10363,7 +10415,7 @@ class BotRunner {
   }
 
   // 결과를 카톡 카드로 자랑. 친구와 대전이면 같은 방 초대 링크가 같이 간다
-  // 문구는 짧고 또렷하게: 점수 + 순위 + 한 줄 권유. (라운드·연속 CLEAR 같은 잔숫자는 카드에서 뺀다)
+  // 문구는 친구에게 말하듯 짧게: 점수 + 한 줄 권유. (라운드·연속 CLEAR 같은 잔숫자는 카드에서 뺀다)
   function shareResult(res) {
     const me = S.me;
     if (!me) return;
@@ -10375,20 +10427,22 @@ class BotRunner {
     const draw = res.outcome === "draw";
     let title, desc;
     if (isOnline() && n > 1) {
-      title = win ? `🏆 ${score}점으로 1위!` : draw ? `🤝 ${score}점 공동 1위` : `😤 ${score}점 · ${n}명 중 ${rank}위`;
+      title = win ? `🏆 ${score}점으로 1등 함` : draw ? `🤝 ${score}점 공동 1위` : `😤 ${score}점 · ${rank}위`;
       desc = win
-        ? `친구 ${n - 1}명 제치고 7×7 낱말 배틀 완승. 너도 붙어볼래?`
-        : `방금 7×7 낱말 배틀 한 판. 너라면 이길 수 있어?`;
+        ? `방금 ${n}명 대결 이겼음 ㅋㅋ 한 판 붙자`
+        : draw
+        ? "방금 아깝게 비겼음 ㅋㅋ 들어와 봐"
+        : "방금 한 판 했는데 이 점수 깰 수 있냐?";
     } else {
-      title = win ? `🏆 ${score}점 달성!` : `${draw ? "🤝" : "😤"} ${score}점 기록`;
-      desc = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 너는 몇 점 나와?";
+      title = win ? `🏆 ${score}점 찍음` : `${draw ? "🤝" : "😤"} ${score}점 나옴`;
+      desc = "1분 낱말 대결 한 판 할 사람?";
     }
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
       channel: "result",
       title,
       description: desc,
-      buttonTitle: inRoom ? "이 방에서 나와 대결" : "나도 도전하기",
+      buttonTitle: inRoom ? "지금 바로 붙기" : "나도 해보기",
       text: `${title}\n${desc}`,
     });
   }
@@ -10503,7 +10557,7 @@ class BotRunner {
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
     const copyText = singleShareText(clears.total, rpDelta);
-    $("resCopyBtn").onclick = () => copyResultShare(copyText, "single");
+    $("resCopyBtn").onclick = (e) => copyResultShare(copyText, "single", e.currentTarget);
   }
 
   // 지금 퍼즐을 버리고 새로 짤 때, 풀던 게 있으면 먼저 물어본다
@@ -10667,7 +10721,7 @@ class BotRunner {
       secondary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
     });
     const copyText = raceShareText(total, rounds, r.round, isBest, best);
-    $("resCopyBtn").onclick = () => copyResultShare(copyText, "race");
+    $("resCopyBtn").onclick = (e) => copyResultShare(copyText, "race", e.currentTarget);
   }
 
   // ---------- 단어 선택 ----------
@@ -12049,7 +12103,7 @@ class BotRunner {
         ON.phase === "game"
           ? `${people}명 다음 판 준비!`
           : people < 2
-          ? "친구를 기다리는 중… (빈 자리에 AI를 넣어도 돼요)"
+          ? "친구를 기다리는 중… (AI 추가 가능)"
           : !teamsReady
           ? "블루·레드 팀에 한 명씩 있어야 시작해요"
           : `${people}명 시작!`;
@@ -12063,10 +12117,10 @@ class BotRunner {
   }
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
-  const SHARE_TITLE = "배틀 가로세로 낱말맞추기";
-  const SHARE_DESC = "뜻풀이 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.";
-  // 새 파일명(og-card-v2)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
-  const SHARE_IMG = SHARE_BASE + "assets/og-card-v2.png?v=20261207r";
+  const SHARE_TITLE = "배틀 가로세로";
+  const SHARE_DESC = "1분 낱말 대결 한 판. 친구랑 붙어보자";
+  // 새 파일명(og-card-v3)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v3.png?v=20261208aa";
   const SHARE_IMG_W = 1200;
   const SHARE_IMG_H = 630;
 
@@ -12129,7 +12183,7 @@ class BotRunner {
             imageHeight: SHARE_IMG_H,
             link,
           },
-          buttons: [{ title: opts.buttonTitle || "플레이하기", link }],
+          buttons: [{ title: opts.buttonTitle || "나도 해보기", link }],
         });
         track("share_kakao", { channel, method: "kakao" });
         return;
@@ -12141,7 +12195,7 @@ class BotRunner {
     track("share_kakao", { channel, method });
   }
 
-  const inviteText = () => `배틀 가로세로 낱말맞추기 같이 하자! 방 코드 ${ON.code}`;
+  const inviteText = () => `배틀 가로세로 한 판 하자! 방 코드 ${ON.code}`;
 
   async function invite() {
     await shareFallback(inviteUrl(), inviteText());
@@ -12152,14 +12206,14 @@ class BotRunner {
     await shareToKakao({
       url: inviteUrl(),
       channel: "invite",
-      description: `방 코드 ${ON.code} · 누르면 바로 입장`,
-      buttonTitle: "지금 입장하기",
+      description: `방 코드 ${ON.code} · 눌러서 바로 들어와`,
+      buttonTitle: "지금 바로 붙기",
       text: inviteText(),
     });
   }
 
   async function shareHome() {
-    await shareToKakao({ url: sharePageUrl(), channel: "home", buttonTitle: "플레이하기" });
+    await shareToKakao({ url: sharePageUrl(), channel: "home", buttonTitle: "나도 해보기" });
   }
 
   // ----- 대전 -----

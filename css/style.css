@@ -1251,10 +1251,19 @@ html {
 
 .modal-actions {
   width: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* 보조 버튼이 둘이면 50:50 한 줄 (결과 창의 대기실로 · 방 나가기) */
+.modal-actions.split {
+  grid-template-columns: 1fr 1fr;
+}
+
+.modal-actions.split #modalPrimary {
+  grid-column: 1 / -1;
 }
 
 .modal-btn {
@@ -1630,6 +1639,11 @@ html {
 .copy-share-btn {
   width: 100%;
   padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  line-height: 1.2;
   border-radius: 12px;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
@@ -2309,6 +2323,19 @@ html {
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+/* 자랑 버튼 두 개(카톡 · 복사)를 한 줄에 — 결과 창 세로 단 수를 줄인다 */
+.res-actions.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.res-actions.two .kakao-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  line-height: 1.2;
 }
 
 /* ---------- 이모지 반응 ---------- */

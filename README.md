@@ -152,7 +152,8 @@ privacy.html      개인정보처리방침 — 구글 플레이·애드센스 �
 css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
 robots.txt        검색엔진 안내 (sitemap 주소 포함)
 sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
-assets/og-card-v2.png 카톡·문자 링크 미리보기 썸네일 (1200×630, 중앙 600×600 안전 영역, tools/gen_og_card.py로 생성)
+assets/og-card-v3.png 카톡·OG 링크 미리보기 카드 (1200×630, tools/gen_og_card.py로 생성)
+assets/og-card-v2.png 위 카드와 같은 그림 (이미 공유된 링크 호환)
 assets/og-thumb.png   같은 그림의 예전 파일명 (이미 공유된 링크 호환)
 assets/icon-512.png, icon-192.png, icon-maskable-512.png, apple-touch-icon.png   앱 아이콘
 assets/splash.png    앱 시작 화면 (1280×1920)  → 아이콘·스플래시는 tools/gen_app_icons.py로 다시 만든다
@@ -186,7 +187,8 @@ js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, �
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
-tools/gen_og_card.py      카톡 미리보기 썸네일(assets/og-card-v2.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow)
+tools/gen_og_card.py      카톡·OG 카드(assets/og-card-v3.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow)
+tools/gen_og_thumb.py     예전 파일명 assets/og-thumb.png 를 지금 카드로 맞춘다
 tools/gen_app_icons.py    앱 아이콘·스플래시·파비콘 생성 (Python Pillow)
 tools/sync_www.py         Capacitor가 읽을 www/ 폴더 생성 + 누락 검증
 ```
@@ -255,8 +257,9 @@ node tools/check_puzzles.js
 - 페이지 추가·수정 뒤에는 `python3 tools/sync_www.py`를 다시 돌려 `www/`(앱)에도 반영하고, `standalone/battle-crossword.html`도 재빌드한다.
 - 광고·분석 도구를 실제로 켜면 `privacy.html` 5항의 ‘현재는 사용하지 않습니다’ 문장을 고쳐야 한다.
 - 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
-- 카드 그림은 `assets/og-card-v2.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()`에서 고친다.
-- 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
+- 카드 그림은 `assets/og-card-v3.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()` / `shareResult()`에서 고친다.
+- 카드를 다시 만들려면 `python3 tools/gen_og_card.py` (Python Pillow + 볼드 한글 폰트 필요, 없으면 Pretendard를 `.tmp/fonts`에 자동으로 받는다).
+- 카톡은 같은 URL의 그림을 오래 기억하므로 그림을 바꿀 때는 파일명을 올리고(`og-card-v3` → `v4`) `?v=` 값도 같이 바꾼다.
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
 ### 선택 로그인 — 카카오 · Google (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
@@ -544,6 +547,15 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **`js/viewport.js`**: 키보드 판정(입력창 포커스 + 보이는 높이가 평소보다 110px 넘게 감소)은 그대로 두고, 화면을 고정하거나 판을 줄이지 않는다. `innerHeight - visualViewport.height`(키보드가 덮은 높이)를 `--kb-h`로 넘겨 `body` 아래 여백을 그만큼 준다 → iOS가 문서 끝을 넘어 스크롤하지 못하는 제약 안에서도 판 아랫줄·입력창을 키보드 위로 끌어올릴 수 있다. 안드로이드 크롬(레이아웃까지 줄어듦)은 `--kb-h`가 0이라 여백도 0.
   - 키보드가 처음 열릴 때 **한 번만** 뜻풀이 + 입력창 + 판이 보이도록 스크롤을 맞추고(게임 시작 시 입력창이 `preventScroll`로 포커스를 잡아 화면이 맨 위에 머물면 판 절반이 키보드 뒤에 가려짐), 그 뒤로는 손가락 스크롤을 건드리지 않는다. 키보드를 내리면 우리가 옮긴 스크롤이었을 때만 원래 자리로 돌린다.
   - `tools/kb-sim.html`에 **iOS 방식(레이아웃 844 유지 + 보이는 높이만 430/508)** 시뮬레이션을 추가해, 판 크기·스크롤 가능 여부·뜻풀이·입력창이 보이는지를 한 화면에서 잰다.
+- 2026-12-08 **카톡 공유 카드·공유 문구 개편 · 결과 창 버튼 3단 · 복사 완료 표시** (`?v=20261208aa`, 카드 `og-card-v3.png`):
+  - **카드 그림 새로 그림** (`tools/gen_og_card.py` 전면 교체): 금색 테두리·글로우·모서리 브래킷·영문 대문체 라벨·스캔라인 같은 아케이드 장식을 없애고, 딥 네이비(`#0F172A`→`#1E293B`) 위에 워드마크와 게임 화면과 같은 둥근 타일 5×5 판만 남긴 UI 카드로 바꿨다. 판은 내 칸 블루·상대 칸 레드·입력 중인 칸 앰버(빈 칸은 어두운 타일)이고, 글자는 `낱말`·`판정`·`답변`·`화가`가 가로로, `말판`·`정답`·`변화`가 세로로 엇갈리게 놓아 실제 낱말판처럼 읽힌다.
+  - 글자는 Pretendard Black/Bold(SIL OFL 1.1)로 렌더한다. 없으면 `.tmp/fonts`에 자동으로 받고, 맥·윈도 기본 고딕 볼드로도 만들 수 있다(가짜 볼드 금지). 2배로 그려 줄여 테두리·글자 가장자리가 매끄럽다.
+  - **파일명 `og-card-v3.png`**: 카톡은 같은 주소의 그림을 오래 기억하므로 이름을 올렸다. `og-card-v2.png`·`og-thumb.png`도 같은 그림으로 갱신해 예전에 뿌린 링크도 새 카드가 보인다.
+  - **공유 문구를 친구 말투로**: 결과 카드는 `🏆 320점으로 1등 함` / `방금 3명 대결 이겼음 ㅋㅋ 한 판 붙자`, 공동 1위 `🤝 …점 공동 1위` / `방금 아깝게 비겼음 ㅋㅋ 들어와 봐`, 패배 `😤 …점 · 2위` / `방금 한 판 했는데 이 점수 깰 수 있냐?`, AI·싱글 `🏆 …점 찍음` / `1분 낱말 대결 한 판 할 사람?`. 버튼은 방 초대 `지금 바로 붙기`, 일반 공유 `나도 해보기`.
+  - **결과 창 세로 3단**: `💬 카톡 자랑`·`📋 복사`를 한 줄(2열)로, `🔁 한 판 더!`는 전체 폭, `대기실로`·`방 나가기`를 50:50 한 줄로 내렸다(`openModal`에 `secondary2` 추가, `.res-actions.two`·`.modal-actions.split`). 예전 5단에서 3단으로 줄어 390×844에서도 결과가 먼저 보인다.
+  - **대기실 기다리는 중 문구**: `친구를 기다리는 중… (빈 자리에 AI를 넣어도 돼요)` → `친구를 기다리는 중… (AI 추가 가능)` (390폭에서 `요)`만 다음 줄로 떨어지던 것).
+  - **복사 완료 표시**: 복사 버튼 글자가 1.5초 동안 `✅ 복사 완료!`로 바뀌었다 돌아온다(토스트는 그대로).
+  - 시험: `python3 tests/test_share_card_ui.py`(37, 카드 규격·문구·버튼 배치·복사 피드백) + 기존 6개 시험 전부 통과.
 - 2026-12-08 **결과 자랑 복사(워들식 7×7 이모지) · 빠른 대전 15초 AI 난입** (`?v=20261208z`):
   - **`js/share.js`(신규)**: 판을 7×7 이모지 격자로 그리는 순수 함수. 막힌 칸 `⬛` · 안 열린 칸 `⬜` · 내가(우리 팀이) 맞힌 칸 `🟦` · 상대/AI `🟥`(1번째)·`🟨`(2번째)·`🟩`(3번째), 2:2 팀전은 상대 팀 전원 `🟥`. 공유 글은 `모드·결과` → `점수·클리어 요약` → 7줄 이모지 → `https://battle-crossword.pages.dev/` 순서.
   - **결과 화면 📋 결과 자랑 복사**: 배틀(AI 1:1·4인·2:2, 친구와 대전) · 타임어택 · 싱글 자유 완성 결과 창에 버튼을 붙였다. `navigator.clipboard.writeText` → 막히면 `execCommand('copy')` 폴백, 복사되면 토스트(`share_copy` GA4 이벤트).
