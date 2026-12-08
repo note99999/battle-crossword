@@ -1542,7 +1542,7 @@
     const puzzle = takePuzzle(S.singleTheme);
     S.board = new Board(puzzle);
     S.board.revealCovered(S.me.id);
-    S.hintsLeft = 0;
+    S.hintsLeft = BATTLE_HINTS; // 타임어택도 배틀처럼 판마다 힌트 2번 (무제한이면 힌트로 점수·RP를 쉽게 올린다)
     input.value = "";
     selectWordStart(firstWord());
     $("gameTitle").textContent = `⏱ 타임어택 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
@@ -1843,6 +1843,11 @@
     input.classList.add("shake");
   }
 
+  // 힌트 횟수 제한이 있는 판: 배틀과 싱글 3분 타임어택 (자유 모드만 무제한)
+  function hintsLimited() {
+    return isBattle() || !!(S.singleRace && S.singleRace.active);
+  }
+
   function useHint() {
     if (!canPlay()) return;
     if (blockedByFreeze()) return;
@@ -1858,14 +1863,14 @@
       focusInput();
       return;
     }
-    if (isBattle() && S.hintsLeft <= 0) {
+    if (hintsLimited() && S.hintsLeft <= 0) {
       Sound.play("wrong");
       toast("힌트를 모두 사용했어요");
       focusInput();
       return;
     }
     b.hinted.add(target);
-    if (isBattle()) S.hintsLeft--;
+    if (hintsLimited()) S.hintsLeft--;
     Sound.play("hint");
     saveSingle();
     renderAll();
@@ -1888,7 +1893,7 @@
       $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
     } else {
       renderSingleHeader();
-      $("hintBtn").textContent = "💡 힌트";
+      $("hintBtn").textContent = hintsLimited() ? `💡 힌트 (${S.hintsLeft})` : "💡 힌트";
     }
     renderClue();
     renderGrid();
@@ -2201,6 +2206,20 @@
   //   손님 → 방장: hello(입장), ping(살아 있음), claim(정답), bye(나감)
   //   방장 → 모두: lobby(대기실 상태 + 살아 있음, 3초마다), start(판 시작), claimed(누가 맞힘), end(종료), reject(입장 거절)
   const ONLINE_MAX = 4;
+  const PRESENCE_GRACE_MS = 8000; // 연결이 끊긴 사람을 자리에서 빼기 전에 다시 붙기를 기다리는 시간
+  function netId() {
+    const fresh = () => Math.random().toString(36).slice(2, 10);
+    try {
+      let id = sessionStorage.getItem("bcw_net_id");
+      if (!/^[a-z0-9]{6,12}$/.test(id || "")) {
+        id = fresh();
+        sessionStorage.setItem("bcw_net_id", id);
+      }
+      return id;
+    } catch (e) {
+      return fresh();
+    }
+  }
   const ONLINE_AVATARS = ["😎", "🐯", "🐰", "🐻"];
   const SHARE_BASE = "https://note99999.github.io/battle-crossword/";
   const ON = {
@@ -2208,7 +2227,7 @@
     itemWait: 0, // 손님: 내가 쓴 아이템을 방장이 확인해 줄 때까지(시각) 내 아이템 칸을 방장 값으로 덮지 않는다
     room: null,
     code: null,
-    myId: Math.random().toString(36).slice(2, 10),
+    myId: netId(), // 새로고침해도 같은 탭이면 같은 id (방장이 같은 사람으로 알아보고 자리를 지켜 준다)
     isHost: false,
     hostId: null,
     phase: "idle", // idle | connecting | joining | lobby | game
@@ -2306,12 +2325,21 @@
     const room = new OnlineRoom(code, ON.myId);
     room.onMessage = onRoomMessage;
     room.onStatus = (st) => {
-      if (st === "lost" && ON.room === room) onConnectionLost();
+      if (ON.room !== room) return;
+      if (st === "lost") onConnectionLost();
+      else if (st === "reconnecting") toast("연결이 잠깐 끊겼어요. 다시 연결하는 중…", "var(--danger)");
+      else if (st === "reconnected") onReconnected();
     };
-    // Presence: 같이 있던 사람이 끊기면 방장이 바로 그 자리를 비운다 (30초 기다리지 않는다)
+    // Presence: 같이 있던 사람이 끊기면 방장이 그 자리를 비운다 (30초 기다리지 않는다).
+    // 다만 폰에서 잠깐 다른 앱에 다녀오는 것처럼 금방 다시 붙는 경우가 많아서, 몇 초 기다렸다가
+    // 그때도 없을 때만 뺀다 (제대로 나가는 사람은 bye를 보내므로 바로 빠진다)
     room.onLeave = (id) => {
       if (ON.room !== room || !ON.isHost) return;
-      hostReceive({ t: "bye", from: id });
+      setTimeout(() => {
+        if (ON.room !== room || !ON.isHost) return;
+        if (room.presence()[id]) return; // 다시 붙었다
+        hostReceive({ t: "bye", from: id });
+      }, PRESENCE_GRACE_MS);
     };
     try {
       await room.open();
@@ -2482,9 +2510,29 @@
     });
   }
 
+  // 잠깐 끊겼다가 다시 붙었을 때: 손님은 다시 인사하고(자리에서 빠졌으면 다시 앉는다),
+  // 방장은 바로 대기실 상태를 보내서 놓친 득점·점수를 맞춘다
+  function onReconnected() {
+    toast("다시 연결됐어요");
+    if (ON.isHost) {
+      broadcastLobby();
+      return;
+    }
+    ON.hostSeen = Date.now();
+    if (ON.phase === "lobby" || ON.phase === "game") {
+      const prof = readProfile();
+      sendRoom({ t: "hello", name: onlineName() || Store.get("bcw_name", "") || "손님", avatar: prof.avatar, rank: rankInfo(prof).rank });
+    }
+  }
+
   // 손님: 방장 소식이 25초 넘게 없으면 끊긴 것으로 본다
+  // (내 연결이 끊겨 다시 붙는 중이거나 화면이 꺼져 있는 동안은 재지 않는다)
   function clientWatch() {
     if (ON.isHost || ON.phase === "joining" || !ON.hostSeen) return;
+    if ((ON.room && ON.room.down) || document.hidden) {
+      ON.hostSeen = Date.now();
+      return;
+    }
     if (Date.now() - ON.hostSeen > 25000) hostGone();
   }
 
@@ -2520,6 +2568,12 @@
       // 새 버전은 캐릭터·계급을 함께 보낸다. 예전 버전은 없으니 그때는 비워 둔다 (하위 호환)
       const avatar = typeof m.avatar === "string" && avatarById(m.avatar) ? m.avatar : "";
       const rank = RANKS.includes(m.rank) ? m.rank : "";
+      // 게임 중에 끊겼다가 돌아온 사람은 다시 '접속 중'으로 (공격 대상에 다시 들어간다)
+      const back = isOnline() && S.running ? S.players.find((x) => x.id === m.from && x.offline) : null;
+      if (back) {
+        back.offline = false;
+        renderAll();
+      }
       if (p) {
         p.seen = Date.now();
         p.name = name;
