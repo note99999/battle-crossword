@@ -575,4 +575,5 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 배틀·타임어택은 3분인데 공유 카드·검색 설명(`index.html` 메타 4곳, `SHARE_DESC`, AI·싱글 결과 카드 문구)이 "1분 낱말 대결"이라 앱 안 "3분"과 어긋났다 → "3분"으로. `tools/gen_og_card.py` 부제도 "친구랑 3분 만에 한 판 붙기".
   - 결과 자랑 복사 글의 `(+N RP)`가 기기에서 계산한 값이라, 서버가 너무 빠른 제출·하루 상한으로 0을 줘도 "+900 RP"로 나갔다.
     이제 `recordCloudMatch()`가 `ticket`을 돌려주고 서버 응답의 `rp_delta`를 `ticket.rp`에 담는다. 복사 버튼을 누르는 순간 그 값이 있으면 `BCWShare.withRp()`로 첫 줄 끝에 붙이고, 응답 전·실패·0이면 RP 없이 복사한다.
+  - 카드 그림(`og-card-v4.png`·`v3`·`v2`·`og-thumb.png`, 같은 그림)을 Pretendard로 다시 그렸다. 예전 그림과 픽셀 비교 시 부제 영역(x 159~356, y 400~428)만 바뀜. 카톡 캐시는 `?v=20261208ac`로 주소가 바뀌어 새로 받는다.
   - 시험: `tests/test_share_result.py`에 `withRp` 7개 추가(50), `tests/test_share_card_ui.py` 복사 버튼 결선 검사를 서버 RP 감싸기에 맞춤.
