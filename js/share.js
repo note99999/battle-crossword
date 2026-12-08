@@ -68,7 +68,18 @@
     return lines.join("\n");
   }
 
-  const API = { SHARE_URL, EMOJI, num, ownerCode, buildRows, gridLines, shareText };
+  // 첫 줄(제목) 끝에 서버가 확인해 준 RP를 붙인다. rp가 0·null이면 그대로 둔다
+  // (기기가 계산한 값은 서버의 너무 빠른 제출·하루 상한을 모르니 쓰지 않는다)
+  function withRp(text, rp) {
+    const v = Math.max(0, Math.round(Number(rp) || 0));
+    const s = String(text || "");
+    if (!v || !s) return s;
+    const i = s.indexOf("\n");
+    const head = i < 0 ? s : s.slice(0, i);
+    return head + ` (+${num(v)} RP)` + (i < 0 ? "" : s.slice(i));
+  }
+
+  const API = { SHARE_URL, EMOJI, num, ownerCode, buildRows, gridLines, shareText, withRp };
   global.BCWShare = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : globalThis);

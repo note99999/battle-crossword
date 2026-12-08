@@ -571,3 +571,9 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **2배 렌더(2400×1260) → LANCZOS 축소**는 그대로. 파일명을 `og-card-v4.png`로 올리고 `og-card-v3.png`·`og-card-v2.png`·`og-thumb.png`도 같은 그림으로 갱신해 예전에 뿌린 링크도 새 카드가 보인다. `index.html`·`guide.html`의 `og:image`/`twitter:image`, `js/app.js`의 `SHARE_IMG` 모두 `og-card-v4.png?v=20261208ab`.
   - **검수용 크롭**: `.tmp/og-card-v4-square.png`(1:1)·`.tmp/og-card-v4-4x3.png`(4:3)를 같이 만든다. 400px 폭 미리보기(카톡 목록)에서도 제목·부제가 읽히는 것을 확인했다.
   - 시험: `tests/test_share_card_ui.py`에 카드 색 검사를 붙였다 — 바탕 `#F2F4F6` 한 색, 토스 블루·연한 블루 칸 존재, 흰 카드 존재, 빨강/노랑 원색 액센트 없음, 어두운 픽셀 6% 미만(남색 배경 아님), 생성기가 v4로 저장하는지까지 45개 항목 통과. 나머지 7개 시험(총 262항목)도 전부 통과, `www/`·`standalone/battle-crossword.html` 재생성.
+- 2026-12-09 **공유 문구 "1분" → "3분" · 결과 복사 글의 RP는 서버 값만** (`?v=20261208ac`):
+  - 배틀·타임어택은 3분인데 공유 카드·검색 설명(`index.html` 메타 4곳, `SHARE_DESC`, AI·싱글 결과 카드 문구)이 "1분 낱말 대결"이라 앱 안 "3분"과 어긋났다 → "3분"으로. `tools/gen_og_card.py` 부제도 "친구랑 3분 만에 한 판 붙기".
+  - 결과 자랑 복사 글의 `(+N RP)`가 기기에서 계산한 값이라, 서버가 너무 빠른 제출·하루 상한으로 0을 줘도 "+900 RP"로 나갔다.
+    이제 `recordCloudMatch()`가 `ticket`을 돌려주고 서버 응답의 `rp_delta`를 `ticket.rp`에 담는다. 복사 버튼을 누르는 순간 그 값이 있으면 `BCWShare.withRp()`로 첫 줄 끝에 붙이고, 응답 전·실패·0이면 RP 없이 복사한다.
+  - 카드 그림(`og-card-v4.png`·`v3`·`v2`·`og-thumb.png`, 같은 그림)을 Pretendard로 다시 그렸다. 예전 그림과 픽셀 비교 시 부제 영역(x 159~356, y 400~428)만 바뀜. 카톡 캐시는 `?v=20261208ac`로 주소가 바뀌어 새로 받는다.
+  - 시험: `tests/test_share_result.py`에 `withRp` 7개 추가(50), `tests/test_share_card_ui.py` 복사 버튼 결선 검사를 서버 RP 감싸기에 맞춤.

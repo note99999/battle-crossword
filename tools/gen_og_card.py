@@ -12,7 +12,7 @@
 # 디자인 (토스 / 토스 미니앱 UI 느낌)
 #   - 배경: 토스 라이트 그레이 #F2F4F6 단색. 그라데이션·글로우·질감 없음.
 #   - 왼쪽: 라벨 필(#E8F3FF 바탕 + #3182F6 글자) · 제목 "배틀 가로세로"(#191F28)
-#           · 부제 "친구랑 1분 만에 한 판 붙기"(#6B7684). 두 줄로 끝낸다.
+#           · 부제 "친구랑 3분 만에 한 판 붙기"(#6B7684). 두 줄로 끝낸다.
 #   - 오른쪽: 둥근 흰 카드(radius 32, 아주 옅은 소프트 그림자) 안의 4×4 미니 가로세로.
 #             빈 칸 #F2F4F6, 내 낱말 토스 블루 #3182F6(흰 글자),
 #             상대 낱말 연한 블루 #E8F3FF(#1B64DA 글자) — 이 2톤만 쓴다.
@@ -258,7 +258,7 @@ title_base = top + pill_h + GAP_PILL + title_size * 0.86
 draw_text(d, (sp(LEFT), sp(title_base)), "배틀 가로세로", f_title, INK, tracking=TITLE_TRACK)
 
 sub_base = title_base + GAP_TITLE + SUB_SIZE * 0.98
-draw_text(d, (sp(LEFT), sp(sub_base)), "친구랑 1분 만에 한 판 붙기", f_sub, SUB, tracking=-0.01 * sp(SUB_SIZE))
+draw_text(d, (sp(LEFT), sp(sub_base)), "친구랑 3분 만에 한 판 붙기", f_sub, SUB, tracking=-0.01 * sp(SUB_SIZE))
 
 # ---------- 저장 ----------
 final = img.resize((W, H), Image.LANCZOS)

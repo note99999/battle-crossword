@@ -15,6 +15,7 @@
   python3 tests/test_share_card_ui.py
 """
 import pathlib
+import re
 import struct
 import sys
 
@@ -55,10 +56,10 @@ def main():
         check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 20_000, CARD.stat().st_size)
     check("예전 파일명도 같은 카드로 맞춰 둔다",
           all(p.exists() and p.stat().st_size == CARD.stat().st_size for p in OLD), [p.name for p in OLD])
-    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in INDEX)
+    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in INDEX)
     check("index.html twitter:image = og-card-v4", INDEX.count("og-card-v4.png") >= 2, INDEX.count("og-card-v4.png"))
-    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in GUIDE)
-    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ab' in APP)
+    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in GUIDE)
+    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ac' in APP)
     check("공유 카드 규격이 1200×630 으로 넘어간다", "SHARE_IMG_W = 1200" in APP and "SHARE_IMG_H = 630" in APP)
     check("생성기가 v4 파일명으로 저장한다", 'OUT_V4 = ROOT / "assets" / "og-card-v4.png"' in GEN and "LANCZOS" in GEN)
     check("생성기가 예전 파일명도 같이 갱신한다", "OUT_V3" in GEN and "OUT_V2" in GEN and "OUT_LEGACY" in GEN)
@@ -99,7 +100,7 @@ def main():
     check("온라인 승리 설명", "방금 ${n}명 대결 이겼음 ㅋㅋ 한 판 붙자" in APP)
     check("공동 1위 문구", "🤝 ${score}점 공동 1위" in APP and "방금 아깝게 비겼음 ㅋㅋ 들어와 봐" in APP)
     check("패배 문구", "😤 ${score}점 · ${rank}위" in APP and "이 점수 깰 수 있냐?" in APP)
-    check("AI·싱글 문구", "🏆 ${score}점 찍음" in APP and "1분 낱말 대결 한 판 할 사람?" in APP)
+    check("AI·싱글 문구", "🏆 ${score}점 찍음" in APP and "3분 낱말 대결 한 판 할 사람?" in APP)
     check("방 초대 버튼 = 지금 바로 붙기", '"지금 바로 붙기"' in APP)
     check("일반 공유 버튼 = 나도 해보기", APP.count("나도 해보기") >= 2, APP.count("나도 해보기"))
     for old in ["이 방에서 나와 대결", "너라면 이길 수 있어", "친구 ${n - 1}명 제치고", "나도 도전하기", "플레이하기"]:
@@ -128,8 +129,9 @@ def main():
     check("버튼 글자 잠깐 바꾸기", "function flashButtonLabel(" in APP and "1500" in APP)
     check("복사 완료 문구", "✅ 복사 완료!" in APP)
     check("복사 성공 때만 버튼 글자를 바꾼다", "if (ok) flashButtonLabel(btn" in APP)
-    check("복사 버튼 세 곳 모두 버튼을 넘긴다", APP.count("copyResultShare(copyText,") == 3 and APP.count("e.currentTarget") >= 3,
-          APP.count("e.currentTarget"))
+    # 배틀·싱글은 서버 RP를 붙인 글(withServerRp)을, 타임어택은 copyText 를 그대로 넘긴다
+    copy_calls = re.findall(r"copyResultShare\([^\n]*e\.currentTarget\)", APP)
+    check("복사 버튼 세 곳 모두 버튼을 넘긴다", len(copy_calls) == 3, copy_calls)
 
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")

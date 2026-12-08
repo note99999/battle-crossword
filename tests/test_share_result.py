@@ -141,6 +141,18 @@ def main():
     custom = js_call("BCWShare.shareText({title: 't', rows: [], url: 'https://example.com/x'})")
     check("주소는 바꿔 넣을 수 있다", custom.split("\n")[-1] == "https://example.com/x", custom)
 
+    # ---------- 서버 RP 붙이기 (withRp) ----------
+    # 기기가 계산한 RP는 서버의 너무 빠른 제출·하루 상한을 몰라서 쓰지 않는다. 서버가 준 값만 첫 줄 끝에 붙인다
+    base = js_call("BCWShare.shareText({title: '배틀 가로세로 · AI 1:1 승리', summary: '340점', rows: []})")
+    with_rp = js_call("BCWShare.withRp(" + json.dumps(base) + ", 1200)")
+    check("서버 RP는 첫 줄 끝에", with_rp.split("\n")[0] == "배틀 가로세로 · AI 1:1 승리 (+1,200 RP)", with_rp.split("\n")[0])
+    check("나머지 줄은 그대로", with_rp.split("\n")[1:] == base.split("\n")[1:])
+    check("RP 0이면 안 붙임", js_call("BCWShare.withRp(" + json.dumps(base) + ", 0)") == base)
+    check("응답 전(null)이면 안 붙임", js_call("BCWShare.withRp(" + json.dumps(base) + ", null)") == base)
+    check("한 줄짜리 글에도 붙음", js_call("BCWShare.withRp('t', 5)") == "t (+5 RP)")
+    check("결과 창은 서버 RP만 쓴다", "withServerRp(copyText, ticket)" in APP and "ticket.rp = " in APP)
+    check("복사 글에 기기 계산 RP를 넣지 않는다", "battleShareText(res, rpDelta)" not in APP and "singleShareText(clears.total, rpDelta)" not in APP)
+
     # ---------- app.js 결선 ----------
     check("index.html 이 js/share.js 를 싣는다", 'src="js/share.js' in INDEX)
     check("index.html 이 js/quickwait.js 를 싣는다", 'src="js/quickwait.js' in INDEX)
