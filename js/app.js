@@ -870,6 +870,13 @@
       player.items.push(kind);
       got.push(kind);
     }
+    // 지금까지 받은 아이템 수 (온라인 손님은 이 값이 늘었을 때 "획득" 알림을 띄운다)
+    player.itemsGot = (player.itemsGot || 0) + got.length;
+    notifyItems(player, got);
+    return got;
+  }
+
+  function notifyItems(player, got) {
     if (got.length && isMe(player)) {
       Sound.play("item");
       const txt = got.map((k) => `${ITEMS[k].icon} ${ITEMS[k].label}`).join(" · ");
@@ -877,7 +884,6 @@
       setTimeout(() => S.running && toast(`🎁 ${txt} 획득!`, player.color), 800);
       if (S.board) renderItemBar();
     }
-    return got;
   }
 
   // 단어를 맞힌 사람의 콤보·아이템. (자동으로 드러난 단어는 부르지 않는다)
@@ -885,6 +891,8 @@
     if (!player) return;
     player.combo = (player.combo || 0) + 1;
     player.solves = (player.solves || 0) + 1;
+    // 온라인 손님은 아이템을 스스로 뽑지 않는다. 방장이 뽑은 결과(점수표의 iv)를 그대로 받는다
+    if (isOnline() && !ON.isHost) return;
     const n = (player.solves % 2 === 0 ? 1 : 0) + (player.combo % 3 === 0 ? 1 : 0);
     if (n) gainItems(player, n);
   }
@@ -974,6 +982,7 @@
   // 온라인 대전: 아이템 사용을 모두에게 알린다 (점수 2배도 함께 알려야 점수가 서로 맞는다)
   function sendItemMessage(kind, toId) {
     if (!isOnline() || !ON.room || !ON.gameId) return;
+    if (!ON.isHost) ON.itemWait = Date.now() + 3000;
     // by를 같이 보내야 받는 사람 화면에서 "누가 썼는지"를 알 수 있다 (from은 통신용)
     const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId, ...(ON.isHost ? scoreSnap() : {}) };
     if (toId) msg.to = toId;
@@ -1996,6 +2005,7 @@
   const ONLINE_AVATARS = ["😎", "🐯", "🐰", "🐻"];
   const SHARE_BASE = "https://note99999.github.io/battle-crossword/";
   const ON = {
+    itemWait: 0, // 손님: 내가 쓴 아이템을 방장이 확인해 줄 때까지(시각) 내 아이템 칸을 방장 값으로 덮지 않는다
     room: null,
     code: null,
     myId: Math.random().toString(36).slice(2, 10),
@@ -2043,11 +2053,9 @@
   }
 
   const sendRoom = (msg) => ON.room && ON.room.send(msg);
-  const ownersMap = () => {
-    const o = {};
-    if (S.board) for (const w of S.board.words) if (w.id in S.board.owner) o[w.id] = S.board.owner[w.id];
-    return o;
-  };
+  // 맞힌 단어 목록을 방장이 맞힌 순서 그대로 보낸다: [[단어 id, 맞힌 사람(null = 저절로 드러남)], ...]
+  // (예전에는 { id: 주인 } 객체였는데, 객체는 숫자 순으로 돌아서 겹치는 칸 색이 방장과 달라졌다)
+  const ownersMap = () => (S.board ? S.board.order.map((id) => [id, S.board.owner[id]]) : []);
   function setOnlineStatus(text) {
     $("onlineStatus").textContent = text || "무료 공개 중계 서버로 연결돼요. 닉네임과 게임 진행만 오가요.";
   }
@@ -2058,8 +2066,10 @@
   function shareBaseUrl() {
     return /^https?:$/.test(location.protocol) && !isNativeApp() ? location.origin + location.pathname : SHARE_BASE;
   }
+  // 방장이 0번이 아닌 중계 서버에 붙어 있으면 링크에 서버 번호(b)를 붙여 손님이 바로 같은 곳으로 간다
+  const brokerParam = () => (ON.room && ON.room.broker > 0 ? `&b=${ON.room.broker}` : "");
   function inviteUrl() {
-    return `${shareBaseUrl()}?room=${ON.code}`;
+    return `${shareBaseUrl()}?room=${ON.code}${brokerParam()}`;
   }
 
   function openOnline(prefillCode) {
@@ -2089,18 +2099,25 @@
     return v;
   }
 
-  async function connectRoom(code) {
-    ON.code = code;
-    ON.phase = "connecting";
-    renderOnline();
-    setOnlineStatus("연결하는 중…");
+  // 방 하나에 붙는다. order: 시도할 중계 서버 번호 순서 (없으면 0번부터)
+  async function openRoomConn(code, order) {
     const room = new OnlineRoom(code, ON.myId);
     room.onMessage = onRoomMessage;
     room.onStatus = (st) => {
       if (st === "lost" && ON.room === room) onConnectionLost();
     };
+    await room.open(order);
+    return room;
+  }
+
+  async function connectRoom(code, order) {
+    ON.code = code;
+    ON.phase = "connecting";
+    renderOnline();
+    setOnlineStatus("연결하는 중…");
+    let room;
     try {
-      await room.open();
+      room = await openRoomConn(code, order);
     } catch (e) {
       ON.phase = "idle";
       renderOnline();
@@ -2133,13 +2150,23 @@
     ON.isPublic = isPublic;
     if (isPublic) lobbyAnnounce();
     ON.timers.push(setInterval(hostTick, 3000));
-    history.replaceState(null, "", "?room=" + ON.code);
+    history.replaceState(null, "", "?room=" + ON.code + brokerParam());
     Sound.play("select");
     renderOnline();
   }
 
-  async function joinRoom(code) {
+  // 손님이 시도할 중계 서버 순서: 알려 준 번호(b)가 있으면 그것부터, 나머지는 0번부터
+  function brokerOrder(hint) {
+    const all = NET_BROKERS.map((_, i) => i);
+    const h = Number(hint);
+    return Number.isInteger(h) && h >= 0 && h < all.length ? [h, ...all.filter((i) => i !== h)] : all;
+  }
+
+  // hint: 방장이 붙은 중계 서버 번호 (초대 링크의 b, 빠른 대전 목록의 b). 모르면 비워 둔다
+  let linkHint = null; // 초대 링크로 들어왔을 때 { code, b }
+  async function joinRoom(code, hint) {
     code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (hint === undefined && linkHint && linkHint.code === code) hint = linkHint.b;
     const name = onlineName();
     if (!name) {
       toast("닉네임을 먼저 적어 주세요");
@@ -2150,7 +2177,8 @@
       toast("방 코드 5자리를 넣어 주세요");
       return;
     }
-    if (!(await connectRoom(code))) return;
+    const order = brokerOrder(hint);
+    if (!(await connectRoom(code, order))) return;
     ON.isHost = false;
     ON.hostId = null;
     ON.phase = "joining";
@@ -2162,9 +2190,38 @@
     };
     hello();
     let tries = 0;
-    ON.joinTimer = setInterval(() => {
+    let moving = false;
+    const tried = new Set([ON.room.broker]);
+    ON.joinTimer = setInterval(async () => {
       if (ON.phase !== "joining") return clearInterval(ON.joinTimer);
-      if (++tries >= 6) {
+      if (moving) return;
+      ++tries;
+      // 중계 서버가 둘이라, 방장이 다른 서버에 붙어 있으면 여기서는 답이 없다 → 다른 서버로 옮겨 다시 찾는다
+      const next = order.find((i) => !tried.has(i));
+      if (tries % 3 === 0 && next !== undefined) {
+        moving = true;
+        tried.add(next);
+        setOnlineStatus("다른 중계 서버에서 방을 찾는 중…");
+        const old = ON.room;
+        let room = null;
+        try {
+          room = await openRoomConn(code, [next]);
+        } catch (e) {}
+        moving = false;
+        // 기다리는 동안 사용자가 나갔으면 새 연결은 버린다
+        if (ON.phase !== "joining" || ON.room !== old) {
+          if (room) room.close();
+          return;
+        }
+        if (room) {
+          ON.room = room;
+          if (old) old.close(); // 조용히 닫는다 (방장을 못 만난 서버라 bye를 보낼 필요 없음)
+          history.replaceState(null, "", "?room=" + code + brokerParam());
+        }
+        hello();
+        return;
+      }
+      if (tries >= 3 * order.length) {
         clearInterval(ON.joinTimer);
         closeRoom();
         renderOnline();
@@ -2175,7 +2232,7 @@
     }, 1500);
     ON.timers.push(setInterval(() => sendRoom({ t: "ping" }), 4000));
     ON.timers.push(setInterval(clientWatch, 2000));
-    history.replaceState(null, "", "?room=" + code);
+    history.replaceState(null, "", "?room=" + code + brokerParam());
   }
 
   // 방에서 나간다 (화면은 그대로)
@@ -2372,6 +2429,14 @@
       if (!p || !S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
       const to = m.to && S.players.some((x) => x.id === m.to) && m.to !== m.from ? m.to : null;
       if (!ITEMS[m.k].self && !to) return;
+      // 그 사람이 방장 기록에 실제로 그 아이템을 갖고 있을 때만 인정하고, 하나를 뺀다
+      const user = playerById(m.from);
+      const idx = user && Array.isArray(user.items) ? user.items.indexOf(m.k) : -1;
+      if (idx < 0) {
+        sendRoom({ t: "item_no", to: m.from, g: ON.gameId, ...scoreSnap() }); // 그 손님 아이템 칸을 바로잡아 준다
+        return;
+      }
+      user.items.splice(idx, 1);
       applyItem(m.k, m.from, to);
       const msg = { t: "item", g: ON.gameId, k: m.k, by: m.from, ...scoreSnap() };
       if (to) msg.to = to;
@@ -2477,13 +2542,21 @@
       renderAll();
       return;
     }
+    if (m.t === "item_no") {
+      // 방장 기록에 없는 아이템을 썼다 (메시지가 엇갈린 경우) → 방장 아이템 칸으로 되돌린다
+      if (m.to !== ON.myId || m.g !== ON.gameId || !S.running) return;
+      ON.itemWait = 0;
+      applyScoreSnap(m);
+      renderAll();
+      return;
+    }
     if (m.t === "item") {
       // 방장이 중계한 아이템 (내가 쓴 것은 이미 적용했으니 건너뛴다)
       if (!S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
       if (m.by !== ON.myId) {
         const to = m.to && playerById(m.to) ? m.to : null;
         if (ITEMS[m.k].self || to) applyItem(m.k, m.by, to);
-      }
+      } else ON.itemWait = 0; // 내가 쓴 아이템을 방장이 확인했다 → 이제 방장 아이템 칸을 따른다
       applyScoreSnap(m); // 점수 2배 같은 상태는 방장 값을 따른다 (내가 쓴 것도)
       renderAll();
       return;
@@ -2952,7 +3025,14 @@
       sc[p.id] = p.score;
       if (p.roundClears) rc[p.id] = p.roundClears;
     });
-    return { sc, rc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id) };
+    // 아이템도 방장 것이 기준이다 (iv: 지금 가진 아이템, ig: 지금까지 받은 개수)
+    const iv = {};
+    const ig = {};
+    S.players.forEach((p) => {
+      iv[p.id] = Array.isArray(p.items) ? p.items.slice() : [];
+      ig[p.id] = p.itemsGot || 0;
+    });
+    return { sc, rc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id), iv, ig };
   }
   function applyScoreSnap(m) {
     if (!m || !m.sc || typeof m.sc !== "object") return;
@@ -2965,7 +3045,25 @@
       }
       p.doubleNext = dx.includes(p.id);
       if (m.rc && typeof m.rc === "object") p.roundClears = Number(m.rc[p.id]) || 0;
+      if (!ON.isHost) applyItemSnap(p, m);
     }
+  }
+
+  // 손님: 방장이 알려 준 아이템 칸으로 맞춘다
+  function applyItemSnap(p, m) {
+    if (!m.iv || typeof m.iv !== "object" || !Array.isArray(m.iv[p.id])) return;
+    // 내가 방금 쓴 아이템을 방장이 아직 확인하기 전이면, 그 전 값으로 되돌리지 않게 기다린다
+    if (isMe(p) && Date.now() < ON.itemWait) return;
+    const list = m.iv[p.id].filter((k) => ITEMS[k]).slice(0, ITEM_SLOTS);
+    const got = Number(m.ig && m.ig[p.id]);
+    const before = p.itemsGot || 0;
+    p.items = list;
+    if (Number.isFinite(got)) {
+      p.itemsGot = got;
+      // 새로 받은 아이템은 칸 끝에 붙는다
+      if (got > before) notifyItems(p, list.slice(-Math.min(got - before, list.length)));
+    }
+    if (isMe(p) && S.board) renderItemBar();
   }
 
   // info: 방장이 보낸 claimed 메시지 (pts·점수표·콤보). 방장 자신이 부를 때는 { c: 맞힌 사람 콤보 }
@@ -3019,11 +3117,21 @@
 
   // 방장이 보낸 주인 목록과 내 판이 다르면 맞춘다 (메시지가 빠졌을 때)
   function syncOwners(owners) {
-    if (!owners || typeof owners !== "object") return;
-    for (const [wid, by] of Object.entries(owners)) {
-      const w = S.board && S.board.words[Number(wid)];
-      if (w && !S.board.isSolved(w) && by !== null) applyClaim(Number(wid), by);
+    if (!owners || typeof owners !== "object" || !S.board) return;
+    // 예전 방장은 { id: 주인 } 객체를 보낸다
+    const pairs = (Array.isArray(owners) ? owners : Object.entries(owners)).filter(
+      (x) => Array.isArray(x) && Number.isInteger(Number(x[0])) && S.board.words[Number(x[0])]
+    ).map(([id, by]) => [Number(id), by]);
+    let changed = false;
+    for (const [wid, by] of pairs) {
+      const w = S.board.words[wid];
+      if (S.board.isSolved(w)) continue;
+      if (by === null) S.board.setOwner(w, null); // 저절로 드러난 단어
+      else applyClaim(wid, by); // 놓친 득점. 점수·아이템은 뒤따르는 방장 점수표(applyScoreSnap)로 맞춘다
+      changed = true;
     }
+    // 놓친 게 있었으면 칸 색을 방장이 맞힌 순서대로 다시 칠한다
+    if (changed && Array.isArray(owners)) S.board.recolor(pairs);
   }
 
   // 결과 화면에서 "대기실로"
@@ -3093,6 +3201,7 @@
       max: roomCapacity(),
       rmode: ON.rmode,
       theme: ON.theme,
+      b: ON.room ? ON.room.broker : 0, // 이 방이 붙은 중계 서버 번호
       phase: ON.phase === "game" ? "game" : "lobby",
     });
   }
@@ -3107,6 +3216,7 @@
         rmode: ROOM_MODES.includes(m.rmode) ? m.rmode : "ffa",
         theme: typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME,
         phase: m.phase === "game" ? "game" : "lobby",
+        b: Number.isInteger(m.b) && m.b >= 0 && m.b < NET_BROKERS.length ? m.b : undefined,
         seen: Date.now(),
       });
     } else if (m.t === "room_closed" || m.t === "bye") {
@@ -3141,7 +3251,7 @@
       btn.type = "button";
       btn.className = "join-btn";
       btn.textContent = "들어가기";
-      btn.addEventListener("click", () => joinRoom(r.code));
+      btn.addEventListener("click", () => joinRoom(r.code, r.b));
       row.appendChild(btn);
       el.appendChild(row);
     });
@@ -3169,7 +3279,7 @@
       const r = openRoomList()[0];
       if (r) {
         toast(`⚡ ${r.host} 님 방으로 들어가요`);
-        await joinRoom(r.code);
+        await joinRoom(r.code, r.b);
       } else {
         await createRoom({ public: true });
         if (ON.isHost) toast("열린 방이 없어서 공개 방을 만들었어요. 누가 들어오면 시작하세요!");
@@ -3479,8 +3589,11 @@
   goHome();
   settleAbandoned();
   // 초대 링크(?room=코드)로 들어왔으면 바로 그 방으로
-  const linkCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const linkParams = new URLSearchParams(location.search);
+  const linkCode = (linkParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (linkCode.length === 5) {
+    // 초대 링크의 b(방장이 붙은 중계 서버 번호)는 나중에 '입장'을 눌러도 쓰이게 기억해 둔다
+    if (linkParams.has("b")) linkHint = { code: linkCode, b: Number(linkParams.get("b")) };
     openOnline(linkCode);
     if (Store.get("bcw_name", "").trim()) joinRoom(linkCode);
     else {
@@ -3494,6 +3607,6 @@
   // 안드로이드 앱(Capacitor) 안도 주소가 https://localhost 라서 앱이면 따로 막는다
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !isNativeApp();
   if (DEV_HOST && new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
+    window.__bcw = { S, ON, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
   }
 })();

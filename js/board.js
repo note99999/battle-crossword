@@ -21,6 +21,7 @@ class Board {
     this.numbers = {}; // 칸 → 번호
     this.owner = {}; // 단어 id → 맞힌 사람 id (null = 저절로 다 드러난 단어)
     this.cellOwners = {}; // 칸 → 그 칸을 처음 연 사람 (겹치는 칸의 색은 먼저 맞힌 사람 것)
+    this.order = []; // 주인이 정해진 단어 id, 정해진 순서대로 (온라인에서 방장과 같은 순서로 맞추는 데 쓴다)
     this.given = new Set(); // 처음부터 공개된 칸 (1번 칸 하나)
     this.hinted = new Set(); // 내가 힌트로 연 칸
 
@@ -90,6 +91,7 @@ class Board {
   }
   // 단어의 주인을 정하고, 아직 주인이 없는 칸만 그 사람 색으로 칠한다
   setOwner(w, ownerId) {
+    if (!(w.id in this.owner)) this.order.push(w.id);
     this.owner[w.id] = ownerId;
     for (const k of w.cells) {
       if (!(k in this.cellOwners)) this.cellOwners[k] = ownerId;
@@ -100,6 +102,18 @@ class Board {
   }
   allSolved() {
     return this.words.every((w) => this.isSolved(w));
+  }
+
+  // 방장이 알려 준 순서대로 칸 색을 다시 칠한다 (겹치는 칸은 먼저 맞힌 사람 색).
+  // pairs: [[단어 id, 주인], ...] 방장이 맞힌 순서. 이 목록에 없는 단어는 그 뒤에 내 순서대로
+  recolor(pairs) {
+    const seq = pairs.map(([id]) => id).filter((id) => id in this.owner);
+    const rest = this.order.filter((id) => !seq.includes(id));
+    this.order = [...seq, ...rest];
+    this.cellOwners = {};
+    for (const id of this.order) {
+      for (const k of this.words[id].cells) if (!(k in this.cellOwners)) this.cellOwners[k] = this.owner[id];
+    }
   }
 
   claim(w, ownerId) {
