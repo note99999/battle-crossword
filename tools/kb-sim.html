@@ -44,11 +44,12 @@
   function log(t) { out.textContent = t; }
 
   async function boot() {
-    const res = await fetch('/index.html', { cache: 'no-store' });
+    const base = new URL('../', location.href);
+    const res = await fetch(new URL('index.html', base), { cache: 'no-store' });
     let html = await res.text();
     // 레이아웃만 볼 것이라 서버(익명 로그인) 쪽은 끈다
     html = html.replace(/<script[^>]*supabase-js[^>]*>\s*<\/script>/i, '');
-    html = html.replace('<head>', '<head><base href="/">');
+    html = html.replace('<head>', '<head><base href="' + base.href + '">');
     f.srcdoc = html;
     await new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 5000); });
     await wait(600);
