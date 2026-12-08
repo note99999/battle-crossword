@@ -8,7 +8,7 @@
 
 | 구분 | 결론 |
 | --- | --- |
-| 배경음악 3곡 | **CC0 1.0 (퍼블릭 도메인)** 원음을 OpenGameArt.org 에서 받아 구간 편집·루프 처리만 했다. 출처 표기는 의무가 아니지만 원저작자를 아래에 적어 두었다. |
+| 배경음악 3곡 | **CC0 1.0 (퍼블릭 도메인)** 아케이드·칩튠(8bit) 원음을 OpenGameArt.org 에서 받아 구간 편집·루프 처리만 했다. 출처 표기는 의무가 아니지만 원저작자를 아래에 적어 두었다. |
 | 승패 보이스 3종 | **Piper TTS**(빌드 도구) + **en_US-ljspeech-medium** 보이스(**LJ Speech 데이터셋 = 퍼블릭 도메인**). 출력 음성에 별도 이용 제한 없음. |
 | 효과음(Web Audio) | 게임 코드(`js/sound.js`)가 브라우저 오디오로 직접 합성한다. **자체 저작물**. |
 | 폰트 | Tossface(토스페이스 라이선스, CDN 참조), Pretendard·시스템 폰트(이름만 지정, 파일 미포함) |
@@ -20,38 +20,40 @@
 
 세 곡 모두 OpenGameArt.org 페이지에 **CC0 1.0 (Public Domain Dedication)** 으로 표기된 작품이고, 페이지의 CC0 배지가 `https://creativecommons.org/publicdomain/zero/1.0/` 로 연결되는 것을 2026-12-08 에 직접 확인했다. CC0 1.0 은 저작권자가 권리를 포기한 상태라 **상업적 이용·수정·재배포에 아무 제한이 없고, 출처 표기도 의무가 아니다**. 아래 원저작자 표기는 예의상 남긴 것이다.
 
+세 곡 모두 **Juhani Junkala**(OGA 계정 `SubspaceAudio`)가 만든 8bit 칩튠 팩에서 골랐다. 원음 자체가 마디 배수의 **이음매 없는 루프**로 만들어져 있어, 잘라 낸 구간도 박자가 이어지고 게임의 오락실 감성(로비 → 플레이 → 보스전 피버)과 맞는다.
+
 | 앱 파일 | 길이·용량 | 원곡 | 원저작자 | 라이선스 | 원본 파일 | 출처(검증) 페이지 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `assets/bgm-lobby.mp3` | 47.0초 · 642 KB | Town Theme RPG | cynicmusic (Pixelsphere) | **CC0 1.0** | `TownTheme.mp3` (97.5초, 1.3 MB) | https://opengameart.org/content/town-theme-rpg |
-| `assets/bgm-play.mp3` | 55.4초 · 758 KB | Tower Defense Theme | DST (nosoapradio.us) | **CC0 1.0** | `DST-TowerDefenseTheme_1.mp3` (199.4초, 8 MB) | https://opengameart.org/content/tower-defense-theme |
-| `assets/bgm-fever.mp3` | 47.4초 · 649 KB | Epic Boss Battle (Boss Battle Music) | Juhani Junkala / OGA 계정 SubspaceAudio | **CC0 1.0** | `Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav` (123.4초, 21.8 MB) | https://opengameart.org/content/boss-battle-music |
+| `assets/bgm-lobby.mp3` | 37.7초 · 517 KB | Stage 1 (Chiptune Adventures) | Juhani Junkala / OGA 계정 SubspaceAudio | **CC0 1.0** | `Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg` (41.1초) | https://opengameart.org/content/4-chiptunes-adventure |
+| `assets/bgm-play.mp3` | 55.7초 · 762 KB | Level 1 (Retro Game Music Pack) | 위와 같음 | **CC0 1.0** | `Juhani Junkala [Retro Game Music Pack] Level 1.wav` (74.3초) | https://opengameart.org/content/5-chiptunes-action |
+| `assets/bgm-fever.mp3` | 55.2초 · 755 KB | Boss Fight (Chiptune Adventures) | 위와 같음 | **CC0 1.0** | `Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg` (71.7초) | https://opengameart.org/content/4-chiptunes-adventure |
 
-원본 내려받기 주소(위 페이지의 File(s) 링크 그대로):
+원본 내려받기 주소(위 페이지의 File(s) 링크 그대로, 두 팩 모두 여러 곡이 든 zip):
 
-- `https://opengameart.org/sites/default/files/TownTheme.mp3`
-- `https://opengameart.org/sites/default/files/DST-TowerDefenseTheme_1.mp3`
-- `https://opengameart.org/sites/default/files/Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav`
+- `https://opengameart.org/sites/default/files/Juhani%20Junkala%20%5BChiptune%20Adventures%5D%20OGG.zip` — Stage 1 · Stage 2 · Boss Fight · Stage Select (OGG 판. 같은 페이지에 WAV 판 zip 도 있다)
+- `https://opengameart.org/sites/default/files/5%20Action%20Chiptunes%20By%20Juhani%20Junkala.zip` — Title Screen · Level 1 · Level 2 · Level 3 · Ending (WAV)
 
 ### 가공 내용 (원곡을 새로 작곡한 것이 아니라 편집만 했다)
 
 `tools/make_bgm.py` 가 하는 일은 다음 셋뿐이다.
 
-1. **구간 선택** — 마디 배수로 잘라 루프가 음악적으로 맞도록 했다.
-   - lobby: 92 BPM · 18마디 = 46.96초
-   - play: 130 BPM · 30마디 = 55.38초
-   - fever: 172 BPM · 34마디 = 47.44초
-2. **루프 이음매** — 끝 다음 1.2초를 앞머리에 이퀄파워 크로스페이드로 겹쳐, 반복 재생할 때 끊김이 없게 만들었다(이음매 샘플 차이 0.005~0.09).
+1. **구간 선택** — 원음의 박자(BPM)를 맞춰 마디 배수로 잘라 루프가 음악적으로 맞도록 했다. 원곡 전체가 마디 배수 루프라, 뒤에 이어지는 마디를 남겨 두고 잘랐다.
+   - lobby: 140 BPM · 22마디 = 37.71초 (원곡 24마디)
+   - play: 90.5 BPM · 21마디 = 55.69초 (원곡 28마디)
+   - fever: 174 BPM · 40마디 = 55.17초 (원곡 52마디)
+2. **루프 이음매** — 끝 다음 1.2초를 앞머리에 이퀄파워 크로스페이드로 겹쳐, 반복 재생할 때 끊김이 없게 만들었다(이음매 샘플 차이 0.009 / 0.014 / 0.018).
 3. **음량 정리** — 통합 라우드니스 **-16.4 LUFS**, 트루피크 상한 -1.5 dBTP. 게인은 선형으로만 주고, 상한을 넘는 순간은 알리미터로 짧게 눌렀다.
+   MP3 인코딩 뒤 다시 재어 목표에서 벗어난 만큼 게인만 한 번 더 맞춰, **배포 파일 자체가 -16.40 LUFS**(트루피크 -3.0 / -6.7 / -3.7 dBTP, 클리핑 없음)가 되게 했다.
 
-출력은 44.1 kHz 스테레오 MP3 112 kbps 3곡 합계 약 2.0 MB 다. 게임에서는 장면(로비 → 플레이 → 피버)에 따라 볼륨 0.22로 재생되고, 효과음이 묻히지 않게 페이드로 전환한다.
+출력은 44.1 kHz 스테레오 MP3 112 kbps 3곡 합계 약 2.0 MB(1.99 MB) 다. 게임에서는 장면(로비 → 플레이 → 피버)에 따라 볼륨 0.22로 재생되고, 효과음이 묻히지 않게 페이드로 전환한다.
 
 재생성:
 
 ```bash
 python3 tools/make_bgm.py \
-  --lobby TownTheme.mp3 \
-  --play  DST-TowerDefenseTheme_1.mp3 \
-  --fever "Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav"
+  --lobby "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg" \
+  --play  "Juhani Junkala [Retro Game Music Pack] Level 1.wav" \
+  --fever "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg"
 ```
 
 ---
@@ -95,6 +97,7 @@ python3 tools/make_sfx.py
 | --- | --- | --- |
 | `sfx-win/lose/draw.mp3` | **edge-tts**(Microsoft Edge 온라인 음성 서비스)로 생성 | 서비스 이용약관·음성 사용 조건에 의존해 "상업 이용 100% 보장"이라고 단정할 수 없었다. 모델·데이터 라이선스가 명확한 Piper + LJ Speech 로 교체하고, `tools/make_sfx.py` 에서 `edge-tts` 의존을 완전히 제거했다. |
 | `bgm-lobby/play/fever.mp3` | AI 음악 생성 도구 산출물 | 산출물의 상업 이용 조건이 도구 약관에 달려 있고, 학습 데이터 출처를 확인할 수 없었다. **CC0 1.0 로 명시된 실제 게임 음악**으로 교체했다. |
+| `bgm-lobby/play/fever.mp3` (2차) | Town Theme RPG(cynicmusic) · Tower Defense Theme(DST) · Epic Boss Battle(Juhani Junkala) — CC0 이지만 중세풍·오케스트라 계열 | 게임이 오락실 감성(칩튠·8bit)인데 배경음악만 서사·판타지풍이라 어긋났다. 같은 **CC0 1.0**, 같은 원저작자(Juhani Junkala)의 **아케이드 칩튠** 3곡으로 감성을 맞췄다. |
 
 ---
 
@@ -147,7 +150,7 @@ python3 tools/make_sfx.py
 
 > **Audio & font licensing summary**
 >
-> - Background music (3 tracks, `assets/bgm-*.mp3`): sourced from OpenGameArt.org under **CC0 1.0 Public Domain Dedication** — no restrictions on commercial use. Original works: "Town Theme RPG" by cynicmusic, "Tower Defense Theme" by DST, "Epic Boss Battle" by Juhani Junkala (SubspaceAudio). We only trimmed, looped (1.2 s equal-power crossfade) and loudness-normalized them (-16.4 LUFS, -1.5 dBTP ceiling).
+> - Background music (3 tracks, `assets/bgm-*.mp3`): 8-bit/arcade chiptune loops sourced from OpenGameArt.org under **CC0 1.0 Public Domain Dedication** — no restrictions on commercial use, no attribution required. Original works: "Stage 1" and "Boss Fight" from *4 Chiptunes (Adventure)* and "Level 1" from *5 Chiptunes (Action)*, all by **Juhani Junkala** (OpenGameArt account SubspaceAudio). We only trimmed at bar boundaries, looped with a 1.2 s equal-power crossfade and loudness-normalized them (-16.4 LUFS integrated, true peak below -1.5 dBTP, no clipping).
 > - Win/lose/draw voice clips (`assets/sfx-*.mp3`): synthesized locally with **Piper TTS** using the **`en_US-ljspeech-medium`** voice, trained on the **public-domain LJ Speech Dataset** (model repo: MIT). The accompanying fanfares are original code-synthesized audio. The build tool itself is not distributed in the app bundle.
 > - UI sound effects: generated at runtime by the game's own Web Audio code (original work). No sample files.
 > - Fonts: **Tossface** (Toss's own emoji font licence, loaded from jsDelivr CDN, not redistributed), **Pretendard** and system fonts referenced by name only, not bundled.

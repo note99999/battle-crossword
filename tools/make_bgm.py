@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """배경음악 3곡(assets/bgm-lobby.mp3 · bgm-play.mp3 · bgm-fever.mp3)을 만든다.
 
-원음은 OpenGameArt.org 에 CC0 1.0(퍼블릭 도메인)으로 공개된 게임 음악이고,
+원음은 OpenGameArt.org 에 CC0 1.0(퍼블릭 도메인)으로 공개된 아케이드·칩튠(8bit) 게임 음악이고,
 이 스크립트는 원음을 **편집·가공만** 한다(새 작곡 아님). 출처·라이선스는
 docs/AUDIO_LICENSES.md 에 적혀 있다.
 
@@ -14,9 +14,9 @@ docs/AUDIO_LICENSES.md 에 적혀 있다.
 
 사용법
   python3 tools/make_bgm.py \
-      --lobby  <TownTheme.mp3> \
-      --play   <DST-TowerDefenseTheme.mp3> \
-      --fever  <Juhani-BossBattle.wav>
+      --lobby  "Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg" \
+      --play   "Juhani Junkala [Retro Game Music Pack] Level 1.wav" \
+      --fever  "Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg"
 
 원음 파일은 저장소에 넣지 않는다(수십 MB). 내려받는 주소는 docs/AUDIO_LICENSES.md 참고.
 준비물: ffmpeg, numpy
@@ -39,11 +39,12 @@ TRUE_PEAK_DBTP = -1.5
 BITRATE = "112k"
 
 # 장면별 구간 설정: (시작 초, 마디 수, BPM) → 길이 = 마디수 * 4 * 60 / BPM
-#  lobby = 밝고 편안한 캐주얼 / play = 경쾌한 퍼즐 / fever = 빠른 긴박감
+#  lobby = 밝고 경쾌한 아케이드 타이틀(오락실 감성) / play = 신나는 아케이드 플레이 / fever = 빠르고 긴박한 보스전
+#  BPM·마디 수는 원음 길이가 정확히 마디 배수가 되도록 맞춘 값이다(원음은 모두 이음매 없이 반복되는 루프).
 TRACKS = {
-    "lobby": {"start": 0.0, "bars": 18, "bpm": 92.0},    # Town Theme RPG (cynicmusic)
-    "play": {"start": 0.0, "bars": 30, "bpm": 130.0},    # Tower Defense Theme (DST)
-    "fever": {"start": 0.0, "bars": 34, "bpm": 172.0},   # Epic Boss Battle (Juhani Junkala)
+    "lobby": {"start": 0.0, "bars": 22, "bpm": 140.0},   # Stage 1 — 4 Chiptunes (Adventure)
+    "play": {"start": 0.0, "bars": 21, "bpm": 90.5},    # Level 1 — 5 Chiptunes (Action)
+    "fever": {"start": 0.0, "bars": 40, "bpm": 174.0},  # Boss Fight — 4 Chiptunes (Adventure)
 }
 
 
@@ -147,6 +148,16 @@ def gain_to_target(src: pathlib.Path, dst: pathlib.Path) -> tuple[float, float, 
     return loud0, peak0, gain_db
 
 
+def encode(src: pathlib.Path, dst: pathlib.Path, gain_db: float = 0.0) -> None:
+    """WAV 를 44.1kHz 스테레오 112kbps MP3 로 인코딩한다(선택적으로 게인 적용)."""
+    af = ["-af", f"volume={gain_db:.2f}dB"] if abs(gain_db) > 0.005 else []
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(src), *af, "-c:a", "libmp3lame",
+         "-b:a", BITRATE, "-ar", str(SR), "-ac", "2", str(dst)],
+        check=True,
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lobby", required=True, type=pathlib.Path)
@@ -172,14 +183,21 @@ def main() -> None:
             loud0, peak0, gain_db = gain_to_target(raw, tmp / f"{scene}-norm.wav")
 
             dst = args.out / f"bgm-{scene}.mp3"
-            subprocess.run(
-                ["ffmpeg", "-v", "error", "-y", "-i", str(tmp / f"{scene}-norm.wav"), "-c:a", "libmp3lame",
-                 "-b:a", BITRATE, "-ar", str(SR), "-ac", "2", str(dst)],
-                check=True,
-            )
+            encode(tmp / f"{scene}-norm.wav", dst)
+            # MP3 인코딩 뒤 측정값은 WAV 단계와 0.2~0.5 dB 어긋난다.
+            # 배포 파일 자체가 목표 음량이 되도록 MP3를 재측정해 게인만 다시 맞춘다(최대 3회).
+            for _ in range(3):
+                loud, peak = measure(dst)
+                d = TARGET_LUFS - loud
+                if abs(d) < 0.05 and peak <= TRUE_PEAK_DBTP + 0.05:
+                    break
+                encode(tmp / f"{scene}-norm.wav", dst, gain_db=d)
+            else:
+                loud, peak = measure(dst)
             print(
                 f"bgm-{scene}.mp3  {len(loop) / SR:5.1f}s  {dst.stat().st_size / 1024:6.1f} KB  "
-                f"원음 {loud0:6.2f} LUFS / {peak0:5.2f} dBTP  게인 {gain_db:+.2f} dB  이음매 {seam:.6f}"
+                f"원음 {loud0:6.2f} LUFS / {peak0:5.2f} dBTP  게인 {gain_db:+.2f} dB  이음매 {seam:.6f}  "
+                f"MP3 {loud:.2f} LUFS / {peak:.2f} dBTP"
             )
 
 

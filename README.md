@@ -428,3 +428,7 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
     원음을 마디 배수로 잘라 1.2초 이퀄파워 크로스페이드 루프로 잇고 **-16.4 LUFS**·트루피크 -1.5 dBTP 로 맞췄다(`tools/make_bgm.py`).
   - 승패 보이스는 **edge-tts 를 완전히 걷어내고** Piper TTS + `en_US-ljspeech-medium`(LJ Speech = 퍼블릭 도메인)로 다시 만들었다(`tools/make_sfx.py`).
   - 출처·라이선스·가공 내용을 `docs/AUDIO_LICENSES.md` 한 장에 정리했다(스토어 심사 제출용 영문 요약 포함).
+- 2026-12-08 **BGM 을 CC0 아케이드 칩튠으로 교체** (`?v=20261208h`):
+  - 로비 `Stage 1`(140 BPM) · 플레이 `Level 1`(90.5 BPM) · 피버 `Boss Fight`(174 BPM) — 모두 Juhani Junkala 의 OpenGameArt **CC0 1.0** 칩튠 팩(`4 Chiptunes (Adventure)`·`5 Chiptunes (Action)`).
+  - 중세풍·오케스트라 계열이던 예전 3곡과 달리 8bit 오락실 감성으로 맞췄고, 마디 배수 컷(22·21·40마디) → 1.2초 크로스페이드 → **-16.4 LUFS**(MP3 재측정 보정, 트루피크 -3.0/-6.7/-3.7 dBTP)로 통일했다.
+  - 길이 37.7 / 55.7 / 55.2초, 3곡 합계 1.99 MB(112 kbps). 원저작자·원곡·직접 내려받기 주소는 `docs/AUDIO_LICENSES.md` 에 갱신.
