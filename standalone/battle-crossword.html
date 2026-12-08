@@ -3445,7 +3445,7 @@ body.kb-open {
   <!-- 카톡 공유 키 · GA4 측정 ID · Supabase 주소/키는 이 파일 한 줄만 고치면 된다 -->
   <!-- 익명 로그인 + profiles·matches 저장 + 랭킹 조회 -->
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
-  <!-- 가상 키보드가 올라왔을 때 화면 높이(--vv-h)와 판 크기를 맞춘다 -->
+  <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
 <script>
 // ============================================================
 //  배틀 가로세로 - 공유 설정
@@ -8236,6 +8236,7 @@ class BotRunner {
       return;
     }
 
+    const yBefore = window.scrollY;
     open = want;
     body.classList.toggle("kb-open", open);
 
@@ -8246,7 +8247,7 @@ class BotRunner {
         revealTimer = 0;
       }
       // 우리가 스크롤을 옮겼고 사용자가 그 뒤로 더 움직이지 않았다면 원래 자리로
-      if (autoScrolled && Math.abs(window.scrollY - autoScrolled) < 48) {
+      if (autoScrolled && Math.abs(yBefore - autoScrolled) < 48) {
         window.scrollTo(0, beforeScrollY);
       }
       autoScrolled = 0;
