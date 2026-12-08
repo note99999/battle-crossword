@@ -241,9 +241,33 @@
     return (text || "").normalize("NFC").replace(/\s+/g, "");
   }
 
+  // 숨은 화면의 입력창까지 iOS가 ^ v ✓ 폼 액세서리(키보드 위 이동 바) 대상으로 잡으면
+  // 그만큼 화면을 더 잡아먹는다. 지금 화면이 아닌 입력창은 inert + 탭 순서 제외로 잠근다 (값은 그대로 남는다).
+  function lockScreenInputs(screen, active) {
+    if (active) screen.removeAttribute("inert");
+    else screen.setAttribute("inert", "");
+    screen.querySelectorAll("input, textarea, select").forEach((el) => {
+      if (active) {
+        if (el.dataset.vpTab === "1") {
+          el.removeAttribute("tabindex");
+          delete el.dataset.vpTab;
+        }
+      } else if (!el.hasAttribute("tabindex")) {
+        el.setAttribute("tabindex", "-1");
+        el.dataset.vpTab = "1";
+      }
+    });
+  }
+
   function showScreen(name) {
-    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
+    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
+      const el = $("screen" + n);
+      el.classList.toggle("hidden", n !== name);
+      lockScreenInputs(el, n === name);
+    });
     window.scrollTo(0, 0);
+    // 키보드가 올라온 상태로 화면이 바뀌면 새 화면 기준으로 높이·판 크기를 다시 맞춘다
+    if (window.BCW_VP) BCW_VP.sync();
     // 배경음악: 게임 화면만 플레이, 나머지(홈·싱글 선택·친구와 대전·대기방)는 로비
     Sound.setBgmScene(name === "Game" ? "play" : "lobby");
   }
@@ -343,6 +367,8 @@
       score: n(p.score),
       clears: n(p.clears),
       wins: n(p.wins),
+      // 서버(submit_match)가 계산해 준 RP. 아직 못 받았으면 null (그때는 아래 합산식으로 센다)
+      rp: p.rp === null || p.rp === undefined || !Number.isFinite(Number(p.rp)) ? null : Math.max(0, Math.floor(Number(p.rp))),
     };
   }
   function saveProfile(p) {
@@ -365,17 +391,22 @@
       pct: next === null ? 100 : Math.max(0, Math.min(100, Math.round(((v - prev) / (next - prev)) * 100))),
     };
   }
-  // 명성 = 누적 점수 + 클리어×100 + 배틀 승×300
+  // 명성 = 서버가 계산한 RP(받아 두었으면 그것) 또는 누적 점수 + 클리어×100 + 배틀 승×300
   function rankInfo(p) {
+    const rp = p && p.rp;
+    if (rp !== null && rp !== undefined && Number.isFinite(Number(rp))) return rankFromPts(Number(rp));
     return rankFromPts((Number(p && p.score) || 0) + (Number(p && p.clears) || 0) * 100 + (Number(p && p.wins) || 0) * 300);
   }
   function addProfile(delta) {
     const before = readProfile();
     const wasIdx = rankInfo(before).idx;
     const add = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    const gain = add(delta && delta.score) + add(delta && delta.clears) * 100 + add(delta && delta.wins) * 300;
     before.score += add(delta && delta.score);
     before.clears += add(delta && delta.clears);
     before.wins += add(delta && delta.wins);
+    // 서버 RP 를 이미 받아 둔 기기면 같이 올려 둔다 (결과 제출 전까지 계급 표시가 어긋나지 않게)
+    if (before.rp !== null) before.rp += gain;
     saveProfile(before);
     const info = rankInfo(before);
     if (info.idx > wasIdx) {
@@ -421,14 +452,45 @@
     cloudTimer = setTimeout(() => window.SB.whenReady((api) => api.saveProfile(cloudSnapshot())), delay);
   }
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
+  // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
   // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
   function recordCloudMatch(info) {
     if (!window.SB) return;
-    const snap = cloudSnapshot();
     window.SB.whenReady(async (api) => {
-      await api.submitMatch(info);
-      await api.saveProfile(snap);
+      const res = await api.submitMatch(info);
+      if (res && res.ok) {
+        const row = res.row || {};
+        if (row.flag === "too_fast") {
+          toast("너무 빨리 끝나 이 판은 랭킹 점수에 안 들어갔어요");
+        } else if (row.flag === "daily_cap") {
+          toast("오늘 랭킹 점수 상한을 다 채웠어요", "var(--accent)");
+        }
+        applyServerRow(row);
+      } else if (res && res.reason === "offline") {
+        toast("로그인 전이라 이 판은 랭킹에 못 올렸어요", "var(--accent)");
+      } else if (!res || res.reason !== "no_function") {
+        toast("점수 저장 실패 · 네트워크를 확인해 주세요", "var(--danger)");
+      }
+      await api.saveProfile(cloudSnapshot());
     });
+  }
+  // 서버가 계산한 RP·승패·최고 점수를 이 기기 기록의 정본으로 삼는다.
+  // addProfile 로 이미 더해 둔 로컬 값에 다시 더하지 않고 '덮어쓰기'만 한다 (이중 합산 방지)
+  function applyServerRow(row) {
+    if (!row || !Number.isFinite(Number(row.rp))) return;
+    const prof = readProfile();
+    const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    saveProfile({
+      avatar: prof.avatar,
+      score: prof.score,
+      clears: prof.clears,
+      wins: int(row.wins),
+      rp: int(row.rp),
+    });
+    Store.setJSON("bcw_record", { w: int(row.wins), l: int(row.losses), d: int(row.draws) });
+    noteBestScore(row.best_score);
+    renderProfile();
+    renderHomeRecord();
   }
   // DB의 내 줄을 이 기기의 기록으로 삼는다 (새 기기 · 카카오 계정 전환)
   function adoptCloudProfile(row) {
@@ -436,7 +498,7 @@
     const wins = Math.max(0, Math.floor(Number(row.wins) || 0));
     const losses = Math.max(0, Math.floor(Number(row.losses) || 0));
     const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
-    saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins });
+    saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins, rp: Math.max(0, Math.floor(Number(row.rp) || 0)) });
     Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
     if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
     noteBestScore(row.best_score);
@@ -446,7 +508,7 @@
   }
   // 이 기기에서만 보이던 기록을 0으로 되돌린다 (로그아웃 · 다른 계정으로 전환)
   function resetLocalProgress() {
-    saveProfile({ avatar: readProfile().avatar, score: 0, clears: 0, wins: 0 });
+    saveProfile({ avatar: readProfile().avatar, score: 0, clears: 0, wins: 0, rp: 0 });
     Store.setJSON("bcw_record", { w: 0, l: 0, d: 0 });
     Store.remove(BEST_KEY);
     Store.remove("bcw_race_best");

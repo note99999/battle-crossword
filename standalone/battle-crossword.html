@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>배틀 가로세로 낱말맞추기</title>
   <style>
 /* 토스페이스(Tossface) 이모지 — 토스 공식 폰트 (토스 자체 라이선스: toss.im/tossface/copyright, github.com/toss/tossface)
@@ -3014,6 +3014,306 @@ html {
   text-align: center;
 }
 
+/* ================= 가상 키보드가 올라왔을 때 (body.kb-open) =================
+   js/viewport.js 가 visualViewport 높이를 --vv-h 에 넣고 body.kb-open 을 켠다.
+   화면을 키보드 위 실제 가용 영역에 고정하고, 남는 만큼 7×7 판을 줄여
+   상단 HUD · 뜻풀이 · 입력창 · 판 전체가 한 화면에 다 보이게 한다.
+   키보드가 닫히면 이 규칙은 하나도 적용되지 않는다 (평상시 UI 그대로). */
+body.kb-open {
+  position: fixed;
+  top: var(--vv-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--vv-h, 100%);
+  min-height: 0;
+  padding: 5px 8px;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+
+body.kb-open #screenGame {
+  height: 100%;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- 상단 바 · HUD ---- */
+body.kb-open #screenGame .bar {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+body.kb-open #screenGame .bar .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+body.kb-open #screenGame .bar h2 {
+  font-size: 12.5px;
+}
+
+body.kb-open #screenGame .header-stack {
+  gap: 4px;
+}
+
+body.kb-open #screenGame .single-mode-seg {
+  display: none;
+}
+
+body.kb-open #screenGame .stats-row {
+  gap: 4px;
+}
+
+body.kb-open #screenGame .stat-pill {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+body.kb-open #screenGame .theme-chips {
+  gap: 4px;
+  padding: 0 0 2px;
+}
+
+body.kb-open #screenGame .theme-chip {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+body.kb-open .battle-top {
+  gap: 4px;
+}
+
+body.kb-open .timer {
+  padding: 1px 8px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+body.kb-open .hint-left {
+  font-size: 11px;
+}
+
+body.kb-open .battle-rounds .race-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+body.kb-open .battle-rounds .race-pill b {
+  font-size: 11px;
+}
+
+body.kb-open .race-hud {
+  gap: 4px;
+}
+
+body.kb-open .race-hud .timer {
+  padding: 1px 8px;
+  font-size: 15px;
+}
+
+body.kb-open .race-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+body.kb-open .race-pill b {
+  font-size: 11px;
+}
+
+body.kb-open .emote-toggle {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+/* 점수판: 미니보드·글자를 줄여 한 줄 높이를 30px 안쪽으로 */
+body.kb-open .scoreboard {
+  gap: 4px;
+}
+
+body.kb-open .score-chip {
+  column-gap: 4px;
+  padding: 2px 4px;
+  border-radius: 9px;
+}
+
+body.kb-open .score-chip .sc-mid {
+  width: 24px;
+  max-width: 24px;
+}
+
+body.kb-open .score-chip .sc-score {
+  font-size: 13px;
+}
+
+body.kb-open .score-chip .sc-name {
+  font-size: 9px;
+}
+
+body.kb-open .score-chip .avatar-badge,
+body.kb-open .score-chip .avatar-emoji,
+body.kb-open .score-chip .rank-badge {
+  display: none;
+}
+
+body.kb-open .score-chip .sc-score .pclear,
+body.kb-open .score-chip .sc-score .combo {
+  font-size: 8px;
+}
+
+body.kb-open .team-total-box {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+body.kb-open .team-total-box b {
+  font-size: 13px;
+}
+
+body.kb-open .item-bar {
+  gap: 4px;
+}
+
+body.kb-open .item-slot {
+  padding: 2px;
+  border-radius: 7px;
+}
+
+body.kb-open .item-slot .it-icon {
+  font-size: 12px;
+}
+
+body.kb-open .item-slot .it-name {
+  display: none;
+}
+
+/* ---- 뜻풀이 배너 ---- */
+body.kb-open .clue-banner {
+  min-height: 0;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 12px;
+}
+
+body.kb-open .clue-header {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+body.kb-open .clue-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+body.kb-open .dir-toggle-btn {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+/* ---- 정답 입력 ---- */
+body.kb-open .answer-section {
+  gap: 4px;
+}
+
+body.kb-open #answerInput {
+  padding: 7px 10px;
+  border-width: 1.5px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+body.kb-open .submit-btn {
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+body.kb-open .answer-tools {
+  gap: 4px;
+}
+
+body.kb-open .answer-tools .action-btn {
+  padding: 4px 3px;
+  font-size: 11px;
+}
+
+/* ---- 퍼즐판: 남는 세로 공간에 맞춘 정사각형 (js 가 --grid-px 계산) ---- */
+body.kb-open .grid-wrapper {
+  flex: 1 1 0;
+  min-height: 140px;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+body.kb-open .crossword-grid {
+  width: var(--grid-px, 100%);
+  height: var(--grid-px, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  gap: 3px;
+}
+
+body.kb-open .grid-cell {
+  border-radius: 5px;
+  font-size: clamp(9px, calc(var(--grid-px, 300px) / 12.7), 20px);
+}
+
+body.kb-open .cell-number {
+  top: 0;
+  left: 2px;
+  font-size: 7.5px;
+}
+
+/* 전체 뜻풀이 목록은 판 아래라 키보드에 가린다. 키보드가 닫히면 다시 보인다 */
+body.kb-open .clues-drawer {
+  display: none;
+}
+
+/* 아주 낮은 화면(작은 폰 + 큰 키보드): 판이 우선이라 아이템 줄·모드 전환은 접는다.
+   키보드를 내리면 바로 돌아온다. */
+body.kb-open.kb-tight #screenGame .item-bar {
+  display: none;
+}
+
+body.kb-open.kb-tight .clue-banner {
+  padding: 3px 8px;
+}
+
+body.kb-open.kb-tight .clue-desc {
+  font-size: 11.5px;
+}
+
+body.kb-open.kb-tight #screenGame .stats-row {
+  display: none;
+}
+
+/* 아주 낮은 화면에서는 점수판의 미니보드까지 접고 이름·점수만 한 줄로 (판 자리를 더 준다) */
+body.kb-open.kb-tight .score-chip {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name score";
+  padding: 1px 5px;
+}
+
+body.kb-open.kb-tight .score-chip .sc-mid {
+  display: none;
+}
+
+body.kb-open.kb-tight .score-chip .sc-name {
+  font-size: 9.5px;
+}
+
+body.kb-open.kb-tight .score-chip .sc-score {
+  font-size: 12px;
+}
+
   </style>
 </head>
 <body>
@@ -3409,6 +3709,7 @@ html {
   <!-- 카톡 공유 키 · GA4 측정 ID · Supabase 주소/키는 이 파일 한 줄만 고치면 된다 -->
   <!-- 익명 로그인 + profiles·matches 저장 + 랭킹 조회 -->
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
+  <!-- 가상 키보드가 올라왔을 때 화면 높이(--vv-h)와 판 크기를 맞춘다 -->
 <script>
 // ============================================================
 //  배틀 가로세로 - 공유 설정
@@ -3862,9 +4163,22 @@ window.BCW_CONFIG = {
   };
 
   // 경기 한 판 제출 → 서버가 RP를 계산해 profiles·matches에 쓴다.
-  // 돌려주는 값: { rp, rp_delta, wins, losses, draws, best_score, flag } 또는 null
+  // 돌려주는 값
+  //   성공  { ok: true,  row: { rp, rp_delta, wins, losses, draws, best_score, flag } }
+  //   실패  { ok: false, reason: 'offline' | 'error' | 'no_function', row: null }
+  //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 예전 DB(직접 쓰기로 대신함)
+  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
+  // (같은 판이 두 번 들어가도 서버 쪽 시간 제한이 두 번째를 RP 0으로 막아 이중 집계되지 않는다)
+  const RETRY_MS = 500;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const transientError = (e) => {
+    if (!e) return false;
+    const code = String(e.code || "");
+    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
+    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  };
   SB.submitMatch = async (m) => {
-    if (!SB.enabled) return null;
+    if (!SB.enabled) return { ok: false, reason: "offline", row: null };
     const args = {
       p_mode: String((m && m.mode) || "duel").slice(0, 24),
       p_topic: String((m && m.topic) || "random").slice(0, 32),
@@ -3873,19 +4187,27 @@ window.BCW_CONFIG = {
       p_result: String((m && m.result) || "").slice(0, 12),
       p_game_id: m && m.gameId ? String(m.gameId).slice(0, 40) : null,
     };
-    try {
-      const { data, error } = await SB.client.rpc("submit_match", args);
-      if (noFunction(error)) {
-        SB.serverRp = false;
-        await legacyAddMatch(m);
-        return null;
+    let lastError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { data, error } = await SB.client.rpc("submit_match", args);
+        if (noFunction(error)) {
+          SB.serverRp = false;
+          await legacyAddMatch(m);
+          return { ok: false, reason: "no_function", row: null };
+        }
+        if (!error) {
+          SB.serverRp = true;
+          return { ok: true, row: (Array.isArray(data) ? data[0] : data) || null };
+        }
+        lastError = error;
+        if (!transientError(error)) break; // 잘못된 인자 같은 오류는 다시 보내도 같다
+      } catch (e) {
+        lastError = e;
       }
-      if (error) return null;
-      SB.serverRp = true;
-      return (Array.isArray(data) ? data[0] : data) || null;
-    } catch (e) {
-      return null;
+      if (attempt === 0) await sleep(RETRY_MS);
     }
+    return { ok: false, reason: "error", error: lastError, row: null };
   };
 
   // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)
@@ -7948,6 +8270,153 @@ class BotRunner {
 }
 
 
+/* 가상 키보드가 올라왔을 때 게임 화면을 "키보드 위에 실제로 보이는 높이"에 맞춘다.
+ *
+ * 왜 필요한가
+ * - iOS Safari(인스타·카톡 인앱 브라우저 포함)는 키보드가 올라와도 레이아웃 높이(100vh)를 줄이지 않는다.
+ *   그래서 화면 아래 절반을 키보드가 덮는데 판은 그 아래에 그려지고, 페이지는 입력창을 보여주려고
+ *   위로 밀려 상단 HUD까지 잘린다.
+ * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)와 위치(offsetTop)를 알려준다.
+ *   그 값을 --vv-h / --vv-top 으로 넘기고 body.kb-open 을 켜면 style.css 가 화면을 그 높이에 고정한다.
+ * - 판(7×7)은 남는 세로 공간에 맞춰 --grid-px 로 줄인다 (한 칸도 가려지지 않게).
+ *
+ * 판단 기준
+ * - 입력창에 포커스가 있고(editing) 보이는 높이가 평소보다 110px 넘게 줄었을 때만 '키보드 열림'으로 본다.
+ *   주소창이 접히는 정도(50~70px)나 데스크톱 창 크기 변경으로는 켜지지 않는다.
+ * - 평소 높이(maxH)는 입력창에 포커스가 없을 때 본 가장 큰 값이라, 안드로이드 크롬처럼
+ *   키보드가 innerHeight 자체를 줄이는 경우에도 같은 기준으로 잡힌다.
+ */
+(function () {
+  "use strict";
+
+  const root = document.documentElement;
+  const body = document.body;
+  const vv = window.visualViewport || null;
+  const KB_MIN = 110; // 이만큼 줄면 키보드가 올라온 것으로 본다
+  const TIGHT_H = 500; // 남은 높이가 이보다 작으면 아이템 줄 등 덜 급한 것도 접는다
+  const GRID_MIN = 84; // 아주 작은 화면에서도 판은 이만큼은 그린다 (그 아래는 화면 스크롤로 보정)
+  let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
+  let open = false;
+  let raf = 0;
+
+  function editing() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable === true;
+  }
+
+  function gameVisible() {
+    const g = document.getElementById("screenGame");
+    return !!g && !g.classList.contains("hidden");
+  }
+
+  function viewH() {
+    return vv ? vv.height : window.innerHeight;
+  }
+
+  function viewTop() {
+    return vv ? vv.offsetTop : 0;
+  }
+
+  // 남은 공간에 맞는 정사각형 판 크기를 재서 --grid-px 로 넘긴다
+  function fitBoard() {
+    const wrap = document.querySelector("#screenGame .grid-wrapper");
+    const grid = document.getElementById("grid");
+    if (!wrap || !grid) return;
+    const cs = getComputedStyle(wrap);
+    const availW = wrap.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const availH = wrap.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    if (availW <= 0 || availH <= 0) return;
+    const px = Math.max(GRID_MIN, Math.floor(Math.min(availW, availH)));
+    grid.style.setProperty("--grid-px", px + "px");
+
+    // 그래도 화면 밖으로 넘치는 아주 작은 화면이면 지금 고른 칸이 가운데 오게 스크롤한다
+    const r = grid.getBoundingClientRect();
+    const bottom = viewTop() + viewH();
+    if (r.bottom > bottom - 2 || r.top < viewTop() + 2) {
+      const active = grid.querySelector(".grid-cell.active") || grid;
+      try {
+        active.scrollIntoView({ block: "center", inline: "nearest" });
+      } catch (e) {
+        active.scrollIntoView();
+      }
+    }
+  }
+
+  function setVars() {
+    root.style.setProperty("--vv-h", viewH() + "px");
+    root.style.setProperty("--vv-top", viewTop() + "px");
+  }
+
+  function apply() {
+    raf = 0;
+    const h = viewH();
+    if (maxH === 0) maxH = Math.max(h, window.innerHeight);
+    if (!editing() && !open) maxH = Math.max(maxH, h, window.innerHeight);
+    const wantKb = editing() && h < Math.max(0, maxH - KB_MIN);
+    const want = wantKb && gameVisible();
+
+    if (want) setVars();
+    if (want !== open) {
+      open = want;
+      body.classList.toggle("kb-open", open);
+      if (!open) {
+        body.classList.remove("kb-tight");
+        root.style.removeProperty("--vv-h");
+        root.style.removeProperty("--vv-top");
+        const grid = document.getElementById("grid");
+        if (grid) grid.style.removeProperty("--grid-px");
+        return;
+      }
+      // iOS가 입력창을 보여주려고 페이지를 위로 밀어 상단 HUD를 잘라먹지 않게 기준점을 되돌린다
+      if (window.scrollY) window.scrollTo(0, 0);
+      document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: true } }));
+    }
+    if (!open) return;
+    // 많이 줄었으면(예: 3인치대 화면 + 큰 키보드) 아이템 줄처럼 덜 급한 것을 접어 판 자리를 더 준다
+    body.classList.toggle("kb-tight", h < TIGHT_H);
+    if (window.scrollY) window.scrollTo(0, 0);
+    fitBoard();
+  }
+
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(apply);
+  }
+
+  // 공개: 화면 전환·판 다시 그리기 뒤에 바로 한 번 맞출 때 쓴다
+  window.BCW_VP = {
+    sync: function () {
+      apply();
+    },
+    fitBoard: fitBoard,
+    isOpen: function () {
+      return open;
+    },
+  };
+
+  if (vv) {
+    vv.addEventListener("resize", schedule);
+    vv.addEventListener("scroll", schedule);
+  }
+  window.addEventListener("resize", schedule);
+  window.addEventListener("orientationchange", function () {
+    maxH = 0;
+    setTimeout(schedule, 60);
+  });
+  document.addEventListener("focusin", schedule);
+  document.addEventListener("focusout", schedule);
+  window.addEventListener("pageshow", schedule);
+
+  // 키보드가 천천히 올라오는 인앱 브라우저(인스타·카톡)를 위해 몇 번 더 맞춘다
+  [0, 80, 180, 320, 520].forEach(function (ms) {
+    setTimeout(schedule, ms);
+  });
+  schedule();
+})();
+
+
 (function () {
   "use strict";
 
@@ -8191,9 +8660,33 @@ class BotRunner {
     return (text || "").normalize("NFC").replace(/\s+/g, "");
   }
 
+  // 숨은 화면의 입력창까지 iOS가 ^ v ✓ 폼 액세서리(키보드 위 이동 바) 대상으로 잡으면
+  // 그만큼 화면을 더 잡아먹는다. 지금 화면이 아닌 입력창은 inert + 탭 순서 제외로 잠근다 (값은 그대로 남는다).
+  function lockScreenInputs(screen, active) {
+    if (active) screen.removeAttribute("inert");
+    else screen.setAttribute("inert", "");
+    screen.querySelectorAll("input, textarea, select").forEach((el) => {
+      if (active) {
+        if (el.dataset.vpTab === "1") {
+          el.removeAttribute("tabindex");
+          delete el.dataset.vpTab;
+        }
+      } else if (!el.hasAttribute("tabindex")) {
+        el.setAttribute("tabindex", "-1");
+        el.dataset.vpTab = "1";
+      }
+    });
+  }
+
   function showScreen(name) {
-    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => $("screen" + n).classList.toggle("hidden", n !== name));
+    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
+      const el = $("screen" + n);
+      el.classList.toggle("hidden", n !== name);
+      lockScreenInputs(el, n === name);
+    });
     window.scrollTo(0, 0);
+    // 키보드가 올라온 상태로 화면이 바뀌면 새 화면 기준으로 높이·판 크기를 다시 맞춘다
+    if (window.BCW_VP) BCW_VP.sync();
     // 배경음악: 게임 화면만 플레이, 나머지(홈·싱글 선택·친구와 대전·대기방)는 로비
     Sound.setBgmScene(name === "Game" ? "play" : "lobby");
   }
@@ -8293,6 +8786,8 @@ class BotRunner {
       score: n(p.score),
       clears: n(p.clears),
       wins: n(p.wins),
+      // 서버(submit_match)가 계산해 준 RP. 아직 못 받았으면 null (그때는 아래 합산식으로 센다)
+      rp: p.rp === null || p.rp === undefined || !Number.isFinite(Number(p.rp)) ? null : Math.max(0, Math.floor(Number(p.rp))),
     };
   }
   function saveProfile(p) {
@@ -8315,17 +8810,22 @@ class BotRunner {
       pct: next === null ? 100 : Math.max(0, Math.min(100, Math.round(((v - prev) / (next - prev)) * 100))),
     };
   }
-  // 명성 = 누적 점수 + 클리어×100 + 배틀 승×300
+  // 명성 = 서버가 계산한 RP(받아 두었으면 그것) 또는 누적 점수 + 클리어×100 + 배틀 승×300
   function rankInfo(p) {
+    const rp = p && p.rp;
+    if (rp !== null && rp !== undefined && Number.isFinite(Number(rp))) return rankFromPts(Number(rp));
     return rankFromPts((Number(p && p.score) || 0) + (Number(p && p.clears) || 0) * 100 + (Number(p && p.wins) || 0) * 300);
   }
   function addProfile(delta) {
     const before = readProfile();
     const wasIdx = rankInfo(before).idx;
     const add = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    const gain = add(delta && delta.score) + add(delta && delta.clears) * 100 + add(delta && delta.wins) * 300;
     before.score += add(delta && delta.score);
     before.clears += add(delta && delta.clears);
     before.wins += add(delta && delta.wins);
+    // 서버 RP 를 이미 받아 둔 기기면 같이 올려 둔다 (결과 제출 전까지 계급 표시가 어긋나지 않게)
+    if (before.rp !== null) before.rp += gain;
     saveProfile(before);
     const info = rankInfo(before);
     if (info.idx > wasIdx) {
@@ -8371,14 +8871,45 @@ class BotRunner {
     cloudTimer = setTimeout(() => window.SB.whenReady((api) => api.saveProfile(cloudSnapshot())), delay);
   }
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
+  // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
   // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
   function recordCloudMatch(info) {
     if (!window.SB) return;
-    const snap = cloudSnapshot();
     window.SB.whenReady(async (api) => {
-      await api.submitMatch(info);
-      await api.saveProfile(snap);
+      const res = await api.submitMatch(info);
+      if (res && res.ok) {
+        const row = res.row || {};
+        if (row.flag === "too_fast") {
+          toast("너무 빨리 끝나 이 판은 랭킹 점수에 안 들어갔어요");
+        } else if (row.flag === "daily_cap") {
+          toast("오늘 랭킹 점수 상한을 다 채웠어요", "var(--accent)");
+        }
+        applyServerRow(row);
+      } else if (res && res.reason === "offline") {
+        toast("로그인 전이라 이 판은 랭킹에 못 올렸어요", "var(--accent)");
+      } else if (!res || res.reason !== "no_function") {
+        toast("점수 저장 실패 · 네트워크를 확인해 주세요", "var(--danger)");
+      }
+      await api.saveProfile(cloudSnapshot());
     });
+  }
+  // 서버가 계산한 RP·승패·최고 점수를 이 기기 기록의 정본으로 삼는다.
+  // addProfile 로 이미 더해 둔 로컬 값에 다시 더하지 않고 '덮어쓰기'만 한다 (이중 합산 방지)
+  function applyServerRow(row) {
+    if (!row || !Number.isFinite(Number(row.rp))) return;
+    const prof = readProfile();
+    const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    saveProfile({
+      avatar: prof.avatar,
+      score: prof.score,
+      clears: prof.clears,
+      wins: int(row.wins),
+      rp: int(row.rp),
+    });
+    Store.setJSON("bcw_record", { w: int(row.wins), l: int(row.losses), d: int(row.draws) });
+    noteBestScore(row.best_score);
+    renderProfile();
+    renderHomeRecord();
   }
   // DB의 내 줄을 이 기기의 기록으로 삼는다 (새 기기 · 카카오 계정 전환)
   function adoptCloudProfile(row) {
@@ -8386,7 +8917,7 @@ class BotRunner {
     const wins = Math.max(0, Math.floor(Number(row.wins) || 0));
     const losses = Math.max(0, Math.floor(Number(row.losses) || 0));
     const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
-    saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins });
+    saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins, rp: Math.max(0, Math.floor(Number(row.rp) || 0)) });
     Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
     if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
     noteBestScore(row.best_score);
@@ -8396,7 +8927,7 @@ class BotRunner {
   }
   // 이 기기에서만 보이던 기록을 0으로 되돌린다 (로그아웃 · 다른 계정으로 전환)
   function resetLocalProgress() {
-    saveProfile({ avatar: readProfile().avatar, score: 0, clears: 0, wins: 0 });
+    saveProfile({ avatar: readProfile().avatar, score: 0, clears: 0, wins: 0, rp: 0 });
     Store.setJSON("bcw_record", { w: 0, l: 0, d: 0 });
     Store.remove(BEST_KEY);
     Store.remove("bcw_race_best");

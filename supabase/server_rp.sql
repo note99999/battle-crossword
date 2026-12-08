@@ -10,7 +10,8 @@
 --   2) matches: 앱이 직접 넣지 못한다. submit_match()만 넣는다.
 --   3) submit_match(): 경기 결과(모드·점수·CLEAR 수·승패)를 받아 서버가 RP를 계산한다.
 --      - 한 판 상한: 점수 5,000 · CLEAR 10번 (자유 모드 클리어는 +100 고정)
---      - 시간 제한 판(3분)은 150초 안에 두 번 못 낸다, 자유 모드 클리어는 20초
+--      - 너무 빨리 다시 낸 판은 RP·승패에 안 넣는다: 시간 제한 판(배틀·타임어택) 45초, 자유 모드 클리어 15초
+--        (3분짜리 판을 1~2분 만에 끝내고 바로 다음 판을 해도 점수가 남도록 150초 → 45초로 줄였다)
 --      - 하루(한국 시간) RP 상한 15,000
 --      - 막히면 오류 대신 RP 0으로 기록하고 이유(flag)를 남긴다 (너무 빨리 낸 판은 승패·최고 점수에도 안 넣는다)
 --   4) 정책(RLS): 이 두 표의 기존 정책을 지우고 아래 것만 둔다
@@ -133,12 +134,12 @@ begin
     delta := sc + cl * 100 + (case when res = 'win' then 300 else 0 end);
   end if;
 
-  -- 너무 빨리 다시 낸 판 (3분짜리 판은 150초, 자유 모드 클리어는 20초)
+  -- 너무 빨리 다시 낸 판 (배틀·타임어택은 45초, 자유 모드 클리어는 15초)
   select max(m.created_at) into last_at
   from matches m
   where m.player_id = uid
     and ((is_free and m.mode = 'single') or (not is_free and m.mode <> 'single'));
-  if last_at is not null and now() - last_at < (case when is_free then interval '20 seconds' else interval '150 seconds' end) then
+  if last_at is not null and now() - last_at < (case when is_free then interval '15 seconds' else interval '45 seconds' end) then
     delta := 0;
     counts := false;
     why := 'too_fast';

@@ -2829,3 +2829,303 @@ html {
   color: var(--text-muted);
   text-align: center;
 }
+
+/* ================= 가상 키보드가 올라왔을 때 (body.kb-open) =================
+   js/viewport.js 가 visualViewport 높이를 --vv-h 에 넣고 body.kb-open 을 켠다.
+   화면을 키보드 위 실제 가용 영역에 고정하고, 남는 만큼 7×7 판을 줄여
+   상단 HUD · 뜻풀이 · 입력창 · 판 전체가 한 화면에 다 보이게 한다.
+   키보드가 닫히면 이 규칙은 하나도 적용되지 않는다 (평상시 UI 그대로). */
+body.kb-open {
+  position: fixed;
+  top: var(--vv-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--vv-h, 100%);
+  min-height: 0;
+  padding: 5px 8px;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+
+body.kb-open #screenGame {
+  height: 100%;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- 상단 바 · HUD ---- */
+body.kb-open #screenGame .bar {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+body.kb-open #screenGame .bar .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+body.kb-open #screenGame .bar h2 {
+  font-size: 12.5px;
+}
+
+body.kb-open #screenGame .header-stack {
+  gap: 4px;
+}
+
+body.kb-open #screenGame .single-mode-seg {
+  display: none;
+}
+
+body.kb-open #screenGame .stats-row {
+  gap: 4px;
+}
+
+body.kb-open #screenGame .stat-pill {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+body.kb-open #screenGame .theme-chips {
+  gap: 4px;
+  padding: 0 0 2px;
+}
+
+body.kb-open #screenGame .theme-chip {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+body.kb-open .battle-top {
+  gap: 4px;
+}
+
+body.kb-open .timer {
+  padding: 1px 8px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+body.kb-open .hint-left {
+  font-size: 11px;
+}
+
+body.kb-open .battle-rounds .race-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+body.kb-open .battle-rounds .race-pill b {
+  font-size: 11px;
+}
+
+body.kb-open .race-hud {
+  gap: 4px;
+}
+
+body.kb-open .race-hud .timer {
+  padding: 1px 8px;
+  font-size: 15px;
+}
+
+body.kb-open .race-pill {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+body.kb-open .race-pill b {
+  font-size: 11px;
+}
+
+body.kb-open .emote-toggle {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+/* 점수판: 미니보드·글자를 줄여 한 줄 높이를 30px 안쪽으로 */
+body.kb-open .scoreboard {
+  gap: 4px;
+}
+
+body.kb-open .score-chip {
+  column-gap: 4px;
+  padding: 2px 4px;
+  border-radius: 9px;
+}
+
+body.kb-open .score-chip .sc-mid {
+  width: 24px;
+  max-width: 24px;
+}
+
+body.kb-open .score-chip .sc-score {
+  font-size: 13px;
+}
+
+body.kb-open .score-chip .sc-name {
+  font-size: 9px;
+}
+
+body.kb-open .score-chip .avatar-badge,
+body.kb-open .score-chip .avatar-emoji,
+body.kb-open .score-chip .rank-badge {
+  display: none;
+}
+
+body.kb-open .score-chip .sc-score .pclear,
+body.kb-open .score-chip .sc-score .combo {
+  font-size: 8px;
+}
+
+body.kb-open .team-total-box {
+  padding: 3px 8px;
+  font-size: 10.5px;
+}
+
+body.kb-open .team-total-box b {
+  font-size: 13px;
+}
+
+body.kb-open .item-bar {
+  gap: 4px;
+}
+
+body.kb-open .item-slot {
+  padding: 2px;
+  border-radius: 7px;
+}
+
+body.kb-open .item-slot .it-icon {
+  font-size: 12px;
+}
+
+body.kb-open .item-slot .it-name {
+  display: none;
+}
+
+/* ---- 뜻풀이 배너 ---- */
+body.kb-open .clue-banner {
+  min-height: 0;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 12px;
+}
+
+body.kb-open .clue-header {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+
+body.kb-open .clue-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+body.kb-open .dir-toggle-btn {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+/* ---- 정답 입력 ---- */
+body.kb-open .answer-section {
+  gap: 4px;
+}
+
+body.kb-open #answerInput {
+  padding: 7px 10px;
+  border-width: 1.5px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+body.kb-open .submit-btn {
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+body.kb-open .answer-tools {
+  gap: 4px;
+}
+
+body.kb-open .answer-tools .action-btn {
+  padding: 4px 3px;
+  font-size: 11px;
+}
+
+/* ---- 퍼즐판: 남는 세로 공간에 맞춘 정사각형 (js 가 --grid-px 계산) ---- */
+body.kb-open .grid-wrapper {
+  flex: 1 1 0;
+  min-height: 140px;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+body.kb-open .crossword-grid {
+  width: var(--grid-px, 100%);
+  height: var(--grid-px, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  gap: 3px;
+}
+
+body.kb-open .grid-cell {
+  border-radius: 5px;
+  font-size: clamp(9px, calc(var(--grid-px, 300px) / 12.7), 20px);
+}
+
+body.kb-open .cell-number {
+  top: 0;
+  left: 2px;
+  font-size: 7.5px;
+}
+
+/* 전체 뜻풀이 목록은 판 아래라 키보드에 가린다. 키보드가 닫히면 다시 보인다 */
+body.kb-open .clues-drawer {
+  display: none;
+}
+
+/* 아주 낮은 화면(작은 폰 + 큰 키보드): 판이 우선이라 아이템 줄·모드 전환은 접는다.
+   키보드를 내리면 바로 돌아온다. */
+body.kb-open.kb-tight #screenGame .item-bar {
+  display: none;
+}
+
+body.kb-open.kb-tight .clue-banner {
+  padding: 3px 8px;
+}
+
+body.kb-open.kb-tight .clue-desc {
+  font-size: 11.5px;
+}
+
+body.kb-open.kb-tight #screenGame .stats-row {
+  display: none;
+}
+
+/* 아주 낮은 화면에서는 점수판의 미니보드까지 접고 이름·점수만 한 줄로 (판 자리를 더 준다) */
+body.kb-open.kb-tight .score-chip {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name score";
+  padding: 1px 5px;
+}
+
+body.kb-open.kb-tight .score-chip .sc-mid {
+  display: none;
+}
+
+body.kb-open.kb-tight .score-chip .sc-name {
+  font-size: 9.5px;
+}
+
+body.kb-open.kb-tight .score-chip .sc-score {
+  font-size: 12px;
+}
