@@ -78,6 +78,10 @@ def main():
 
     # ---------- 닉네임 (이메일 노출 금지) ----------
     check("app: 닉네임 입력에서 이메일 차단", "nameIsEmail(v)" in APP and '닉네임에는 이메일 주소를 쓸 수 없어요' in APP)
+    check(
+        "app: 이메일 붙여넣기는 beforeinput 에서 먼저 막음(maxlength 로 잘리기 전)",
+        APP.count('addEventListener("beforeinput", guardNameInput)') == 2 and "data.indexOf(\"@\") < 0" in APP and "e.preventDefault();" in APP,
+    )
     check("app: 두 입력칸이 같은 처리", APP.count("applyNameInput(e.target, e.target.value)") == 2)
     check("app: 자동 닉네임은 suggestNickname", "ev.suggestNickname" in APP and "split(\"@\")[0]" not in APP)
     check("sb: 이메일 형태 판별", "const isEmailLike" in SB and "SB.isEmailLike" in SB)
