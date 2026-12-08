@@ -1614,6 +1614,113 @@
     }
   }
 
+  // ---------- 결과 자랑 복사 (워들식 7×7 이모지 그리드) ----------
+  // 판 상태를 그대로 이모지 격자로: 막힌 칸 ⬛ · 빈 칸 ⬜ · 내 칸 🟦 · 상대/AI 🟥🟨🟩
+  // (그리는 규칙은 js/share.js, 여기서는 지금 판을 그 모양으로 옮겨 준다)
+  const Share = window.BCWShare || null;
+
+  function resultRows() {
+    const b = S.board;
+    if (!b || !Share) return [];
+    const size = b.size || 7;
+    const cfg = modeCfg();
+    const teamMode = !!(cfg && cfg.teamMode);
+    const players = S.players.map((p) => ({ id: p.id, team: p.team }));
+    const meId = (S.me && S.me.id) || "me";
+    const cells = [];
+    for (let r = 0; r < size; r++) {
+      const row = [];
+      for (let c = 0; c < size; c++) {
+        const k = key(r, c);
+        const letter = b.isLetter(k);
+        row.push({ letter, owner: letter ? b.cellOwner(k) || null : null });
+      }
+      cells.push(row);
+    }
+    return Share.buildRows(cells, size, players, meId, teamMode);
+  }
+
+  const OUTCOME_KO = { win: "승리", lose: "패배", draw: "무승부" };
+
+  // 어느 판인지: "AI 1:1" · "친구와 대결 2:2 (AI 1명)" 처럼
+  function battleModeLabel() {
+    if (isOnline()) {
+      const n = S.players.length;
+      const bots = S.players.filter((p) => p.isBot).length;
+      const shape = S.onlineCfg && S.onlineCfg.teamMode ? "2:2" : n === 2 ? "1:1" : `${n}인`;
+      return `친구와 대결 ${shape}${bots ? ` (AI ${bots}명)` : ""}`;
+    }
+    return { duel: "AI 1:1", ffa4: "AI 1:1:1:1", team22: "AI 2:2" }[S.mode] || "AI 대결";
+  }
+
+  // 배틀(CPU·AI·친구와 대전) 결과 자랑 글
+  function battleShareText(res, rpDelta) {
+    if (!Share) return "";
+    const score = (S.me && S.me.score) || 0;
+    const clears = (S.me && S.me.roundClears) || 0;
+    const round = S.race ? S.race.round : 0;
+    const rp = Math.max(0, Number(rpDelta) || 0);
+    const title = `배틀 가로세로 · ${battleModeLabel()} ${OUTCOME_KO[res.outcome] || "결과"}${rp ? ` (+${rp} RP)` : ""}`;
+    const summary = `${Share.num(score)}점` + (round > 1 ? ` · ROUND ${round}` : "") + (clears ? ` · 클리어 ${clears}번` : "");
+    return Share.shareText({ title, summary, rows: resultRows() });
+  }
+
+  // 싱글 타임어택 결과 자랑 글
+  function raceShareText(total, rounds, round, isBest, best) {
+    if (!Share) return "";
+    const title = `배틀 가로세로 · 타임어택 ${Share.num(total)}점`;
+    const summary = `클리어 ${rounds}번 · ROUND ${round}까지 · ${isBest && total > 0 ? "🎉 최고 기록!" : `최고 ${Share.num(best)}점`}`;
+    return Share.shareText({ title, summary, rows: resultRows() });
+  }
+
+  // 싱글 자유 모드 퍼즐 완성
+  function singleShareText(clearTotal, rpDelta) {
+    if (!Share) return "";
+    const words = (S.board && S.board.words.length) || 0;
+    const rp = Math.max(0, Number(rpDelta) || 0);
+    const title = `배틀 가로세로 · 싱글 자유 퍼즐 완성${rp ? ` (+${rp} RP)` : ""}`;
+    const summary = `단어 ${words}개 모두 맞힘 · 누적 ${Share.num(clearTotal)}개 클리어`;
+    return Share.shareText({ title, summary, rows: resultRows() });
+  }
+
+  // 클립보드 복사: 최신 API → 안 되면 execCommand (카톡·인앱 브라우저가 앞의 방법을 막는 경우가 있다)
+  async function copyToClipboard(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand && document.execCommand("copy");
+      ta.remove();
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // 결과 자랑 복사 버튼 → 복사하고 토스트로 알린다
+  async function copyResultShare(text, channel) {
+    const ok = await copyToClipboard(text);
+    toast(
+      ok ? "📋 결과를 복사했어요! 카톡에 붙여넣기 하세요" : "복사하지 못했어요. 화면을 길게 눌러 복사해 주세요",
+      ok ? "var(--accent)" : "var(--danger)"
+    );
+    track("share_copy", { channel: channel || "result", ok });
+    return ok;
+  }
+
   function computeResult() {
     const cfg = modeCfg();
     const row = (p, label) =>
@@ -1688,6 +1795,7 @@
     const online = isOnline();
     const res = computeResult();
     const race = S.race;
+    let rpDelta = 0;
     Sound.setBgmScene("lobby"); // 결과 화면부터는 로비 음악
     if (record) {
       const rpBefore = rankInfo(readProfile()).pts;
@@ -1696,15 +1804,19 @@
       addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
       const myScore = (S.me && S.me.score) || 0;
       noteBestScore(myScore);
-      const aiMode = S.mode === "team22" ? "ai-team22" : S.mode === "ffa4" ? "ai-ffa4" : "ai-duel";
+      // AI가 한 명이라도 낀 판(빠른 대전에서 AI로 채운 판 포함)은 AI 대전 모드로 보낸다 — RP 규칙은 같다
+      const aiMode = (m) => (QW ? QW.aiMode(m) : m === "team22" ? "ai-team22" : m === "ffa" || m === "ffa4" ? "ai-ffa4" : "ai-duel");
+      const hasBot = S.players.some((p) => p.isBot);
+      const mode = online ? (hasBot ? aiMode(ON.rmode) : ON.rmode) : aiMode(S.mode);
+      rpDelta = rankInfo(readProfile()).pts - rpBefore;
       recordCloudMatch({
-        mode: online ? ON.rmode : aiMode,
+        mode,
         topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || raceTheme(),
         score: myScore,
         clears: (S.me && S.me.roundClears) || 0,
         result: res.outcome,
         gameId: online ? ON.gameId : null,
-        rpDelta: rankInfo(readProfile()).pts - rpBefore,
+        rpDelta,
       });
     }
     Sound.play(res.outcome);
@@ -1723,6 +1835,7 @@
         res.html +
         `<div class="res-actions">
           <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 결과 카톡으로 자랑하기</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
           ${online ? '<button type="button" class="invite-btn" id="resLobbyBtn">대기실로</button>' : ""}
         </div>`,
       // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
@@ -1733,7 +1846,9 @@
         : { label: "한 판 더!", onClick: () => { closeModal(); startBattle(); } },
       secondary: { label: online ? "방 나가기" : "홈으로", onClick: goHome },
     });
+    const copyText = battleShareText(res, rpDelta);
     $("resShareBtn").onclick = () => shareResult(res);
+    $("resCopyBtn").onclick = () => copyResultShare(copyText, online ? "battle_online" : "battle_ai");
     if (online) {
       ON.againIds = new Set();
       $("resLobbyBtn").onclick = () => {
@@ -1879,16 +1994,18 @@
     const hintLimit = Math.floor(letters / 4);
     const hintsUsed = S.board.hinted.size;
     const counted = hintsUsed <= hintLimit;
+    let rpDelta = 0;
     if (counted) {
       const rpBefore = rankInfo(readProfile()).pts;
       addProfile({ clears: 1 });
+      rpDelta = rankInfo(readProfile()).pts - rpBefore;
       recordCloudMatch({
         mode: "single",
         topic: puzzle.themeId,
         score: 0,
         clears: 1,
         result: "clear",
-        rpDelta: rankInfo(readProfile()).pts - rpBefore,
+        rpDelta,
       });
     }
     Sound.play("win");
@@ -1899,9 +2016,14 @@
       desc:
         `${esc(puzzle.emoji || "")} ${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>` +
         (counted ? "" : `<br><small>힌트를 ${hintsUsed}번 써서 이번 판은 계급 점수에 안 들어가요 (${hintLimit}번까지 인정)</small>`),
+      bodyHtml: `<div class="res-actions">
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
+        </div>`,
       primary: { label: "🎲 새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
+    const copyText = singleShareText(clears.total, rpDelta);
+    $("resCopyBtn").onclick = () => copyResultShare(copyText, "single");
   }
 
   // 지금 퍼즐을 버리고 새로 짤 때, 풀던 게 있으면 먼저 물어본다
@@ -2057,10 +2179,15 @@
       }`,
       bodyHtml: `<div class="race-result">${rankBadge(info.rank, "sm")}<span>${info.rank} 계급 · ${
         info.next === null ? "최고 계급" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`
-      }</span></div>`,
+      }</span></div>
+        <div class="res-actions">
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
+        </div>`,
       primary: { label: "한 번 더", onClick: () => { closeModal(); startSingleRace(); } },
       secondary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
     });
+    const copyText = raceShareText(total, rounds, r.round, isBest, best);
+    $("resCopyBtn").onclick = () => copyResultShare(copyText, "race");
   }
 
   // ---------- 단어 선택 ----------
@@ -2643,6 +2770,8 @@
     lastRoundMsg: null, // 방장: 마지막으로 보낸 다음 판 (놓친 손님에게 다시 보낸다)
     isPublic: false, // 공개 방 (빠른 대전 목록에 보인다)
     needTimer: null,
+    quickWaitAt: 0, // 빠른 대전으로 공개 방을 만들고 기다리기 시작한 시각 (15초 뒤 AI 채우기 버튼)
+    quickWaitTimer: null,
   };
   if (ON.theme !== RANDOM_THEME && !themeById(ON.theme)) ON.theme = RANDOM_THEME;
 
@@ -2839,6 +2968,7 @@
     clearInterval(ON.joinTimer);
     ON.pending.forEach(clearTimeout);
     ON.pending.clear();
+    stopQuickWait();
     ON.phase = "idle";
     ON.isHost = false;
     ON.hostId = null;
@@ -3448,6 +3578,8 @@
       wait.classList.remove("hidden");
       wait.textContent = ON.hostPhase === "game" ? "지금 판이 진행 중이에요. 다음 판에 같이 해요!" : "방장이 시작하기를 기다리는 중…";
     }
+    // 빠른 대전 대기: 15초 카운트다운과 AI 채우기 버튼
+    renderQuickWait();
   }
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
@@ -3563,6 +3695,8 @@
     if (teamMode && (parts.every((p) => p.seat < 2) || parts.every((p) => p.seat >= 2))) {
       return toast("2:2 팀전은 블루·레드 팀에 한 명씩 있어야 해요", "var(--danger)");
     }
+    // 진짜 시작할 때만 빠른 대전 대기(카운트다운·AI 버튼)를 끈다
+    stopQuickWait();
     const players = parts.map(({ seat, s }, i) => {
       const team = teamMode ? (seat < 2 ? 0 : 1) : i;
       const teamSeats = teamMode ? parts.filter((p) => (p.seat < 2 ? 0 : 1) === team) : [];
@@ -3947,6 +4081,72 @@
     });
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------- 빠른 대전 15초 대기 → AI 난입 ----------
+  // 빠른 대전으로 공개 방을 만들면 15초를 세고, 그동안 정원이 안 차면
+  // 대기 화면에 "빈자리 AI 채워서 바로 시작" 버튼을 보여 준다. 사람으로 정원이 차면 기다리지 않고 바로 시작한다.
+  // (15초·버튼 노출·정원 판단은 js/quickwait.js)
+  const QW = window.BCWQuickWait || null;
+  const quickWaitState = () =>
+    QW
+      ? QW.state({
+          host: ON.isHost,
+          phase: ON.phase,
+          startedAt: ON.quickWaitAt,
+          now: Date.now(),
+          people: participantCount(),
+          capacity: roomCapacity(),
+        })
+      : { waiting: false, show: false, left: 0, ready: false, full: false, empty: 0 };
+
+  function startQuickWait() {
+    stopQuickWait();
+    ON.quickWaitAt = Date.now();
+    ON.quickWaitTimer = setInterval(quickWaitTick, 1000);
+    renderQuickWait();
+  }
+  function stopQuickWait() {
+    clearInterval(ON.quickWaitTimer);
+    ON.quickWaitTimer = null;
+    ON.quickWaitAt = 0;
+    const box = $("roomAiFill");
+    if (box) box.classList.add("hidden");
+    const btn = $("roomAiFillBtn");
+    if (btn) btn.classList.add("hidden");
+  }
+  function quickWaitTick() {
+    if (!ON.isHost || ON.phase !== "lobby" || !ON.quickWaitAt || !ON.room) return stopQuickWait();
+    // 이미 사람으로 꽉 찼으면 기다리지 않고 바로 시작
+    if (quickWaitState().full) {
+      stopQuickWait();
+      toast("🎉 인원이 다 모였어요! 바로 시작할게요");
+      hostStart();
+      return;
+    }
+    renderQuickWait();
+  }
+  // 대기 안내: 15초 전에는 남은 초, 지나면 AI 채우기 버튼
+  function renderQuickWait() {
+    const box = $("roomAiFill");
+    if (!box) return;
+    const st = quickWaitState();
+    box.classList.toggle("hidden", !st.show);
+    if (!st.show) return;
+    $("roomAiFillNote").textContent = st.ready
+      ? `🤖 ${st.empty}자리가 비어 있어요. AI로 채우면 지금 바로 시작!`
+      : `⏳ ${st.left}초 뒤에 빈자리를 AI로 채울 수 있어요`;
+    $("roomAiFillBtn").classList.toggle("hidden", !st.ready);
+  }
+  // 버튼: 빈자리를 AI로 채우고 바로 시작 (방장)
+  function fillEmptySeatsWithAI() {
+    if (!ON.isHost || ON.phase === "game") return;
+    const empty = QW ? QW.emptySeats(ON.seats, roomCapacity()) : [];
+    if (!empty.length) {
+      toast("빈자리가 없어요. 바로 시작할게요");
+    }
+    empty.forEach((seat) => addBotAt(seat));
+    hostStart(); // 시작까지 가면 hostStart가 대기(타이머·버튼)를 끈다
+  }
   // 빠른 대전을 기다리는 중에 홈으로 나가거나 직접 방에 들어가면 취소된다
   let quickToken = 0;
   const quickCancelled = (t) => t !== quickToken || $("screenOnline").classList.contains("hidden") || ON.phase !== "idle";
@@ -3972,7 +4172,10 @@
         await joinRoom(r.code);
       } else {
         await createRoom({ public: true });
-        if (ON.isHost) toast("열린 방이 없어서 공개 방을 만들었어요. 누가 들어오면 시작하세요!");
+        if (ON.isHost) {
+          toast("열린 방이 없어서 공개 방을 만들었어요. 15초 뒤엔 AI로 채워 바로 시작할 수 있어요!");
+          startQuickWait();
+        }
       }
     } finally {
       btn.disabled = false;
@@ -4078,6 +4281,7 @@
   $("onlineBack").addEventListener("click", goHome);
   $("createRoomBtn").addEventListener("click", () => createRoom());
   $("quickMatchBtn").addEventListener("click", quickMatch);
+  $("roomAiFillBtn").addEventListener("click", fillEmptySeatsWithAI);
   $("publicToggle").addEventListener("change", (e) => {
     if (!ON.isHost) return;
     ON.isPublic = e.target.checked;
