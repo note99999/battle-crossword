@@ -149,6 +149,10 @@
     const win = w(), doc = d();
     const grid = doc.getElementById('grid');
     const visibleH = Math.round(win.visualViewport.height);
+    // 이 페이지 버튼을 누르면 입력창 포커스가 빠져 키보드 상태가 풀린다 → 다시 포커스해서 키보드 상태로 돌리고,
+    // 자동 위치 맞추기(260·700ms)가 끝난 뒤에 스크롤한다
+    doc.getElementById('answerInput').focus({ preventScroll: true });
+    await wait(950);
     const r = grid.getBoundingClientRect();
     const delta = r.bottom - (visibleH - 10);
     if (delta > 0) win.scrollBy(0, delta);
@@ -156,12 +160,15 @@
     const g = grid.getBoundingClientRect();
     const ans = doc.getElementById('answerInput').getBoundingClientRect();
     log('판 아랫줄까지 스크롤 · scrollY=' + Math.round(win.scrollY)
+      + ' · body=' + doc.body.className
       + ' · board y ' + Math.round(g.top) + '~' + Math.round(g.bottom) + ' (보이는 ' + visibleH + ')'
       + ' · 입력창 y ' + Math.round(ans.top) + '~' + Math.round(ans.bottom));
   };
 
   document.getElementById('scrollEnd').onclick = async () => {
-    const win = w();
+    const win = w(), doc = d();
+    doc.getElementById('answerInput').focus({ preventScroll: true });
+    await wait(950);
     win.scrollTo(0, win.document.documentElement.scrollHeight);
     await wait(250);
     log('맨 아래까지 스크롤 · scrollY=' + Math.round(win.scrollY)
