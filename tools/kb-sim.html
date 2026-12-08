@@ -27,6 +27,8 @@
   <button id="android" type="button">2c. 안드로이드 키보드 (프레임 430)</button>
   <button id="close" type="button">3. 키보드 내림</button>
   <button id="measure" type="button">4. 측정</button>
+  <button id="scrollBottomRow" type="button">5. 판 아랫줄까지 스크롤</button>
+  <button id="scrollEnd" type="button">6. 맨 아래까지 스크롤</button>
 </div>
 <div><iframe id="sim" width="390" height="844" title="게임 화면"></iframe></div>
 <pre id="out">준비 중…</pre>
@@ -140,6 +142,30 @@
     f.height = H; f.style.height = H + 'px';
     await wait(1000);
     log('kb closed · body=' + doc.body.className + ' · scrollY=' + Math.round(w().scrollY));
+  };
+
+  // 손가락 스크롤로 가려진 부분을 끌어올릴 수 있는지 확인한다
+  document.getElementById('scrollBottomRow').onclick = async () => {
+    const win = w(), doc = d();
+    const grid = doc.getElementById('grid');
+    const visibleH = Math.round(win.visualViewport.height);
+    const r = grid.getBoundingClientRect();
+    const delta = r.bottom - (visibleH - 10);
+    if (delta > 0) win.scrollBy(0, delta);
+    await wait(250);
+    const g = grid.getBoundingClientRect();
+    const ans = doc.getElementById('answerInput').getBoundingClientRect();
+    log('판 아랫줄까지 스크롤 · scrollY=' + Math.round(win.scrollY)
+      + ' · board y ' + Math.round(g.top) + '~' + Math.round(g.bottom) + ' (보이는 ' + visibleH + ')'
+      + ' · 입력창 y ' + Math.round(ans.top) + '~' + Math.round(ans.bottom));
+  };
+
+  document.getElementById('scrollEnd').onclick = async () => {
+    const win = w();
+    win.scrollTo(0, win.document.documentElement.scrollHeight);
+    await wait(250);
+    log('맨 아래까지 스크롤 · scrollY=' + Math.round(win.scrollY)
+      + ' · 최대 ' + (win.document.documentElement.scrollHeight - win.document.documentElement.clientHeight));
   };
 
   document.getElementById('measure').onclick = async () => {
