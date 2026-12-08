@@ -252,6 +252,13 @@ node tools/check_puzzles.js
 - 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
+### 선택 카카오 로그인 (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
+- 게임 안에는 로그인 없이 도는 익명 계정이 이미 있고, 카카오 로그인은 그 계정에 카카오를 붙이는 **선택** 기능이다.
+- Supabase: `Authentication > Providers > Kakao` Enabled, REST API 키 + Client Secret, **Allow users without an email ON**, `Authentication > Sign In / Providers`에서 **Manual linking ON**, Redirect URL에 `https://battle-crossword.pages.dev/**`.
+- 카카오 콘솔: 카카오 로그인 ON, Redirect URI `https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/callback`, Client Secret 사용.
+- ⚠️ **Supabase는 카카오에 `account_email profile_image profile_nickname` 세 가지를 항상 같이 요청한다** (`internal/api/provider/kakao.go`에 고정, `scopes` 옵션은 뒤에 덧붙이기만 한다). 카카오 앱 동의항목에 이 셋이 없으면 로그인 화면 대신 **KOE205(설정하지 않은 동의 항목)** 오류가 난다. → 카카오 콘솔 > 카카오 로그인 > 동의항목에서 **프로필 사진**, **카카오계정(이메일)**을 켜야 한다(이메일은 비즈 앱 전환 필요).
+- 브라우저 쪽: `linkIdentity`(지금 기기 기록을 카카오에 붙임) → 실패로 `identity_already_exists`가 오면 `signInWithOAuth`(다른 폰 기록 불러오기). 돌아온 `?code=`는 `exchangeCodeForSession()`으로 직접 처리한다(`detectSessionInUrl: false`, `flowType: 'pkce'`).
+
 ### CPU 속도 (`js/bots.js`의 `BOT_LEVELS`)
 - `secPerLetter: [최소, 최대]` 모르는 글자 하나당 걸리는 시간(초). 숫자를 키우면 느려진다.
 
@@ -470,6 +477,12 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
     3분짜리 판은 150초, 자유 모드 클리어는 20초 안에 다시 내면 RP 0·승패 안 셈(`flag = too_fast`). 하루(한국 시간) RP 상한 15,000.
   - **적용 순서: Supabase SQL Editor에서 `supabase/server_rp.sql` 실행 → 그다음 배포.** SQL을 안 돌린 DB에서는 `sb.js`가 함수가 없는 것을 알아채고 예전 방식(직접 쓰기)으로 돈다.
   - 로컬 Postgres(PGlite)에서 Supabase 역할·`auth.uid()`·느슨한 예전 정책을 흉내 내 22가지 시험 통과: 직접 RP·승수 올리기/upsert에 rp 섞기/남의 줄 수정/matches 직접 넣기 차단, 상한·너무 빠른 제출·하루 상한, 처음 보는 사람 자동 생성, anon 호출 차단, 두 번 실행 가능.
+- 2026-12-08 **선택 카카오 로그인 — 기록 저장·복원** (`?v=20261208o`):
+  - 홈(모드 버튼 아래)과 🏆 랭킹 모달 위에 **💬 카카오로 기록 저장** 버튼을 넣었다. 누르지 않아도 게임·랭킹·대전은 그대로 익명으로 돌아간다.
+  - 누르면 `sb.auth.linkIdentity({ provider: 'kakao' })`로 **지금 익명 계정(같은 uuid)에 카카오를 붙여** 이 기기의 RP·전적이 그대로 카카오 계정에 남는다. 돌아오는 `?code=`는 `sb.js`가 직접 `exchangeCodeForSession()`으로 처리하고 주소를 지운다(`detectSessionInUrl: false`, `flowType: 'pkce'`).
+  - 카카오 계정이 **이미 다른 곳에 연결돼 있으면**(`identity_already_exists`) 안내 모달을 띄우고, 확인하면 `signInWithOAuth()`로 그 계정의 기록을 불러온다. 이 기기에 RP가 있으면 "지금 기록이 바뀐다"고 먼저 알린다.
+  - 연동되면 홈·랭킹에 **카카오 연동됨** 배지와 로그아웃 버튼이 뜬다. 로그아웃하면 `signOut()` 뒤 새 익명 세션을 열고, 이 기기 기록은 0부터 시작한다(카카오 계정 기록은 서버에 남아 다시 로그인하면 돌아온다).
+  - `privacy.html`(1.4)·`guide.html` FAQ에 선택 로그인·수집 항목(카카오 회원번호·닉네임)·로그아웃 의미를 반영.
 - 2026-12-08 **뜻풀이 3개씩 · 친구와 대전 끊김 복구 · 타임어택 힌트 제한** (`?v=20261208n`):
   - 단어장 2,553단어마다 뜻풀이를 2개씩 더 써서 3개가 됐다 (`["단어", "뜻풀이1", "뜻풀이2", "뜻풀이3"]`). 판을 짤 때 단어마다 하나를 랜덤으로 고른다(같은 seed면 같은 뜻풀이).
     뜻풀이를 외워서 맞히는 걸 줄이려고 서로 다른 각도(정의·쓰임·관련 사실)로 썼다. `tools/check_puzzles.js`가 모든 뜻풀이를 검사한다.
