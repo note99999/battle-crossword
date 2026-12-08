@@ -6078,8 +6078,10 @@ const Sound = (() => {
   }
 
   // ---------- 배경음악: 상황별 3트랙 (로비 → 플레이 → 막판 피버) ----------
-  //  topic 선곡: lobby=bgm_4_chill_lobby / play=bgm_5_quiz_funk / fever=bgm_3_battle_rush
-  //  64kbps 경량 루프라 3곡을 다 받아도 1.2MB 수준이다.
+  //  원음: OpenGameArt.org CC0 1.0 — lobby=「Town Theme RPG」(cynicmusic),
+  //        play=「Tower Defense Theme」(DST), fever=「Epic Boss Battle」(Juhani Junkala)
+  //  tools/make_bgm.py 로 마디 배수 구간 + 1.2초 크로스페이드 루프 + -16.4 LUFS 로 다듬었다.
+  //  112kbps 루프라 3곡을 다 받아도 2.0MB 수준이다. 출처·라이선스는 docs/AUDIO_LICENSES.md
   const BGM_V = "20261208g";
   const BGM_TRACK = {
     lobby: `https://battle-crossword.pages.dev/assets/bgm-lobby.mp3?v=${BGM_V}`,
