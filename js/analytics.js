@@ -55,6 +55,8 @@
   gtag("js", new Date());
   // IP 익명화 + 광고 신호 끔: 맞춤 광고·리마케팅 없이 이용 현황만 센다
   gtag("config", ID, {
+    // 초대 링크(?room=방코드)의 방 코드가 구글로 가지 않게 주소는 물음표 앞까지만 보낸다
+    page_location: location.origin + location.pathname,
     anonymize_ip: true,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,

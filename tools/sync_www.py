@@ -37,6 +37,7 @@ REQUIRED = [
     "favicon.ico",
     "css/style.css",
     "css/pages.css",
+    "css/tossface.css",
     "js/app.js",
     "js/config.js",
     "js/sb.js",
@@ -52,6 +53,13 @@ REQUIRED = [
     "assets/icon-512.png",
     "assets/apple-touch-icon.png",
     "assets/splash.png",
+    # 음원: 빠지면 소리만 안 나고 게임은 돌아서 눈치채기 어렵다
+    "assets/bgm-lobby.mp3",
+    "assets/bgm-play.mp3",
+    "assets/bgm-fever.mp3",
+    "assets/sfx-win.mp3",
+    "assets/sfx-lose.mp3",
+    "assets/sfx-draw.mp3",
 ]
 
 
