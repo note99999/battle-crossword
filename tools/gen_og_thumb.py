@@ -3,14 +3,14 @@
 # 사용법
 #   python3 tools/gen_og_thumb.py       (먼저 python3 tools/gen_og_card.py 를 돌려 카드를 만든다)
 #
-# og-thumb.png 는 예전에 뿌린 링크 호환이라 그림을 따로 그리지 않고 og-card-v3.png 를 그대로 복사한다.
+# og-thumb.png 는 예전에 뿌린 링크 호환이라 그림을 따로 그리지 않고 og-card-v4.png 를 그대로 복사한다.
 # (예전에는 레트로 아케이드풍으로 따로 그렸지만, 지금은 카드 한 장으로 통일했다)
 import pathlib
 import shutil
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets" / "og-card-v3.png"
+SRC = ROOT / "assets" / "og-card-v4.png"
 OUT = ROOT / "assets" / "og-thumb.png"
 
 if not SRC.exists():

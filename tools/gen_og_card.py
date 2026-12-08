@@ -1,19 +1,22 @@
-# 카톡 피드·링크 미리보기(1200×630) OG 카드를 만든다.
+# 카톡 피드·링크 미리보기(1200×630) OG 카드를 만든다. — 토스 스타일 v4
 #
 # 사용법
 #   python3 tools/gen_og_card.py
-#     -> assets/og-card-v3.png      (1200×630, 카톡·OG 표준 · 지금 쓰는 파일)
+#     -> assets/og-card-v4.png      (1200×630, 카톡·OG 표준 · 지금 쓰는 파일)
+#     -> assets/og-card-v3.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-card-v2.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-thumb.png        (같은 그림, 예전 파일명 호환)
-#     -> .tmp/og-card-v2-square.png (중앙 1:1 크롭 검수본)
-#     -> .tmp/og-card-v2-4x3.png    (중앙 4:3 크롭 검수본)
+#     -> .tmp/og-card-v4-square.png (중앙 1:1 크롭 검수본)
+#     -> .tmp/og-card-v4-4x3.png    (중앙 4:3 크롭 검수본)
 #
-# 디자인
-#   실제 모바일 게임 앱의 공식 공유 카드처럼 UI만으로 정리한다.
-#   - 배경: 딥 네이비 그라데이션(#0F172A→#1E293B) + 은은한 블루/앰버 빛
-#   - 왼쪽: "배틀 가로세로" 워드마크(실제 한글 고딕 볼드) + 부제 "1분 실시간 낱말 대결"
-#   - 오른쪽: 게임 화면과 같은 둥근 타일 5×5 판 (내 칸=블루, 상대=레드, 입력 중=앰버)
-#   금색 테두리·글로우 장식·영문 대문자 라벨·스캔라인 같은 아케이드 장식은 쓰지 않는다.
+# 디자인 (토스 / 토스 미니앱 UI 느낌)
+#   - 배경: 토스 라이트 그레이 #F2F4F6 단색. 그라데이션·글로우·질감 없음.
+#   - 왼쪽: 라벨 필(#E8F3FF 바탕 + #3182F6 글자) · 제목 "배틀 가로세로"(#191F28)
+#           · 부제 "친구랑 1분 만에 한 판 붙기"(#6B7684). 두 줄로 끝낸다.
+#   - 오른쪽: 둥근 흰 카드(radius 32, 아주 옅은 소프트 그림자) 안의 4×4 미니 가로세로.
+#             빈 칸 #F2F4F6, 내 낱말 토스 블루 #3182F6(흰 글자),
+#             상대 낱말 연한 블루 #E8F3FF(#1B64DA 글자) — 이 2톤만 쓴다.
+#   어두운 네이비 배경·빛번짐·노란 액센트 막대·원색(빨강/노랑) 블록은 쓰지 않는다.
 #
 # 폰트
 #   실제 볼드 한글 고딕이 필요하다. 아래 순서로 찾고, 없으면 내려받아 .tmp/fonts 에 캐시한다.
@@ -32,8 +35,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 1200, 630
 SS = 2  # 2배로 그려 줄여서 테두리·글자 가장자리를 매끄럽게
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT_WIDE = ROOT / "assets" / "og-card-v3.png"
-OUT_V2 = ROOT / "assets" / "og-card-v2.png"  # 이미 카톡에 뿌려진 링크도 새 그림이 되게 같이 갱신
+OUT_V4 = ROOT / "assets" / "og-card-v4.png"
+OUT_V3 = ROOT / "assets" / "og-card-v3.png"  # 이미 카톡에 뿌려진 링크도 새 그림이 되게 같이 갱신
+OUT_V2 = ROOT / "assets" / "og-card-v2.png"  # 위와 같은 이유
 OUT_LEGACY = ROOT / "assets" / "og-thumb.png"
 TMP = ROOT / ".tmp"
 FONT_DIR = ROOT / ".tmp" / "fonts"
@@ -42,17 +46,15 @@ PRETENDARD_URL = (
     "https://raw.githubusercontent.com/orioncactus/pretendard/main/packages/pretendard/dist/public/static/"
 )
 
-# ---------- 색 ----------
-BG_TOP = (15, 23, 42)  # #0F172A
-BG_BOT = (30, 41, 59)  # #1E293B
-TEXT = (248, 250, 252)  # #F8FAFC
-MUTED = (148, 163, 184)  # #94A3B8
-MUTED_DIM = (125, 139, 163)
-ACCENT = (245, 158, 11)  # #F59E0B
-BLUE = (59, 130, 246)  # #3B82F6
-RED = (239, 68, 68)  # #EF4444
-TILE = (27, 36, 54)  # 빈 칸
-TILE_LINE = (47, 62, 86)  # 빈 칸 테두리
+# ---------- 토스 팔레트 ----------
+BG = (242, 244, 246)       # #F2F4F6  토스 라이트 그레이
+WHITE = (255, 255, 255)
+INK = (25, 31, 40)         # #191F28  진한 차콜
+SUB = (107, 118, 132)      # #6B7684  차분한 그레이
+BLUE = (49, 130, 246)      # #3182F6  토스 블루
+BLUE_SOFT = (232, 243, 255)  # #E8F3FF
+BLUE_DEEP = (27, 100, 218)   # #1B64DA
+CELL_EMPTY = (242, 244, 246)  # #F2F4F6  빈 칸
 
 
 def sp(v):
@@ -121,158 +123,159 @@ def load_font(weight, size):
         )
 
 
-# ---------- 그리기 도구 ----------
-def vgrad(size, top, bot):
-    w, h = size
-    img = Image.new("RGB", size, top)
-    d = ImageDraw.Draw(img)
-    for y in range(h):
-        t = y / max(1, h - 1)
-        d.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
-    return img
+# ---------- 글자 (자간 지정) ----------
+def text_width(text, font, tracking=0.0):
+    """자간(tracking, 2배 좌표 px)을 반영한 글자 폭."""
+    total = 0.0
+    for i, ch in enumerate(text):
+        total += font.getlength(ch)
+        if i < len(text) - 1:
+            total += tracking
+    return total
 
 
-def radial_glow(img, cx, cy, radius, color, alpha):
-    """아주 옅은 빛 번짐. 장식이 아니라 배경 깊이용."""
-    layer = Image.new("L", img.size, 0)
-    steps = 28
-    for i in range(steps, 0, -1):
-        r = radius * i / steps
-        a = int(alpha * (1 - i / steps) ** 1.6)
-        ImageDraw.Draw(layer).ellipse([cx - r, cy - r, cx + r, cy + r], fill=a)
-    layer = layer.filter(ImageFilter.GaussianBlur(sp(radius) * 0.06))
-    tint = Image.new("RGB", img.size, color)
-    return Image.composite(tint, img, layer)
+def draw_text(d, xy, text, font, fill, tracking=0.0, anchor="ls"):
+    """한 글자씩 그려 자간을 맞춘다. anchor 는 세로 기준(y)만 쓴다: ls=왼쪽+베이스라인."""
+    x, y = xy
+    if anchor == "ms":
+        x -= text_width(text, font, tracking) / 2
+    for i, ch in enumerate(text):
+        d.text((x, y), ch, font=font, fill=fill, anchor="ls")
+        x += font.getlength(ch) + (tracking if i < len(text) - 1 else 0)
 
 
-def draw_tile(d, x, y, size, radius, fill, line, width=0):
-    d.rounded_rectangle([x, y, x + size, y + size], radius=radius, fill=fill, outline=line, width=width)
-
-
-def fit_font(weight, text, max_width, start, min_size=24):
+def fit_font(weight, text, max_width, start, min_size=24, tracking_ratio=0.0):
     """max_width 안에 들어가는 가장 큰 크기. 자간 음수로 눌러 찌그러뜨리지 않는다."""
     size = start
     while size > min_size:
         f = load_font(weight, size)
-        if d_probe.textlength(text, font=f) <= max_width:
+        if text_width(text, f, tracking_ratio * sp(size)) <= max_width:
             return f, size
         size -= 1
-    return load_font(weight, min_size), min_size
+    f = load_font(weight, min_size)
+    return f, min_size
+
+
+# ---------- 그리기 도구 ----------
+def soft_shadow(img, box, radius, blur, offset_y, alpha):
+    """토스식 아주 옅은 그림자: 아래로 살짝, 넓게 번지게."""
+    layer = Image.new("L", img.size, 0)
+    x0, y0, x1, y1 = box
+    ImageDraw.Draw(layer).rounded_rectangle(
+        [x0, y0 + offset_y, x1, y1 + offset_y], radius=radius, fill=alpha
+    )
+    layer = layer.filter(ImageFilter.GaussianBlur(blur))
+    return Image.composite(Image.new("RGB", img.size, (17, 24, 39)), img, layer)
+
+
+def cell(d, x, y, size, radius, fill):
+    d.rounded_rectangle([x, y, x + size, y + size], radius=radius, fill=fill)
 
 
 # ---------- 배경 ----------
-img = vgrad((W * SS, H * SS), BG_TOP, BG_BOT)
-img = radial_glow(img, sp(980), sp(300), sp(430), (37, 99, 235), 46)   # 판 뒤 블루
-img = radial_glow(img, sp(90), sp(640), sp(330), (245, 158, 11), 16)   # 왼쪽 아래 앰버
+img = Image.new("RGB", (W * SS, H * SS), BG)
 
+# ---------- 오른쪽: 둥근 흰 카드 ----------
+CARD_W, CARD_H = 452, 452
+CARD_X = W - 78 - CARD_W          # 670
+CARD_Y = (H - CARD_H) // 2        # 89
+CARD_R = 32
+
+card_box = (sp(CARD_X), sp(CARD_Y), sp(CARD_X + CARD_W), sp(CARD_Y + CARD_H))
+img = soft_shadow(img, card_box, sp(CARD_R), sp(W // 64), sp(10), 20)
 d = ImageDraw.Draw(img)
+d.rounded_rectangle(card_box, radius=sp(CARD_R), fill=WHITE)
 
-# ---------- 왼쪽: 워드마크 ----------
-LEFT = 84
-COL_W = 560  # 워드마크가 들어갈 폭 (오른쪽 판과 겹치지 않게)
+# ---------- 오른쪽: 4×4 미니 가로세로 ----------
+N = 4
+GRID = 372                     # 판 전체 폭
+GAP = 12
+TILE = (GRID - GAP * (N - 1)) // N   # 84
+GRID_X = CARD_X + (CARD_W - GRID) // 2
+GRID_Y = CARD_Y + (CARD_H - GRID) // 2
+RAD = 18
 
-d_probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-f_title, title_size = fit_font("black", "배틀 가로세로", sp(COL_W), sp(104), min_size=64)
-f_sub = load_font("bold", 33)
-f_info = load_font("bold", 23)
-
-title_h = sp(title_size) * 1.0
-sub_y = 0
-# 세 줄 묶음의 높이를 재서 세로 가운데 정렬
-ACCENT_H = sp(7)
-ACCENT_W = sp(62)
-GAP_ACCENT = sp(30)
-GAP_SUB = sp(26)
-GAP_INFO = sp(20)
-title_top = sp(230)
-sub_top = title_top + sp(title_size * 0.92) + GAP_SUB
-info_top = sub_top + sp(33 * 1.15) + GAP_INFO
-
-acc_y = title_top - GAP_ACCENT - ACCENT_H
-d.rounded_rectangle([sp(LEFT), acc_y, sp(LEFT) + ACCENT_W, acc_y + ACCENT_H], radius=ACCENT_H / 2, fill=ACCENT)
-
-# 워드마크: 흰색 한 덩어리. (금색 테두리·외곽선 없음)
-d.text((sp(LEFT), title_top), "배틀 가로세로", font=f_title, fill=TEXT)
-
-# 부제
-d.text((sp(LEFT), sub_top), "1분 실시간 낱말 대결", font=f_sub, fill=MUTED)
-
-# 한 줄 안내
-d.text((sp(LEFT), info_top), "친구랑 2~4명 · 링크만 누르면 바로 시작", font=f_info, fill=MUTED_DIM)
-
-# ---------- 오른쪽: 5×5 미니 판 ----------
-N = 5
-TILE_SIZE = 90
-GAP = 10
-BOARD = N * TILE_SIZE + (N - 1) * GAP  # 490
-BX = 1200 - 42 - BOARD  # 오른쪽 여백 42
-BY = (630 - BOARD) // 2
-RADIUS = 20
-
-bx, by = sp(BX), sp(BY)
-ts, gap, rad = sp(TILE_SIZE), sp(GAP), sp(RADIUS)
-
-# 판 그림자 (아주 옅게)
-shadow = Image.new("L", img.size, 0)
-ImageDraw.Draw(shadow).rounded_rectangle(
-    [bx - sp(10), by - sp(6), bx + sp(BOARD) + sp(10), by + sp(BOARD) + sp(16)], radius=rad, fill=70
-)
-shadow = shadow.filter(ImageFilter.GaussianBlur(sp(22)))
-img = Image.composite(Image.new("RGB", img.size, (5, 9, 16)), img, shadow)
-d = ImageDraw.Draw(img)
-
-# 글자·주인: 내 칸 B, 상대 R, 입력 중 A, 빈 칸 None
-# 낱말 / 판정 / 답변 / 화가 가로세로로 이어지고, 말판·정답·변화가 세로로 엇갈린다
+# 주인: M=내 낱말(토스 블루), O=상대 낱말(연한 블루). None=빈 칸
+#  가로 "가로세로"(내 것) / 그 아래 "배틀"(상대 것) — 낱말은 색마다 한 덩어리로 끝낸다
 BOARD_CELLS = {
-    (0, 0): ("낱", "B"),
-    (0, 1): ("말", "B"),
-    (1, 1): ("판", "B"),
-    (1, 2): ("정", "R"),
-    (2, 2): ("답", "A"),
-    (2, 3): ("변", "R"),
-    (3, 3): ("화", "R"),
-    (3, 4): ("가", "B"),
+    (0, 0): ("가", "M"),
+    (0, 1): ("로", "M"),
+    (0, 2): ("세", "M"),
+    (0, 3): ("로", "M"),
+    (2, 1): ("배", "O"),
+    (2, 2): ("틀", "O"),
 }
-FILL = {
-    "B": (BLUE, (37, 99, 235)),
-    "R": (RED, (220, 38, 38)),
-    "A": (ACCENT, (217, 119, 6)),
+STYLE = {
+    "M": (BLUE, WHITE),
+    "O": (BLUE_SOFT, BLUE_DEEP),
 }
-f_cell = load_font("black", 46)
+f_cell = load_font("bold", 44)
 
-d = ImageDraw.Draw(img)
-
+ts = sp(TILE)
+gx, gy = sp(GRID_X), sp(GRID_Y)
+gap, rad = sp(GAP), sp(RAD)
 for r in range(N):
     for c in range(N):
-        x = bx + c * (ts + gap)
-        y = by + r * (ts + gap)
-        cell = BOARD_CELLS.get((r, c))
-        if not cell:
-            draw_tile(d, x, y, ts, rad, TILE, TILE_LINE, width=SS)
+        x = gx + c * (ts + gap)
+        y = gy + r * (ts + gap)
+        info = BOARD_CELLS.get((r, c))
+        if not info:
+            cell(d, x, y, ts, rad, CELL_EMPTY)
             continue
-        ch, owner = cell
-        fill, line = FILL[owner]
-        draw_tile(d, x, y, ts, rad, fill, line, width=SS * 2)
-        ink = (15, 23, 42) if owner == "A" else (255, 255, 255)
-        d.text((x + ts / 2, y + ts / 2 + sp(1)), ch, font=f_cell, fill=ink, anchor="mm")
+        ch, owner = info
+        fill, ink = STYLE[owner]
+        cell(d, x, y, ts, rad, fill)
+        d.text((x + ts / 2, y + ts / 2 + sp(2)), ch, font=f_cell, fill=ink, anchor="mm")
+
+# ---------- 왼쪽: 라벨 필 · 제목 · 부제 ----------
+LEFT = 88
+COL_W = CARD_X - 46 - LEFT          # 536
+
+f_label = load_font("bold", 21)
+LABEL = "실시간 낱말 대결"
+pill_h = 46
+pill_pad = 22
+pill_w = text_width(LABEL, f_label) / SS + pill_pad * 2
+
+f_title, title_size = fit_font("bold", "배틀 가로세로", sp(COL_W), sp(82), min_size=56, tracking_ratio=-0.008)
+TITLE_TRACK = -0.008 * sp(title_size)
+f_sub = load_font("bold", 26)
+
+# 세 덩어리 높이를 재서 세로 가운데 정렬
+GAP_PILL = 30
+GAP_TITLE = 30
+SUB_SIZE = 26
+block_h = pill_h + GAP_PILL + title_size * 0.95 + GAP_TITLE + SUB_SIZE * 1.25
+top = (H - block_h) / 2 + 8  # 카드 쪽 무게가 조금 더 잴어 왼쪽 글은 살짝 내린다(광학 중심)
+
+d.rounded_rectangle(
+    [sp(LEFT), sp(top), sp(LEFT + pill_w), sp(top + pill_h)],
+    radius=sp(pill_h / 2), fill=BLUE_SOFT,
+)
+draw_text(d, (sp(LEFT) + sp(pill_pad), sp(top + pill_h / 2 + 8)), LABEL, f_label, BLUE, tracking=-0.01 * sp(21))
+
+title_base = top + pill_h + GAP_PILL + title_size * 0.86
+draw_text(d, (sp(LEFT), sp(title_base)), "배틀 가로세로", f_title, INK, tracking=TITLE_TRACK)
+
+sub_base = title_base + GAP_TITLE + SUB_SIZE * 0.98
+draw_text(d, (sp(LEFT), sp(sub_base)), "친구랑 1분 만에 한 판 붙기", f_sub, SUB, tracking=-0.01 * sp(SUB_SIZE))
 
 # ---------- 저장 ----------
 final = img.resize((W, H), Image.LANCZOS)
-OUT_WIDE.parent.mkdir(parents=True, exist_ok=True)
-final.save(OUT_WIDE, "PNG", optimize=True)
-final.save(OUT_V2, "PNG", optimize=True)
-final.save(OUT_LEGACY, "PNG", optimize=True)
+OUT_V4.parent.mkdir(parents=True, exist_ok=True)
+for path in (OUT_V4, OUT_V3, OUT_V2, OUT_LEGACY):
+    final.save(path, "PNG", optimize=True)
 
 TMP.mkdir(parents=True, exist_ok=True)
 side = min(W, H)
 final.crop(((W - side) // 2, (H - side) // 2, (W + side) // 2, (H + side) // 2)).save(
-    TMP / "og-card-v2-square.png", "PNG")
+    TMP / "og-card-v4-square.png", "PNG")
 crop_w = int(H * 4 / 3)
 x0 = (W - crop_w) // 2
-final.crop((x0, 0, x0 + crop_w, H)).save(TMP / "og-card-v2-4x3.png", "PNG")
+final.crop((x0, 0, x0 + crop_w, H)).save(TMP / "og-card-v4-4x3.png", "PNG")
 
-print("saved", OUT_WIDE.relative_to(ROOT), final.size, OUT_WIDE.stat().st_size, "bytes")
-print("saved", OUT_V2.relative_to(ROOT))
-print("saved", OUT_LEGACY.relative_to(ROOT))
-print("crop 1:1 ->", (TMP / "og-card-v2-square.png").relative_to(ROOT))
-print("crop 4:3 ->", (TMP / "og-card-v2-4x3.png").relative_to(ROOT))
+print("saved", OUT_V4.relative_to(ROOT), final.size, OUT_V4.stat().st_size, "bytes")
+for path in (OUT_V3, OUT_V2, OUT_LEGACY):
+    print("saved", path.relative_to(ROOT))
+print("crop 1:1 ->", (TMP / "og-card-v4-square.png").relative_to(ROOT))
+print("crop 4:3 ->", (TMP / "og-card-v4-4x3.png").relative_to(ROOT))

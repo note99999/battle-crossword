@@ -2,7 +2,8 @@
 """카톡 공유 카드·공유 문구·결과 창 버튼 배치 시험.
 
 확인하는 것
-  - 카드 그림: assets/og-card-v3.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
+  - 카드 그림: assets/og-card-v4.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
+  - 카드 색: 토스 스타일인지(라이트 그레이 바탕·토스 블루·연한 블루) / 어두운 네이비·빨강·노랑 액센트가 없는지
   - 공유 문구: 친구에게 말하듯 쓴 새 문구가 들어 있고, 번역투·AI 티 나던 예전 문구는 사라졌는지
   - 결과 창: 자랑 버튼 두 개는 한 줄(2열), 나가는 버튼 두 개도 한 줄 → 세로 4단 이하
   - 대기실: 기다리는 중 버튼 문구가 한 줄에 들어가게 짧아졌는지
@@ -22,8 +23,9 @@ APP = (ROOT / "js" / "app.js").read_text(encoding="utf-8")
 INDEX = (ROOT / "index.html").read_text(encoding="utf-8")
 GUIDE = (ROOT / "guide.html").read_text(encoding="utf-8")
 CSS = (ROOT / "css" / "style.css").read_text(encoding="utf-8")
-CARD = ROOT / "assets" / "og-card-v3.png"
-THUMB = ROOT / "assets" / "og-thumb.png"
+GEN = (ROOT / "tools" / "gen_og_card.py").read_text(encoding="utf-8")
+CARD = ROOT / "assets" / "og-card-v4.png"
+OLD = [ROOT / "assets" / "og-card-v3.png", ROOT / "assets" / "og-card-v2.png", ROOT / "assets" / "og-thumb.png"]
 
 FAILED = []
 COUNT = [0]
@@ -51,12 +53,46 @@ def main():
         size = png_size(CARD)
         check("카드는 1200×630 PNG", size == (1200, 630), size)
         check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 20_000, CARD.stat().st_size)
-    check("예전 파일명도 같은 카드로 맞춰 둔다", THUMB.exists() and THUMB.stat().st_size == CARD.stat().st_size)
-    check("index.html og:image = og-card-v3", "assets/og-card-v3.png?v=20261208aa" in INDEX)
-    check("index.html twitter:image = og-card-v3", INDEX.count("og-card-v3.png") >= 2, INDEX.count("og-card-v3.png"))
-    check("guide.html og:image = og-card-v3", "assets/og-card-v3.png" in GUIDE)
-    check("app.js 카톡 카드 그림 = og-card-v3", 'assets/og-card-v3.png?v=20261208aa' in APP)
+    check("예전 파일명도 같은 카드로 맞춰 둔다",
+          all(p.exists() and p.stat().st_size == CARD.stat().st_size for p in OLD), [p.name for p in OLD])
+    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in INDEX)
+    check("index.html twitter:image = og-card-v4", INDEX.count("og-card-v4.png") >= 2, INDEX.count("og-card-v4.png"))
+    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in GUIDE)
+    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ab' in APP)
     check("공유 카드 규격이 1200×630 으로 넘어간다", "SHARE_IMG_W = 1200" in APP and "SHARE_IMG_H = 630" in APP)
+    check("생성기가 v4 파일명으로 저장한다", 'OUT_V4 = ROOT / "assets" / "og-card-v4.png"' in GEN and "LANCZOS" in GEN)
+    check("생성기가 예전 파일명도 같이 갱신한다", "OUT_V3" in GEN and "OUT_V2" in GEN and "OUT_LEGACY" in GEN)
+
+    # ---------- 카드 색 (토스 스타일) ----------
+    if CARD.exists():
+        try:
+            from PIL import Image
+        except ImportError:  # pragma: no cover
+            print("SKIP 카드 색 검사 (Pillow 없음)")
+            Image = None
+        if Image:
+            im = Image.open(CARD).convert("RGB")
+            raw = im.tobytes()  # RGB 3바이트씩 (getdata 는 Pillow 14에서 사라진다)
+            px = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+            n = len(px)
+
+            def near(c, target, tol=6):
+                return all(abs(c[i] - target[i]) <= tol for i in range(3))
+
+            corners = [im.getpixel(p) for p in ((2, 2), (1197, 2), (2, 627), (1197, 627))]
+            check("바탕은 토스 라이트 그레이(#F2F4F6) 한 색",
+                  all(near(c, (242, 244, 246)) for c in corners), corners)
+            blue = sum(1 for c in px if near(c, (49, 130, 246), 4))
+            soft = sum(1 for c in px if near(c, (232, 243, 255), 4))
+            white = sum(1 for c in px if near(c, (255, 255, 255), 2))
+            check("토스 블루(#3182F6) 칸이 있다", blue > 20_000, blue)
+            check("연한 블루(#E8F3FF) 칸이 있다", soft > 10_000, soft)
+            check("오른쪽 흰 카드가 있다", white > 40_000, white)
+            check("빨강·노랑 원색 액센트가 없다",
+                  not any(c[0] > 200 and c[1] < 90 and c[2] < 90 for c in px)
+                  and not any(c[0] > 230 and 140 < c[1] < 210 and c[2] < 70 for c in px))
+            dark = sum(1 for c in px if c[0] < 45 and c[1] < 55 and c[2] < 85)
+            check("어두운 남색 바탕이 아니다(어두운 픽셀 = 글자뿐)", dark / n < 0.06, round(dark / n, 4))
 
     # ---------- 공유 문구 ----------
     check("온라인 승리 문구", "🏆 ${score}점으로 1등 함" in APP)
