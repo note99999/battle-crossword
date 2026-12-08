@@ -450,3 +450,15 @@ Supabase/Firebase를 쓰면 서버를 직접 안 올려도 됨.
 아직 남은 것(서버 쪽): Realtime 채널이 공개(public)라 방 코드를 알면 `from`을 속여 방장인 척할 수 있다.
 랭킹은 클라이언트가 자기 RP·승패를 직접 upsert한다 — RLS가 "본인 행만"이어도 본인 RP를 마음대로 올리는 건 막지 못한다.
 
+---
+
+## 24. "로그인 따로 만들어야 하나?" → 1번: 랭킹 RP를 서버가 계산 (2026-12-08)
+
+로그인은 "누구인지"만 알려 주고 조작은 못 막는다 — 앱이 자기 RP를 직접 쓰는 게 문제라서, 먼저 계산을 서버로 옮겼다.
+- `supabase/server_rp.sql`: `submit_match(p_mode, p_topic, p_score, p_clears, p_result, p_game_id)` (security definer).
+  `profiles`는 insert(id·nickname·avatar_id·updated_at)·update(같은 열 + id, upsert용)만 열 단위로 허용, `matches`는 쓰기 없음.
+  두 표의 기존 정책은 모두 지우고 읽기 모두/쓰기 본인 줄(profiles), 읽기 본인 것(matches)만 다시 만든다.
+- `js/sb.js`: `submitMatch()`가 RPC를 부르고, `PGRST202`(함수 없음)이면 `serverRp = false`로 예전 직접 쓰기로 대신한다.
+- 남은 일: 로그인(카카오·토스) 선택 연결로 기록 보존, 필요하면 "랭킹은 로그인한 사람만". 온라인 대전은 양쪽 결과가 맞을 때만 반영(`game_id`로 맞춰 볼 수 있게 남겨 둠).
+- 지금 DB에 들어 있는 RP는 예전에 앱이 직접 쓴 값이라 그대로 남는다. 초기화하려면 따로 정해야 한다.
+

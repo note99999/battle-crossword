@@ -464,4 +464,10 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **나간 사람**: 공격 아이템 대상에서 뺀다. 방장은 나간 사람을 노린 아이템을 `item_no`로 되돌리고, 손님도 대기실 자리 목록으로 나간 사람을 표시한다.
   - **결과 화면 음악**: 경기가 끝난 뒤 화면을 다시 그려도 플레이 음악으로 돌아가지 않는다.
   - `tools/sync_www.py` 검사 목록에 음원 6개·`tossface.css`, GA4를 켜면 주소의 `?room=`을 빼고 보낸다. 개인정보처리방침 1.3 (공개 방 목록 채널, 기기에만 저장하는 항목, jsDelivr).
+- 2026-12-08 **랭킹 RP를 서버가 계산** (`?v=20261208m`, `supabase/server_rp.sql`):
+  - 앱은 경기 결과(모드·점수·CLEAR 수·승패)만 `submit_match()`로 내고, **RP·승패·최고 점수는 DB 함수가 계산**해 쓴다. 앱은 `profiles`에 닉네임·캐릭터만 쓸 수 있고 `matches`에는 직접 못 넣는다 (열 단위 권한 + RLS).
+  - RP = 점수 + CLEAR×100 + 승리×300 (앱 계급 식과 같음). 한 판 상한 점수 5,000·CLEAR 10, 자유 모드 클리어 +100 고정.
+    3분짜리 판은 150초, 자유 모드 클리어는 20초 안에 다시 내면 RP 0·승패 안 셈(`flag = too_fast`). 하루(한국 시간) RP 상한 15,000.
+  - **적용 순서: Supabase SQL Editor에서 `supabase/server_rp.sql` 실행 → 그다음 배포.** SQL을 안 돌린 DB에서는 `sb.js`가 함수가 없는 것을 알아채고 예전 방식(직접 쓰기)으로 돈다.
+  - 로컬 Postgres(PGlite)에서 Supabase 역할·`auth.uid()`·느슨한 예전 정책을 흉내 내 22가지 시험 통과: 직접 RP·승수 올리기/upsert에 rp 섞기/남의 줄 수정/matches 직접 넣기 차단, 상한·너무 빠른 제출·하루 상한, 처음 보는 사람 자동 생성, anon 호출 차단, 두 번 실행 가능.
 

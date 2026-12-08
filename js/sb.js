@@ -109,20 +109,30 @@
     }
   };
 
-  // 내 프로필 저장 (없으면 만들고, 있으면 갱신)
+  // 서버(supabase/server_rp.sql)가 RP를 계산하는지. 함수가 아직 없으면 예전 방식으로 쓴다
+  SB.serverRp = null; // null = 아직 모름, true/false
+  const noFunction = (error) => !!error && (error.code === "PGRST202" || error.code === "42883");
+
+  // 내 프로필 저장 (없으면 만들고, 있으면 갱신).
+  // 서버 RP 방식에서는 닉네임·캐릭터만 쓸 수 있다 (RP·승패는 submit_match만 바꾼다)
   SB.saveProfile = async (p) => {
     if (!SB.enabled) return false;
     const row = {
       id: SB.userId,
       nickname: String((p && p.nickname) || "").trim().slice(0, 12) || "플레이어",
       avatar_id: String((p && p.avatarId) || "").slice(0, 24) || "baechu",
-      rp: toInt(p && p.rp),
-      wins: toInt(p && p.wins),
-      losses: toInt(p && p.losses),
-      draws: toInt(p && p.draws),
-      best_score: toInt(p && p.bestScore),
       updated_at: new Date().toISOString(),
     };
+    if (SB.serverRp === false) {
+      // 예전 방식 (서버 함수를 아직 안 깔았을 때만)
+      Object.assign(row, {
+        rp: toInt(p && p.rp),
+        wins: toInt(p && p.wins),
+        losses: toInt(p && p.losses),
+        draws: toInt(p && p.draws),
+        best_score: toInt(p && p.bestScore),
+      });
+    }
     try {
       const { error } = await SB.client.from(T_PROFILE).upsert(row, { onConflict: "id" });
       return !error;
@@ -131,9 +141,35 @@
     }
   };
 
-  // 경기 한 판 기록
-  SB.addMatch = async (m) => {
-    if (!SB.enabled) return false;
+  // 경기 한 판 제출 → 서버가 RP를 계산해 profiles·matches에 쓴다.
+  // 돌려주는 값: { rp, rp_delta, wins, losses, draws, best_score, flag } 또는 null
+  SB.submitMatch = async (m) => {
+    if (!SB.enabled) return null;
+    const args = {
+      p_mode: String((m && m.mode) || "duel").slice(0, 24),
+      p_topic: String((m && m.topic) || "random").slice(0, 32),
+      p_score: toInt(m && m.score),
+      p_clears: toInt(m && m.clears),
+      p_result: String((m && m.result) || "").slice(0, 12),
+      p_game_id: m && m.gameId ? String(m.gameId).slice(0, 40) : null,
+    };
+    try {
+      const { data, error } = await SB.client.rpc("submit_match", args);
+      if (noFunction(error)) {
+        SB.serverRp = false;
+        await legacyAddMatch(m);
+        return null;
+      }
+      if (error) return null;
+      SB.serverRp = true;
+      return (Array.isArray(data) ? data[0] : data) || null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)
+  async function legacyAddMatch(m) {
     const row = {
       player_id: SB.userId,
       mode: String((m && m.mode) || "duel").slice(0, 24),
@@ -148,7 +184,7 @@
     } catch (e) {
       return false;
     }
-  };
+  }
 
   // 랭킹: RP 높은 순 상위 n명 + 내 기록 + 내 순위 + 참가자 수
   SB.leaderboard = async (n = 20) => {
