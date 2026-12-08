@@ -1,4 +1,4 @@
-/* 토스페이스(Tossface) 이모지 — 토스 공식 폰트 (OFL 계열 라이선스, github.com/toss/tossface)
+/* 토스페이스(Tossface) 이모지 — 토스 공식 폰트 (토스 자체 라이선스: toss.im/tossface/copyright, github.com/toss/tossface)
    공식 dist/tossface.css를 그대로 불러오면 두 가지 문제가 생겨 범위만 고쳐 쓴다.
    1) 일부 unicode-range 값이 잘못 적혀(U+26F9200D2640 등) 두 벌이 전체 문자(U+0-10FFFF)에 걸린다
    2) 08번 조각이 숫자(U+30-39)까지 포함해 타이머·점수 숫자가 넓게 벌어진다

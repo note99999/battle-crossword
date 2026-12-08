@@ -1,18 +1,35 @@
 #!/usr/bin/env python3
 """승패 보이스 효과음(assets/sfx-win.mp3 · sfx-lose.mp3 · sfx-draw.mp3)을 만든다.
 
-구성 = edge-tts 영어 아나운서 보이스 + numpy로 합성한 짧은 팡파레를 ffmpeg로 믹싱.
+구성 = Piper TTS 영어 보이스 + numpy로 합성한 짧은 팡파레를 ffmpeg로 믹싱.
   win  : "You win!"  + 올라가는 장3화음 아르페지오 + 반짝임 화음
   lose : "You lose." + 내려가는 단화음 + 낮게 깔리는 신음
   draw : "Draw!"     + 두 음 왕복 (어리둥절한 톤)
 
+보이스 엔진(라이선스가 명확한 조합만 쓴다)
+  * piper-tts             — 빌드할 때만 쓰는 TTS 도구(현재 PyPI 판본 1.9.0 은 GPL-3.0-or-later,
+                           rhasspy/piper 1.2.0 은 MIT). 음성 파일 생성에만 쓰고 앱 번들에는 넣지 않는다.
+  * en_US-ljspeech-medium — LJ Speech Dataset(퍼블릭 도메인)으로 학습한 보이스. 모델 저장소 rhasspy/piper-voices = MIT.
+  이전에 쓰던 edge-tts(Microsoft 온라인 서비스, 상업 이용 조건이 서비스 약관에 걸림)는
+  완전히 걷어냈다. 자세한 출처·라이선스는 docs/AUDIO_LICENSES.md 참고.
+
 사용법
-  python3 tools/make_sfx.py            assets/sfx-*.mp3 를 새로 만든다
-  (준비물: ffmpeg, pip install edge-tts numpy)
+  pip install piper-tts
+  curl -L -o models/piper/en_US-ljspeech-medium.onnx \
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx?download=true"
+  curl -L -o models/piper/en_US-ljspeech-medium.onnx.json \
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json?download=true"
+  python3 tools/make_sfx.py                       # assets/sfx-*.mp3 를 새로 만든다
+  python3 tools/make_sfx.py --voice-model <경로>  # 다른 위치의 모델을 쓸 때
+
+준비물: ffmpeg, numpy, piper-tts, 위 보이스 모델(약 64MB, 저장소에는 넣지 않는다)
 """
-import asyncio
+from __future__ import annotations
+
+import argparse
 import pathlib
 import subprocess
+import sys
 import tempfile
 import wave
 
@@ -20,14 +37,14 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
-SR = 24000  # 보이스(24kHz mono)와 같은 레이트로 맞춰 리샘플을 없앤다
-VOICE = "en-US-AriaNeural"  # 밝고 또렷한 게임 아나운서 톤
+SR = 24000  # 보이스(22.05kHz)를 리샘플해 맞추는 믹싱 레이트
+DEFAULT_VOICE = ROOT / "models" / "piper" / "en_US-ljspeech-medium.onnx"
 
-# ---- 보이스: 문장 / 피치 / 속도 / 시작 위치(초) ----
+# ---- 보이스: 문장 / 말 속도(length_scale: 클수록 느림) / 시작 위치(초) ----
 VOICE_SPEC = {
-    "win": {"text": "You win!", "pitch": "+15Hz", "rate": "+8%", "at": 0.16},
-    "lose": {"text": "You lose.", "pitch": "-8Hz", "rate": "-6%", "at": 0.14},
-    "draw": {"text": "Draw!", "pitch": "+10Hz", "rate": "+4%", "at": 0.12},
+    "win": {"text": "You win!", "length_scale": 1.05, "at": 0.20},
+    "lose": {"text": "You lose.", "length_scale": 1.15, "at": 0.16},
+    "draw": {"text": "Draw!", "length_scale": 1.05, "at": 0.14},
 }
 
 
@@ -107,16 +124,27 @@ def read_wav(path):
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-async def make_voice(name, spec, tmp):
-    import edge_tts
-
-    mp3 = tmp / f"{name}_raw.mp3"
+def make_voice(spec, model, tmp, name):
+    """Piper 로 문장 하나를 합성하고, 앞뒤 무음을 잘라 24kHz mono 로 돌려준다."""
+    txt = tmp / f"{name}.txt"
+    raw = tmp / f"{name}_raw.wav"
     wav = tmp / f"{name}_trim.wav"
-    await edge_tts.Communicate(spec["text"], VOICE, pitch=spec["pitch"], rate=spec["rate"]).save(str(mp3))
+    txt.write_text(spec["text"], encoding="utf-8")
+    subprocess.run(
+        [
+            sys.executable, "-m", "piper",
+            "--model", str(model),
+            "--input-file", str(txt),
+            "--output-file", str(raw),
+            "--length-scale", str(spec["length_scale"]),
+            "--sentence-silence", "0.05",
+        ],
+        check=True,
+    )
     # 앞뒤 무음 제거 (남는 침묵 때문에 버튼을 누른 뒤 반응이 늦어 보이는 것을 막는다)
     subprocess.run(
         [
-            "ffmpeg", "-v", "error", "-y", "-i", str(mp3),
+            "ffmpeg", "-v", "error", "-y", "-i", str(raw),
             "-af",
             "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,"
             "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse",
@@ -127,12 +155,18 @@ async def make_voice(name, spec, tmp):
     return read_wav(wav)
 
 
-async def main():
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--voice-model", default=DEFAULT_VOICE, type=pathlib.Path)
+    args = ap.parse_args()
+    if not args.voice_model.is_file():
+        raise SystemExit(f"보이스 모델이 없습니다: {args.voice_model}\n(내려받는 주소는 이 파일 위쪽 설명 참고)")
+
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         for name, spec in VOICE_SPEC.items():
-            voice = await make_voice(name, spec, tmp)
+            voice = make_voice(spec, args.voice_model, tmp, name)
             mix = overlay(fanfare(name), voice * 0.95, spec["at"])
             # 아주 짧은 페이드아웃으로 끝맺음 정리
             fade = min(int(SR * 0.06), len(mix))
@@ -147,8 +181,8 @@ async def main():
                 ["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-ac", "1", "-ar", str(SR), "-b:a", "64k", str(dst)],
                 check=True,
             )
-            print(f"{dst.name}: {len(mix) / SR:.2f}s, {dst.stat().st_size / 1024:.1f} KB")
+            print(f"{dst.name}: {len(mix) / SR:.2f}s, {dst.stat().st_size / 1024:.1f} KB (보이스 {len(voice) / SR:.2f}s)")
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    sys.exit(main())
