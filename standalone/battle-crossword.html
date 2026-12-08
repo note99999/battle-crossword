@@ -6822,6 +6822,7 @@ class Board {
     this.numbers = {}; // 칸 → 번호
     this.owner = {}; // 단어 id → 맞힌 사람 id (null = 저절로 다 드러난 단어)
     this.cellOwners = {}; // 칸 → 그 칸을 처음 연 사람 (겹치는 칸의 색은 먼저 맞힌 사람 것)
+    this.order = []; // 주인이 정해진 단어 id, 정해진 순서대로 (온라인에서 방장과 같은 순서로 맞추는 데 쓴다)
     this.given = new Set(); // 처음부터 공개된 칸 (1번 칸 하나)
     this.hinted = new Set(); // 내가 힌트로 연 칸
 
@@ -6891,6 +6892,7 @@ class Board {
   }
   // 단어의 주인을 정하고, 아직 주인이 없는 칸만 그 사람 색으로 칠한다
   setOwner(w, ownerId) {
+    if (!(w.id in this.owner)) this.order.push(w.id);
     this.owner[w.id] = ownerId;
     for (const k of w.cells) {
       if (!(k in this.cellOwners)) this.cellOwners[k] = ownerId;
@@ -6901,6 +6903,18 @@ class Board {
   }
   allSolved() {
     return this.words.every((w) => this.isSolved(w));
+  }
+
+  // 방장이 알려 준 순서대로 칸 색을 다시 칠한다 (겹치는 칸은 먼저 맞힌 사람 색).
+  // pairs: [[단어 id, 주인], ...] 방장이 맞힌 순서. 이 목록에 없는 단어는 그 뒤에 내 순서대로
+  recolor(pairs) {
+    const seq = pairs.map(([id]) => id).filter((id) => id in this.owner);
+    const rest = this.order.filter((id) => !seq.includes(id));
+    this.order = [...seq, ...rest];
+    this.cellOwners = {};
+    for (const id of this.order) {
+      for (const k of this.words[id].cells) if (!(k in this.cellOwners)) this.cellOwners[k] = this.owner[id];
+    }
   }
 
   claim(w, ownerId) {
@@ -7789,7 +7803,7 @@ class BotRunner {
     const prof = readProfile();
     const rec = readRecord();
     return {
-      nickname: nickname(),
+      nickname: (Store.get("bcw_name", "") || "").trim() || "플레이어",
       avatarId: prof.avatar,
       rp: rankInfo(prof).pts,
       wins: rec.w,
@@ -8424,6 +8438,13 @@ class BotRunner {
       player.items.push(kind);
       got.push(kind);
     }
+    // 지금까지 받은 아이템 수 (온라인 손님은 이 값이 늘었을 때 "획득" 알림을 띄운다)
+    player.itemsGot = (player.itemsGot || 0) + got.length;
+    notifyItems(player, got);
+    return got;
+  }
+
+  function notifyItems(player, got) {
     if (got.length && isMe(player)) {
       Sound.play("item");
       const txt = got.map((k) => `${ITEMS[k].icon} ${ITEMS[k].label}`).join(" · ");
@@ -8431,7 +8452,6 @@ class BotRunner {
       setTimeout(() => S.running && toast(`🎁 ${txt} 획득!`, player.color), 800);
       if (S.board) renderItemBar();
     }
-    return got;
   }
 
   // 단어를 맞힌 사람의 콤보·아이템. (자동으로 드러난 단어는 부르지 않는다)
@@ -8439,6 +8459,8 @@ class BotRunner {
     if (!player) return;
     player.combo = (player.combo || 0) + 1;
     player.solves = (player.solves || 0) + 1;
+    // 온라인 손님은 아이템을 스스로 뽑지 않는다. 방장이 뽑은 결과(점수표의 iv)를 그대로 받는다
+    if (isOnline() && !ON.isHost) return;
     const n = (player.solves % 2 === 0 ? 1 : 0) + (player.combo % 3 === 0 ? 1 : 0);
     if (n) gainItems(player, n);
   }
@@ -8528,6 +8550,7 @@ class BotRunner {
   // 온라인 대전: 아이템 사용을 모두에게 알린다 (점수 2배도 함께 알려야 점수가 서로 맞는다)
   function sendItemMessage(kind, toId) {
     if (!isOnline() || !ON.room || !ON.gameId) return;
+    if (!ON.isHost) ON.itemWait = Date.now() + 3000;
     // by를 같이 보내야 받는 사람 화면에서 "누가 썼는지"를 알 수 있다 (from은 통신용)
     const msg = { t: "item", g: ON.gameId, k: kind, by: ON.myId, ...(ON.isHost ? scoreSnap() : {}) };
     if (toId) msg.to = toId;
@@ -9580,6 +9603,7 @@ class BotRunner {
   const ONLINE_AVATARS = ["😎", "🐯", "🐰", "🐻"];
   const SHARE_BASE = "https://note99999.github.io/battle-crossword/";
   const ON = {
+    itemWait: 0, // 손님: 내가 쓴 아이템을 방장이 확인해 줄 때까지(시각) 내 아이템 칸을 방장 값으로 덮지 않는다
     room: null,
     code: null,
     myId: Math.random().toString(36).slice(2, 10),
@@ -9627,11 +9651,9 @@ class BotRunner {
   }
 
   const sendRoom = (msg) => ON.room && ON.room.send(msg);
-  const ownersMap = () => {
-    const o = {};
-    if (S.board) for (const w of S.board.words) if (w.id in S.board.owner) o[w.id] = S.board.owner[w.id];
-    return o;
-  };
+  // 맞힌 단어 목록을 방장이 맞힌 순서 그대로 보낸다: [[단어 id, 맞힌 사람(null = 저절로 드러남)], ...]
+  // (예전에는 { id: 주인 } 객체였는데, 객체는 숫자 순으로 돌아서 겹치는 칸 색이 방장과 달라졌다)
+  const ownersMap = () => (S.board ? S.board.order.map((id) => [id, S.board.owner[id]]) : []);
   function setOnlineStatus(text) {
     $("onlineStatus").textContent = text || "Supabase 실시간 서버로 연결돼요. 닉네임과 게임 진행만 오가요.";
   }
@@ -9961,6 +9983,14 @@ class BotRunner {
       if (!p || !S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
       const to = m.to && S.players.some((x) => x.id === m.to) && m.to !== m.from ? m.to : null;
       if (!ITEMS[m.k].self && !to) return;
+      // 그 사람이 방장 기록에 실제로 그 아이템을 갖고 있을 때만 인정하고, 하나를 뺀다
+      const user = playerById(m.from);
+      const idx = user && Array.isArray(user.items) ? user.items.indexOf(m.k) : -1;
+      if (idx < 0) {
+        sendRoom({ t: "item_no", to: m.from, g: ON.gameId, ...scoreSnap() }); // 그 손님 아이템 칸을 바로잡아 준다
+        return;
+      }
+      user.items.splice(idx, 1);
       applyItem(m.k, m.from, to);
       const msg = { t: "item", g: ON.gameId, k: m.k, by: m.from, ...scoreSnap() };
       if (to) msg.to = to;
@@ -10066,13 +10096,21 @@ class BotRunner {
       renderAll();
       return;
     }
+    if (m.t === "item_no") {
+      // 방장 기록에 없는 아이템을 썼다 (메시지가 엇갈린 경우) → 방장 아이템 칸으로 되돌린다
+      if (m.to !== ON.myId || m.g !== ON.gameId || !S.running) return;
+      ON.itemWait = 0;
+      applyScoreSnap(m);
+      renderAll();
+      return;
+    }
     if (m.t === "item") {
       // 방장이 중계한 아이템 (내가 쓴 것은 이미 적용했으니 건너뛴다)
       if (!S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
       if (m.by !== ON.myId) {
         const to = m.to && playerById(m.to) ? m.to : null;
         if (ITEMS[m.k].self || to) applyItem(m.k, m.by, to);
-      }
+      } else ON.itemWait = 0; // 내가 쓴 아이템을 방장이 확인했다 → 이제 방장 아이템 칸을 따른다
       applyScoreSnap(m); // 점수 2배 같은 상태는 방장 값을 따른다 (내가 쓴 것도)
       renderAll();
       return;
@@ -10541,7 +10579,14 @@ class BotRunner {
       sc[p.id] = p.score;
       if (p.roundClears) rc[p.id] = p.roundClears;
     });
-    return { sc, rc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id) };
+    // 아이템도 방장 것이 기준이다 (iv: 지금 가진 아이템, ig: 지금까지 받은 개수)
+    const iv = {};
+    const ig = {};
+    S.players.forEach((p) => {
+      iv[p.id] = Array.isArray(p.items) ? p.items.slice() : [];
+      ig[p.id] = p.itemsGot || 0;
+    });
+    return { sc, rc, dx: S.players.filter((p) => p.doubleNext).map((p) => p.id), iv, ig };
   }
   function applyScoreSnap(m) {
     if (!m || !m.sc || typeof m.sc !== "object") return;
@@ -10554,7 +10599,25 @@ class BotRunner {
       }
       p.doubleNext = dx.includes(p.id);
       if (m.rc && typeof m.rc === "object") p.roundClears = Number(m.rc[p.id]) || 0;
+      if (!ON.isHost) applyItemSnap(p, m);
     }
+  }
+
+  // 손님: 방장이 알려 준 아이템 칸으로 맞춘다
+  function applyItemSnap(p, m) {
+    if (!m.iv || typeof m.iv !== "object" || !Array.isArray(m.iv[p.id])) return;
+    // 내가 방금 쓴 아이템을 방장이 아직 확인하기 전이면, 그 전 값으로 되돌리지 않게 기다린다
+    if (isMe(p) && Date.now() < ON.itemWait) return;
+    const list = m.iv[p.id].filter((k) => ITEMS[k]).slice(0, ITEM_SLOTS);
+    const got = Number(m.ig && m.ig[p.id]);
+    const before = p.itemsGot || 0;
+    p.items = list;
+    if (Number.isFinite(got)) {
+      p.itemsGot = got;
+      // 새로 받은 아이템은 칸 끝에 붙는다
+      if (got > before) notifyItems(p, list.slice(-Math.min(got - before, list.length)));
+    }
+    if (isMe(p) && S.board) renderItemBar();
   }
 
   // info: 방장이 보낸 claimed 메시지 (pts·점수표·콤보). 방장 자신이 부를 때는 { c: 맞힌 사람 콤보 }
@@ -10608,11 +10671,21 @@ class BotRunner {
 
   // 방장이 보낸 주인 목록과 내 판이 다르면 맞춘다 (메시지가 빠졌을 때)
   function syncOwners(owners) {
-    if (!owners || typeof owners !== "object") return;
-    for (const [wid, by] of Object.entries(owners)) {
-      const w = S.board && S.board.words[Number(wid)];
-      if (w && !S.board.isSolved(w) && by !== null) applyClaim(Number(wid), by);
+    if (!owners || typeof owners !== "object" || !S.board) return;
+    // 예전 방장은 { id: 주인 } 객체를 보낸다
+    const pairs = (Array.isArray(owners) ? owners : Object.entries(owners)).filter(
+      (x) => Array.isArray(x) && Number.isInteger(Number(x[0])) && S.board.words[Number(x[0])]
+    ).map(([id, by]) => [Number(id), by]);
+    let changed = false;
+    for (const [wid, by] of pairs) {
+      const w = S.board.words[wid];
+      if (S.board.isSolved(w)) continue;
+      if (by === null) S.board.setOwner(w, null); // 저절로 드러난 단어
+      else applyClaim(wid, by); // 놓친 득점. 점수·아이템은 뒤따르는 방장 점수표(applyScoreSnap)로 맞춘다
+      changed = true;
     }
+    // 놓친 게 있었으면 칸 색을 방장이 맞힌 순서대로 다시 칠한다
+    if (changed && Array.isArray(owners)) S.board.recolor(pairs);
   }
 
   // 결과 화면에서 "대기실로"
@@ -11122,7 +11195,7 @@ class BotRunner {
   // 안드로이드 앱(Capacitor) 안도 주소가 https://localhost 라서 앱이면 따로 막는다
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !isNativeApp();
   if (DEV_HOST && new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
+    window.__bcw = { S, ON, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
   }
 })();
 
