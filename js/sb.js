@@ -21,7 +21,6 @@
   const SB_URL = String(cfg.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const KEY = String(cfg.SUPABASE_ANON_KEY || "").trim();
   const T_PROFILE = "profiles";
-  const T_MATCH = "matches";
   const PROFILE_COLS = "id,nickname,avatar_id,rp,wins,losses,draws,best_score";
 
   // 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
@@ -496,16 +495,7 @@
       avatar_id: String((p && p.avatarId) || "").slice(0, 24) || "baechu",
       updated_at: new Date().toISOString(),
     };
-    if (SB.serverRp === false) {
-      // 예전 방식 (서버 함수를 아직 안 깔았을 때만)
-      Object.assign(row, {
-        rp: toInt(p && p.rp),
-        wins: toInt(p && p.wins),
-        losses: toInt(p && p.losses),
-        draws: toInt(p && p.draws),
-        best_score: toInt(p && p.bestScore),
-      });
-    }
+    // RP·승패·최고 점수는 쓰지 않는다 — 서버 submit_match 만 바꾼다 (열 단위 권한으로도 막혀 있다)
     try {
       const { error } = await SB.client.from(T_PROFILE).upsert(row, { onConflict: "id" });
       return !error;
@@ -518,7 +508,7 @@
   // 돌려주는 값
   //   성공  { ok: true,  row: { rp, rp_delta, wins, losses, draws, best_score, flag } }
   //   실패  { ok: false, reason: 'offline' | 'error' | 'no_function', row: null }
-  //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 예전 DB(직접 쓰기로 대신함)
+  //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 서버 함수가 없는 DB(기록하지 않음 — supabase/server_rp.sql 을 실행해야 함)
   // 한 판을 구분하는 고유 식별자(uuid). 같은 판을 다시 보내도 서버가 두 번 적립하지 않게 한다.
   // 재시도·중복 호출에서도 같은 값을 쓰도록 submitMatch 안에서 한 번만 만든다.
   const newMatchId = () => {
@@ -559,8 +549,8 @@
       try {
         const { data, error } = await SB.client.rpc("submit_match", args);
         if (noFunction(error)) {
+          // 서버 함수가 없는 DB: 예전처럼 앱이 직접 쓰지 않는다 (RP를 앱이 정하면 조작할 수 있다)
           SB.serverRp = false;
-          await legacyAddMatch(m, clientMatchId);
           return { ok: false, reason: "no_function", row: null };
         }
         if (!error) {
@@ -576,29 +566,6 @@
     }
     return { ok: false, reason: "error", error: lastError, row: null };
   };
-
-  // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)
-  const missingColumn = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /client_match_id/i.test(String(e.message || "")));
-  async function legacyAddMatch(m, clientMatchId) {
-    const base = {
-      player_id: SB.userId,
-      mode: String((m && m.mode) || "duel").slice(0, 24),
-      topic: String((m && m.topic) || "random").slice(0, 32),
-      score: toInt(m && m.score),
-      result: String((m && m.result) || "-").slice(0, 12),
-      rp_delta: Math.max(-99999, Math.min(99999, Math.floor(Number((m && m.rpDelta) || 0)))),
-    };
-    try {
-      const { error } = await SB.client.from(T_MATCH).insert(Object.assign({}, base, { client_match_id: clientMatchId }));
-      if (!error) return true;
-      // 아직 client_match_id 열이 없는 DB면 그 열 없이 한 번 더
-      if (!missingColumn(error)) return false;
-      const retry = await SB.client.from(T_MATCH).insert(base);
-      return !retry.error;
-    } catch (e) {
-      return false;
-    }
-  }
 
   // 내 서버 기록 삭제 — supabase/server_rp.sql 의 delete_my_data()
   //   성공 { ok: true, matches, profile }
@@ -624,13 +591,18 @@
         .from(T_PROFILE)
         .select(PROFILE_COLS)
         .order("rp", { ascending: false })
-        .order("updated_at", { ascending: false })
+        .order("id", { ascending: true }) // RP가 같으면 id 순 (아래 내 순위 계산과 같은 기준)
         .limit(n);
       if (top.error) return null;
       const mine = await SB.fetchProfile();
       let rank = null;
       if (mine) {
-        const c = await SB.client.from(T_PROFILE).select("id", { count: "exact", head: true }).gt("rp", toInt(mine.rp));
+        // 내 앞에 있는 사람 수 + 1 = 목록과 같은 순서의 내 순위 (RP가 더 높거나, 같은데 id가 앞)
+        const rp = toInt(mine.rp);
+        const c = await SB.client
+          .from(T_PROFILE)
+          .select("id", { count: "exact", head: true })
+          .or(`rp.gt.${rp},and(rp.eq.${rp},id.lt.${mine.id})`);
         if (!c.error) rank = (c.count || 0) + 1;
       }
       const total = await SB.client.from(T_PROFILE).select("id", { count: "exact", head: true });

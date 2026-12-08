@@ -521,3 +521,15 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **개인정보처리방침 현실화 + 서버 기록 삭제**: `privacy.html` 1.6에서 "브라우저 데이터를 지우면 랭킹 사본도 사라진다"는 **사실이 아닌 문장을 고쳤다**(기기 데이터만 지우면 서버 사본은 남고, 그 익명 계정에는 다시 접근할 수 없다). `guide.html` FAQ의 같은 문장도 함께 고쳤다. `delete_my_data()` RPC(auth.uid() 본인의 `matches`·`profiles` 삭제, 지운 건수 반환)를 추가하고 홈 풋터에 **서버 기록 삭제** 버튼(확인 창 → 성공 시 이 기기 점수·전적도 0부터, 닉네임·캐릭터는 유지)을 넣었다.
   - **서버 적용**: Supabase SQL Editor에 `supabase/server_rp.sql` **전체**를 다시 붙여 넣고 Run(여러 번 실행해도 같다, 끝에 `notify pgrst, 'reload schema'`). 이걸 하기 전에는 앱이 `no_function`으로 보고 예전 방식(직접 insert)으로 돌아간다.
   - 시험: `python3 tests/test_sb_auth.py`(33) · `python3 tests/test_submit_match.py`(22, client_match_id 재사용·문자 정리·delete_my_data) · `python3 tests/test_profile_sync.py`(10, 조회 성공/기록 없음/일시 오류 재시도/계속 실패/확인 오류) · `python3 tests/test_privacy_policy.py`(31, 문서·코드 일치) · `python3 tests/test_server_sql.py`(20, pglast 있으면 SQL·PL/pgSQL 문법까지).
+- 2026-12-08 **검토 정리 — SQL 다시 실행 가능·빈 값 검사·같은 판 재제출·동점 순위·SDK 고정** (`?v=20261208x`, 개인정보처리방침 1.7):
+  - `supabase/server_rp.sql`
+    - **다시 실행하면 실패하던 것**: 7인자 `submit_match`를 지우지 않고 `create function`을 해서 두 번째 실행이 `already exists`로 멈췄다 → 7인자도 먼저 지운다.
+    - **모드·결과를 null로 보내면 검사를 통과**하던 것(null은 `not in (...)`을 null로 만들어 통과시킨다; 모드 null이면 너무 빠른 제출 확인도 건너뜀) → null은 오류.
+    - **같은 온라인 판(`game_id`)을 새 `client_match_id`로 또 내면** 다시 적립되던 것 → 기록하지 않고 `flag = duplicate`, RP 0.
+    - 앱 역할의 `TRUNCATE`·`REFERENCES`·`TRIGGER` 권한 회수, `profiles` 읽기는 랭킹에 보이는 9개 열만.
+    - PGlite(로컬 Postgres)에서 지금 DB 상태 → 새 SQL → 한 번 더 실행까지 확인, 구멍 시험 12가지 통과. `tests/test_server_sql.py`에 정적 검사 7개 추가.
+    - **적용: SQL Editor에서 파일 전체를 다시 실행.** 앱은 이 SQL 전에도 지금 DB에서 그대로 돈다.
+  - `js/sb.js`: 서버 함수가 없을 때 앱이 RP·matches를 직접 쓰던 예전 길을 지웠다(서버 SQL 적용 확인됨). 랭킹 목록을 `rp desc, id asc`로, 내 순위를 같은 기준(RP가 더 높거나, 같은데 id가 앞)으로 세서 동점일 때 어긋나지 않게.
+  - `js/app.js`: 친구와 대전 손님이 3·2·1 도중에 방장 종료 신호를 받으면 무시하고 혼자 시작하던 것 → 대기실로(기록 없음).
+  - supabase-js를 `@2` 대신 `2.120.0` 고정 + SRI. `tools/check_puzzles.js`가 단어마다 뜻풀이 정확히 3개인지 검사.
+  - `privacy.html` 1.7: 국외 이전 항목의 "싱글·CPU 배틀만 이용"(실제로는 모든 모드 결과가 기록됨), 안전성 항목의 "계정을 만들지 않아"를 바로잡음.

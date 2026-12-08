@@ -3,7 +3,7 @@
 //         node tools/check_puzzles.js 1000   (주제마다 판을 1000개씩 짜 본다. 기본 100)
 //
 // 확인하는 것
-// - 단어장: 한글만 썼는지, 글자 수(2~5), 같은 주제 안 중복, 뜻풀이에 정답이 들어 있는지
+// - 단어장: 한글만 썼는지, 글자 수(2~5), 같은 주제 안 중복, 단어마다 뜻풀이 3개인지, 뜻풀이에 정답이 들어 있는지
 // - 생성기: 판 밖으로 나가는 단어, 겹치는 칸 글자 충돌, 판에 없는 가짜 단어처럼 붙은 칸,
 //           단어 수가 너무 적은 판, 같은 seed면 같은 판이 나오는지
 // - 주제마다 판 하나를 미리 보여준다
@@ -13,6 +13,7 @@ const vm = require("vm");
 
 const root = path.join(__dirname, "..");
 const runs = Number(process.argv[2]) || 100;
+const CLUES_PER_WORD = 3; // 단어장 한 줄 = ["단어", 뜻풀이1, 뜻풀이2, 뜻풀이3]
 const warnings = [];
 const ctx = { console: { warn: (m) => warnings.push(m), log: console.log }, Math, JSON };
 vm.createContext(ctx);
@@ -39,7 +40,7 @@ for (const t of THEMES) {
     if (!/^[가-힣]{2,5}$/.test(word)) problems.push(`${where}: 한글 2~5글자가 아님`);
     if (seen.has(word)) problems.push(`${where}: 중복`);
     seen.add(word);
-    if (!clues.length) problems.push(`${where}: 뜻풀이가 없음`);
+    if (clues.length !== CLUES_PER_WORD) problems.push(`${where}: 뜻풀이가 ${clues.length}개 (${CLUES_PER_WORD}개여야 함)`);
     if (new Set(clues).size !== clues.length) problems.push(`${where}: 같은 뜻풀이가 두 번 있음`);
     clues.forEach((clue, i) => {
       const at = clues.length > 1 ? `${where} (뜻풀이 ${i + 1})` : where;

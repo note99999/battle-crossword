@@ -16,10 +16,13 @@
 --      - 막히면 오류 대신 RP 0으로 기록하고 이유(flag)를 남긴다 (너무 빨리 낸 판은 승패·최고 점수에도 안 넣는다)
 --      - 같은 판을 다시 보내도 한 번만 적립된다: 클라이언트가 만든 고유값 client_match_id 로 구분한다
 --        (재시도·중복 호출이면 처음 값을 그대로 돌려준다)
+--      - 같은 온라인 판(game_id)을 다른 client_match_id로 또 내면 기록하지 않고 flag 'duplicate', RP 0
+--      - 모드·결과가 비었거나(null) 모르는 값이면 오류 (빈 값으로 검사·너무 빠른 제출 확인을 건너뛰지 못하게)
 --   4) delete_my_data(): 이용자가 앱에서 직접 자기 서버 기록(profiles·matches)을 지운다
 --   5) 정책(RLS): 이 두 표의 기존 정책을 지우고 아래 것만 둔다
---      profiles  읽기 모두 · 쓰기 본인 줄만(닉네임·캐릭터)
+--      profiles  읽기 모두(랭킹에 보이는 열만) · 쓰기 본인 줄만(닉네임·캐릭터)
 --      matches   읽기 본인 것만 · 쓰기 없음(함수만)
+--   6) 앱 역할(anon·authenticated)은 표 비우기(TRUNCATE)·참조·트리거 권한이 없다
 -- ============================================================
 
 -- ---------- 열·기본값 (이미 있으면 그대로) ----------
@@ -55,13 +58,15 @@ create unique index if not exists matches_client_match_uidx
 alter table public.profiles enable row level security;
 alter table public.matches enable row level security;
 
-revoke insert, update, delete on public.profiles from anon, authenticated;
-grant select on public.profiles to anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.profiles from anon, authenticated;
+-- 읽기는 랭킹에 보이는 열만 (나중에 열이 늘어도 저절로 공개되지 않게)
+revoke select on public.profiles from anon, authenticated;
+grant select (id, nickname, avatar_id, rp, wins, losses, draws, best_score, updated_at) on public.profiles to anon, authenticated;
 grant insert (id, nickname, avatar_id, updated_at) on public.profiles to authenticated;
 -- upsert(on conflict)는 id도 다시 쓰므로 id 갱신 권한이 필요하다. 남의 id로 바꾸는 건 아래 정책(with check)이 막는다
 grant update (id, nickname, avatar_id, updated_at) on public.profiles to authenticated;
 
-revoke insert, update, delete on public.matches from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.matches from anon, authenticated;
 grant select on public.matches to authenticated;
 
 -- 기존 정책을 모두 지우고 새로 만든다 (어떤 정책이 있었든 결과가 같게)
@@ -89,7 +94,9 @@ create policy matches_read_own on public.matches
 -- ---------- 경기 결과 제출 ----------
 -- 예전 6인자 함수는 지우고, 같은 이름의 7인자 함수 하나만 둔다.
 -- p_game_id·p_client_match_id 는 기본값이 있어 예전처럼 6개(또는 그 이하)만 보내도 그대로 동작한다.
+-- 7인자 함수도 먼저 지워야 이 파일을 다시 실행할 수 있다 (create function은 같은 함수가 있으면 실패한다)
 drop function if exists public.submit_match(text, text, integer, integer, text, text);
+drop function if exists public.submit_match(text, text, integer, integer, text, text, text);
 
 create function public.submit_match(
   p_mode text,
@@ -114,6 +121,7 @@ declare
   cl integer := greatest(0, least(coalesce(p_clears, 0), 10));
   res text := nullif(btrim(coalesce(p_result, '')), '');
   cid text := nullif(btrim(coalesce(p_client_match_id, '')), '');
+  gid text := nullif(btrim(left(coalesce(p_game_id, ''), 40)), '');
   delta integer := 0;
   why text := null;
   counts boolean := true; -- 승패 수에 넣을지 (너무 빨리 낸 판은 승패도 안 센다)
@@ -127,8 +135,12 @@ begin
   if uid is null then
     raise exception 'login required' using errcode = '28000';
   end if;
-  if not (is_free or is_battle or p_mode = 'race') then
+  -- null 은 아래 비교를 모두 null(=통과)로 만들므로 먼저 막는다
+  if p_mode is null or not (is_free or is_battle or p_mode = 'race') then
     raise exception 'unknown mode %', p_mode using errcode = '22023';
+  end if;
+  if res is null then
+    raise exception 'bad result %', res using errcode = '22023';
   end if;
   if is_battle and res not in ('win', 'lose', 'draw') then
     raise exception 'bad result %', res using errcode = '22023';
@@ -158,6 +170,17 @@ begin
         from profiles p where p.id = uid;
       return;
     end if;
+  end if;
+
+  -- 같은 온라인 판(game_id)을 새 client_match_id로 또 낸 경우: 기록하지 않고 지금 값을 돌려준다
+  -- (위 잠금 덕분에 같은 사람의 제출은 차례로 처리돼서, 이 검사와 아래 insert 사이에 끼어들 수 없다)
+  if gid is not null and exists (
+    select 1 from matches m where m.player_id = uid and m.game_id = gid
+  ) then
+    return query
+      select p.rp, 0, p.wins, p.losses, p.draws, p.best_score, 'duplicate'::text
+      from profiles p where p.id = uid;
+    return;
   end if;
 
   -- RP = 점수 + CLEAR × 100 + 승리 × 300 (앱의 계급 계산과 같은 식, 상한 적용)
@@ -194,7 +217,7 @@ begin
 
   insert into matches (player_id, mode, topic, score, clears, result, rp_delta, game_id, flag, client_match_id)
   values (uid, left(p_mode, 24), left(coalesce(p_topic, 'random'), 32), sc, cl, coalesce(res, '-'), delta,
-          left(p_game_id, 40), why, cid)
+          gid, why, cid)
   on conflict (player_id, client_match_id) where client_match_id is not null do nothing;
   get diagnostics inserted = row_count;
 
