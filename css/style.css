@@ -1151,6 +1151,11 @@ html {
   pointer-events: auto;
 }
 
+/* 🏆 랭킹 모달(#rankModal) 위에서 '카카오 기록 불러오기' 확인 창이 뜰 때 가려지지 않게 한 단계 위에 둔다 */
+#modal {
+  z-index: 120;
+}
+
 .modal-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
