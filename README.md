@@ -151,6 +151,7 @@ capacitor.config.json   앱 ID·이름·webDir·스플래시 설정
 resources/        앱 아이콘·스플래시 원본 (@capacitor/assets 입력)
 docs/ANDROID_DEPLOY.md   맥북에서 .apk/.aab 뽑아 플레이 스토어에 올리는 절차
 docs/APPS_IN_TOSS_DEPLOY.md   앱인토스(.ait) 번들 빌드·콘솔 업로드·게임 등급분류·사업자 등록 절차
+docs/AUDIO_LICENSES.md   오디오·폰트·생성 이미지의 출처와 라이선스 (스토어 심사 제출용)
 apps-in-toss.config.ts   앱인토스 SDK 3.x 설정 (appName batte-garosaero, webBundleDir www)
 js/config.js      카카오 JavaScript 키 · GA4 측정 ID (둘 다 비어 있어도 게임은 그대로 동작)
 js/analytics.js   GA4 연결 헬퍼 (GA4_ID가 있을 때만 gtag.js를 불러온다)
@@ -164,7 +165,9 @@ js/board.js       게임 규칙 (화면과 무관). 온라인 대전을 붙여�
 js/bots.js        CPU 상대 (난이도별 속도)
 js/sound.js       효과음(Web Audio 합성 + 승패 보이스 mp3) + 상황별 배경음악 3트랙(lobby·play·fever) 제어
 assets/sfx-win/lose/draw.mp3   승패 아나운서 보이스("You win!"·"You lose."·"Draw!") + 짧은 팡파레. 각 10~12KB
-tools/make_sfx.py  승패 보이스 생성기 (edge-tts + numpy 팡파레 + ffmpeg 믹싱)
+tools/make_sfx.py  승패 보이스 생성기 (Piper TTS + numpy 팡파레 + ffmpeg 믹싱)
+assets/bgm-lobby/play/fever.mp3  상황별 배경음악 (OpenGameArt CC0 1.0 원음, -16.4 LUFS·1.2초 크로스페이드 루프)
+tools/make_bgm.py  배경음악 3곡 만드는 스크립트 (구간 자르기·루프 이음매·음량 정리·MP3 인코딩)
 js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, 결과)
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
@@ -420,3 +423,8 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
     음소거와 무관하게 동작하고, `navigator.vibrate`가 없는 iOS 사파리에서는 조용히 넘어간다.
     앱(Capacitor)에서는 `Plugins.Haptics.impact()`를 대신 쓴다(안드로이드 WebView에서 두 번 울리지 않게 웹 진동은 건너뛴다).
   - 정답·콤보·CLEAR가 나는 자리는 싱글 자유·3분 타임어택·CPU 배틀·온라인 대전 네 모드 모두 확인했고, 온라인은 방장이 보낸 콤보 값으로 내 콤보만 울린다.
+- 2026-12-08 **음원 라이선스 정리 (전면 교체)**:
+  - 배경음악 3곡을 OpenGameArt.org 의 **CC0 1.0(퍼블릭 도메인)** 게임 음악으로 바꿨다 — 로비 `Town Theme RPG`(cynicmusic), 플레이 `Tower Defense Theme`(DST), 피버 `Epic Boss Battle`(Juhani Junkala).
+    원음을 마디 배수로 잘라 1.2초 이퀄파워 크로스페이드 루프로 잇고 **-16.4 LUFS**·트루피크 -1.5 dBTP 로 맞췄다(`tools/make_bgm.py`).
+  - 승패 보이스는 **edge-tts 를 완전히 걷어내고** Piper TTS + `en_US-ljspeech-medium`(LJ Speech = 퍼블릭 도메인)로 다시 만들었다(`tools/make_sfx.py`).
+  - 출처·라이선스·가공 내용을 `docs/AUDIO_LICENSES.md` 한 장에 정리했다(스토어 심사 제출용 영문 요약 포함).

@@ -215,7 +215,7 @@ const Sound = (() => {
   // ---------- 승패 보이스 (mp3) ----------
   //  "You win!" / "You lose." / "Draw!" 아나운서 보이스에 짧은 팡파레를 미리 섞어 둔 초경량 파일
   //  (tools/make_sfx.py 로 만든다). 음원을 못 받으면 위의 합성 팡파레로 대신한다.
-  const VOICE_V = "20261208b";
+  const VOICE_V = "20261208g";
   const VOICE_TRACK = {
     win: `assets/sfx-win.mp3?v=${VOICE_V}`,
     lose: `assets/sfx-lose.mp3?v=${VOICE_V}`,
@@ -284,7 +284,7 @@ const Sound = (() => {
   // ---------- 배경음악: 상황별 3트랙 (로비 → 플레이 → 막판 피버) ----------
   //  topic 선곡: lobby=bgm_4_chill_lobby / play=bgm_5_quiz_funk / fever=bgm_3_battle_rush
   //  64kbps 경량 루프라 3곡을 다 받아도 1.2MB 수준이다.
-  const BGM_V = "20261208a";
+  const BGM_V = "20261208g";
   const BGM_TRACK = {
     lobby: `assets/bgm-lobby.mp3?v=${BGM_V}`,
     play: `assets/bgm-play.mp3?v=${BGM_V}`,
