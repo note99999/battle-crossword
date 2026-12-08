@@ -163,6 +163,34 @@
   function nickname() {
     return (Store.get("bcw_name", "") || "").trim() || "나";
   }
+  // 공개 닉네임(점수판·대기실·랭킹)에는 이메일을 쓰지 않는다.
+  //  · 입력칸에 이메일이 들어오면 저장하지 않고 이전 이름으로 되돌린다
+  //  · 자동으로 채울 때는 SB가 정리한 표시 이름 또는 기본 랜덤 닉네임(도전자0000)을 쓴다
+  let emailNameWarned = false;
+  function nameIsEmail(v) {
+    const s = String(v || "").trim();
+    if (!s) return false;
+    if (window.SB && window.SB.isEmailLike) return window.SB.isEmailLike(s);
+    return s.indexOf("@") >= 0;
+  }
+  function applyNameInput(el, raw) {
+    const v = String(raw || "").trim();
+    if (nameIsEmail(v)) {
+      // 입력하던 값을 되돌리고 이전 닉네임을 그대로 둔다 (저장도 서버 전송도 하지 않는다)
+      const keep = Store.get("bcw_name", "") || "";
+      el.value = keep;
+      if (el.id === "nickname") $("profileName").textContent = keep || "나";
+      if (!emailNameWarned) {
+        emailNameWarned = true;
+        toast("닉네임에는 이메일 주소를 쓸 수 없어요 · 다른 이름으로 정해 주세요", "var(--danger)");
+      }
+      return;
+    }
+    const name = v.slice(0, 8);
+    Store.set("bcw_name", name);
+    if (el.id === "nickname") $("profileName").textContent = name || "나";
+    pushCloud(1200);
+  }
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -434,8 +462,10 @@
   function cloudSnapshot() {
     const prof = readProfile();
     const rec = readRecord();
+    const localName = (Store.get("bcw_name", "") || "").trim();
     return {
-      nickname: (Store.get("bcw_name", "") || "").trim() || "플레이어",
+      // 이메일은 공개 닉네임으로 올리지 않는다 (SB.cleanNickname → '플레이어')
+      nickname: window.SB && window.SB.cleanNickname ? window.SB.cleanNickname(localName) : localName || "플레이어",
       avatarId: prof.avatar,
       rp: rankInfo(prof).pts,
       wins: rec.w,
@@ -454,10 +484,24 @@
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
   // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
   // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
+  // 경기 한 판 = client_match_id 하나. 재시도·중복 호출에서도 같은 값을 써서 서버가 두 번 적립하지 않게 한다.
+  // (온라인은 판마다 gameId가 새로 생기므로, 같은 판을 다시 보낼 때만 같은 id를 쓴다)
+  const matchIds = new Map();
+  function clientMatchIdFor(info) {
+    const key = info && info.gameId ? "g:" + String(info.gameId) : "";
+    if (key && matchIds.has(key)) return matchIds.get(key);
+    const id = window.SB && window.SB.newMatchId ? window.SB.newMatchId() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
+    if (key) {
+      if (matchIds.size >= 50) matchIds.clear();
+      matchIds.set(key, id);
+    }
+    return id;
+  }
   function recordCloudMatch(info) {
     if (!window.SB) return;
+    const clientMatchId = clientMatchIdFor(info);
     window.SB.whenReady(async (api) => {
-      const res = await api.submitMatch(info);
+      const res = await api.submitMatch(Object.assign({}, info, { clientMatchId }));
       if (res && res.ok) {
         const row = res.row || {};
         if (row.flag === "too_fast") {
@@ -500,7 +544,10 @@
     const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
     saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins, rp: Math.max(0, Math.floor(Number(row.rp) || 0)) });
     Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
-    if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
+    const localName = (Store.get("bcw_name", "") || "").trim();
+    // 서버에 남아 있는 예전 닉네임이 이메일이면 그대로 받아 오지 않는다 (공개판에서 곧 '플레이어'로 바뀐다)
+    const rowName = nameIsEmail(row.nickname) ? "" : String(row.nickname || "").trim().slice(0, 8);
+    if (!localName && rowName) Store.set("bcw_name", rowName);
     noteBestScore(row.best_score);
     $("nickname").value = Store.get("bcw_name", "");
     renderProfile();
@@ -517,46 +564,63 @@
     renderHomeRecord();
   }
 
+  // 계정 전환 직후 서버 조회가 실패하면 '전환 대기'를 남겨 두고 다음에 열 때 다시 판단한다.
+  // (그냥 두면 다음 실행에서 이 기기의 앞 계정 기록을 새 계정 기록으로 올려 버린다)
+  const SWITCH_PENDING_KEY = "bcw_auth_switch_pending";
+  const SWITCH_PENDING_TTL = 7 * 24 * 60 * 60 * 1000;
+  function markSwitchPending() {
+    Store.setJSON(SWITCH_PENDING_KEY, { id: (window.SB && window.SB.userId) || "", at: Date.now() });
+  }
+  function readSwitchPending() {
+    const v = Store.getJSON(SWITCH_PENDING_KEY, null);
+    if (!v || typeof v !== "object" || !v.id) return null;
+    if (Date.now() - Number(v.at || 0) > SWITCH_PENDING_TTL) return null;
+    return v;
+  }
+  function clearSwitchPending() {
+    Store.remove(SWITCH_PENDING_KEY);
+  }
+
   // 앱을 열었을 때 한 번
+  // 서버 조회가 실패했을 때는 이 기기 기록을 절대 지우거나 덮어쓰지 않는다 (js/sb.js SB.syncPlan)
   function bootCloud() {
     if (!window.SB) return;
     renderAuth();
     window.SB.whenReady(async (api) => {
       const ev = api.takeAuthEvent ? api.takeAuthEvent() : null;
-      const switched = !!ev && ev.type === "switched";
-      const row = await api.fetchProfile();
-      if (!row) {
-        // 처음 보는 계정(카카오 새 계정 포함) — 지금 기록을 올린다.
-        // 다른 계정에서 넘어온 것이라면 앞 계정의 기록을 복사하지 않도록 먼저 비운다
-        if (switched) resetLocalProgress();
-        await api.saveProfile(cloudSnapshot());
-        renderAuth();
-        if (ev) afterAuthEvent(ev);
-        return;
-      }
+      const pending = readSwitchPending();
+      const switched = (!!ev && ev.type === "switched") || (!!pending && pending.id === (window.SB.userId || ""));
+      const got = api.fetchProfileResult
+        ? await api.fetchProfileResult()
+        : { ok: true, row: await api.fetchProfile() };
       const prof = readProfile();
       const rec = readRecord();
       const localEmpty = !prof.score && !prof.clears && !prof.wins && !rec.w && !rec.l && !rec.d;
-      if (switched) {
-        // 카카오 계정의 기록으로 이 기기 화면을 바꾼다
-        adoptCloudProfile(row);
-        await api.saveProfile(cloudSnapshot());
+      const plan = api.syncPlan
+        ? api.syncPlan({ ok: got.ok, row: got.row, switched, localEmpty })
+        : got.ok
+        ? "upload"
+        : "error";
+      if (plan === "error") {
+        // 서버가 답하지 못했다: 로컬 기록 보존 + 복원 성공 안내 금지
+        if (switched) markSwitchPending();
+        toast("☁️ 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--accent)");
         renderAuth();
-        afterAuthEvent(ev);
+        if (ev) afterAuthEvent(ev, { cloudOk: false });
         return;
       }
-      if (localEmpty && (Number(row.rp) > 0 || Number(row.wins) > 0)) {
-        // 새 기기: DB에 쌓인 기록을 받아 온다
-        adoptCloudProfile(row);
-        toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
-        await api.saveProfile(cloudSnapshot());
-        renderAuth();
-        if (ev) afterAuthEvent(ev);
-        return;
-      }
-      await api.saveProfile(cloudSnapshot());
+      clearSwitchPending();
+      // 다른 계정으로 바뀌었을 때만 앞 계정 기록을 비운다 (조회 실패와는 다르다)
+      if (plan === "reset") resetLocalProgress();
+      if (plan === "switch" || plan === "adopt") adoptCloudProfile(got.row);
+      // 올릴 기록이 아무것도 없으면 빈 프로필 줄을 새로 만들지 않는다
+      // (서버 기록을 지운 직후 앱을 다시 열어도 빈 줄이 되살아나지 않게)
+      const snap = cloudSnapshot();
+      const nothingToSave = !snap.rp && !snap.wins && !snap.losses && !snap.draws && !snap.bestScore;
+      if (!nothingToSave) await api.saveProfile(snap);
       renderAuth();
-      if (ev) afterAuthEvent(ev);
+      if (plan === "adopt") toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
+      if (ev) afterAuthEvent(ev, { cloudOk: true });
     });
   }
 
@@ -708,22 +772,69 @@
       secondary: { label: "취소", onClick: closeModal },
     });
   }
+
+  // 서버에 저장된 내 기록 삭제 (privacy.html · supabase/server_rp.sql delete_my_data())
+  // 서버의 profiles·matches 를 지우고, 이 기기의 점수·전적도 0부터 시작한다 (닉네임·캐릭터는 유지)
+  function askDeleteServerData() {
+    if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+    Sound.play("select");
+    openModal({
+      icon: "🗑️",
+      title: "서버 기록을 지울까요?",
+      desc:
+        `<b>서버(Supabase)에 저장된 내 프로필과 경기 기록</b>을 지워요. 랭킹판에서도 사라지고, 이 기기의 점수·전적도 0부터 시작해요 (닉네임과 캐릭터는 그대로).<br><br>` +
+        `다음 판부터 새 기록으로 다시 쌓이고, <b>되돌릴 수 없어요.</b>`,
+      primary: {
+        label: "지우기",
+        onClick: async () => {
+          closeModal();
+          if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+          const res = await window.SB.deleteMyData();
+          if (res && res.ok) {
+            resetLocalProgress();
+            Store.remove("bcw_clears");
+            Store.remove("bcw_single");
+            renderProfile();
+            renderHomeRecord();
+            renderAll();
+            toast(`서버 기록을 지웠어요 · 프로필 ${res.profile}건 · 경기 ${res.matches}건`, "var(--primary)");
+            return;
+          }
+          if (res && res.reason === "no_function") {
+            toast("서버가 아직 삭제 기능을 준비하지 못했어요 · 개인정보처리방침의 문의처로 알려 주세요", "var(--danger)");
+            return;
+          }
+          toast("서버 기록을 지우지 못했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요", "var(--danger)");
+        },
+      },
+      secondary: { label: "취소", onClick: closeModal },
+    });
+  }
+
   // 로그인에서 돌아온 결과 처리 (연결됨 · 다른 계정 기록 · 이미 연결된 계정 · 실패)
-  function afterAuthEvent(ev) {
+  // cloud = { cloudOk } : 서버 profiles 조회까지 성공했는지. 실패면 "복원 성공" 안내를 하지 않는다
+  function afterAuthEvent(ev, cloud) {
     renderAuth();
     const label = authLabel(ev.provider);
+    const cloudOk = !cloud || cloud.cloudOk !== false;
     if (ev.type === "linked") {
-      if (!Store.get("bcw_name", "").trim() && ev.nickname) {
-        // Google은 이메일이 오므로 닉네임 칸에는 @ 앞부분만 넣는다
-        Store.set("bcw_name", String(ev.nickname).split("@")[0].slice(0, 8));
-        $("nickname").value = Store.get("bcw_name");
-        $("onlineName").value = Store.get("bcw_name");
-        renderProfile();
-        pushCloud(200);
+      if (!Store.get("bcw_name", "").trim()) {
+        // 이메일은 공개 닉네임으로 쓰지 않는다: 정리된 표시 이름 또는 기본 랜덤 닉네임(도전자0000)
+        const name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, 8);
+        if (name) {
+          Store.set("bcw_name", name);
+          $("nickname").value = name;
+          $("onlineName").value = name;
+          renderProfile();
+          pushCloud(200);
+        }
       }
       toast(`${label}에 연결했어요 · 폰을 바꿔도 기록이 남아요`, "var(--primary)");
     } else if (ev.type === "switched") {
-      toast(`☁️ ${label} 계정의 기록을 불러왔어요`, "var(--primary)");
+      toast(
+        cloudOk ? `☁️ ${label} 계정의 기록을 불러왔어요` : `${label} 계정으로 바뀌었지만 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요`,
+        cloudOk ? "var(--primary)" : "var(--accent)"
+      );
     } else if (ev.type === "link_conflict") {
       askRestoreConfirm(ev.provider, "conflict");
     } else if (ev.type === "error") {
@@ -3932,11 +4043,7 @@
   );
   $("singleBack").addEventListener("click", goHome);
 
-  $("nickname").addEventListener("input", (e) => {
-    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
-    $("profileName").textContent = e.target.value.trim() || "나";
-    pushCloud(1200);
-  });
+  $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -3998,10 +4105,10 @@
     if (e.target === $("rankModal")) closeRanking();
   });
   $("roomStart").addEventListener("click", hostStart);
-  $("onlineName").addEventListener("input", (e) => {
-    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
-    pushCloud(1200);
-  });
+  $("onlineName").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
+  // 서버 기록 삭제 (홈 풋터) — 개인정보처리방침 6·7항과 같은 기능
+  const deleteServerBtn = $("deleteServerDataBtn");
+  if (deleteServerBtn) deleteServerBtn.addEventListener("click", askDeleteServerData);
   document.querySelectorAll("#roomModeSeg button").forEach((btn) =>
     btn.addEventListener("click", () => setRoomMode(btn.dataset.rmode))
   );
@@ -4180,6 +4287,11 @@
     Store.remove("bcw_cleared_" + id);
   });
   Store.remove("bcw_stage");
+  // 예전 버전에서 이메일이 닉네임으로 저장돼 있으면 지운다 (공개 점수판·랭킹에 이메일이 남지 않게)
+  if (nameIsEmail(Store.get("bcw_name", ""))) {
+    Store.remove("bcw_name");
+    $("nickname").value = "";
+  }
   refreshSoundButtons();
   refreshBgmButtons();
   renderProfile();

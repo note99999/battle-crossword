@@ -12,6 +12,7 @@
 """
 import json
 import pathlib
+import re
 import sys
 
 try:
@@ -209,10 +210,12 @@ def main():
     store_link_google = s["store"]
 
     # 3) Google에서 돌아옴 — 같은 uuid에 Google이 붙으면 linked(provider: google)
+    #    이름은 Google 표시 이름(김상훈), 공개 닉네임 후보도 이메일이 아닌 그 이름
     ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": GOOGLE_USER})
     s = state(ctx)
-    check("Google 돌아와 연결 완료 = linked(google)", s, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "sanghuk7@gmail.com", "event": {"type": "linked", "provider": "google", "nickname": "sanghuk7@gmail.com"}})
+    check("Google 돌아와 연결 완료 = linked(google)", s, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "김상훈", "event": {"type": "linked", "provider": "google", "nickname": "김상훈", "suggestNickname": "김상훈"}})
     check_true("콜백 주소 정리 + 의도 삭제", "code=" not in s["url"] and "bcw_auth_intent" not in s["store"], (s["url"], list(s["store"].keys())))
+    check_true("연결 이벤트에 이메일이 없다", "@" not in json.dumps(s["event"], ensure_ascii=False), s["event"])
 
     # 4) 이미 Google이 붙은 세션에서 다시 누르면 이동하지 않는다
     ctx_linked = run(store_link_google, HOME, {"session": GOOGLE_USER})
@@ -233,7 +236,7 @@ def main():
     # 6) 카카오로 돌아옴
     ctx = run(store_link_kakao, HOME + "?code=GOODCODE", {"exchangeUser": KAKAO_USER})
     s = state(ctx)
-    check("카카오 돌아와 연결 완료 = linked(kakao)", s, {"userId": "anon-1", "providers": ["kakao"], "label": "카카오", "name": "상훈", "event": {"type": "linked", "provider": "kakao", "nickname": "상훈"}})
+    check("카카오 돌아와 연결 완료 = linked(kakao)", s, {"userId": "anon-1", "providers": ["kakao"], "label": "카카오", "name": "상훈", "event": {"type": "linked", "provider": "kakao", "nickname": "상훈", "suggestNickname": "상훈"}})
 
     # 7) 이미 다른 계정에 붙은 Google — identity_already_exists = link_conflict(google)
     conflict = {"code": "identity_already_exists", "details": {"code": "identity_already_exists"}, "message": "Identity already exists"}
@@ -245,7 +248,7 @@ def main():
     other_kakao = {"id": "kakao-user-9", "is_anonymous": False, "identities": [{"provider": "kakao"}], "user_metadata": {"name": "상훈카카오"}}
     ctx = run(store_link_kakao, HOME + "?code=RESTORE", {"exchangeUser": other_kakao})
     s = state(ctx)
-    check("카카오 기록 불러오기 = switched(kakao)", s, {"enabled": True, "userId": "kakao-user-9", "providers": ["kakao"], "event": {"type": "switched", "provider": "kakao", "fromId": "anon-1", "nickname": "상훈카카오"}})
+    check("카카오 기록 불러오기 = switched(kakao)", s, {"enabled": True, "userId": "kakao-user-9", "providers": ["kakao"], "event": {"type": "switched", "provider": "kakao", "fromId": "anon-1", "nickname": "상훈카카오", "suggestNickname": "상훈카카오"}})
 
     # 9) Google 기록 불러오기 — signInWithOAuth(google) 로 떠난 뒤 switched(google)
     ctx = run({}, HOME, {"anonId": "anon-1"})
@@ -255,7 +258,7 @@ def main():
     other_google = {"id": "google-user-7", "is_anonymous": False, "identities": [{"provider": "google"}], "user_metadata": {"email": "sanghuk7@gmail.com", "name": "김상훈"}}
     ctx = run(store_restore_google, HOME + "?code=RESTORE", {"exchangeUser": other_google})
     s = state(ctx)
-    check("Google 기록 불러오기 = switched(google)", s, {"userId": "google-user-7", "providers": ["google"], "name": "sanghuk7@gmail.com", "event": {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "sanghuk7@gmail.com"}})
+    check("Google 기록 불러오기 = switched(google)", s, {"userId": "google-user-7", "providers": ["google"], "name": "김상훈", "event": {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "김상훈", "suggestNickname": "김상훈"}})
 
     # 10) 카카오·Google 둘 다 붙은 계정 — 배지에 둘 다
     ctx = run({}, HOME, {"session": BOTH_USER})
@@ -289,7 +292,7 @@ def main():
         {"exchangeUser": KAKAO_USER},
     )
     s = state(ctx)
-    check("예전 의도 키도 카카오 연결로 처리", s, {"userId": "anon-1", "providers": ["kakao"], "event": {"type": "linked", "provider": "kakao", "nickname": "상훈"}})
+    check("예전 의도 키도 카카오 연결로 처리", s, {"userId": "anon-1", "providers": ["kakao"], "event": {"type": "linked", "provider": "kakao", "nickname": "상훈", "suggestNickname": "상훈"}})
     check_true("예전 키도 지운다", "bcw_kakao_intent" not in s["store"], list(s["store"].keys()))
 
     # 14) 연결이 막혀 있으면(수동 연결 꺼짐) 복원 시도로 안내
@@ -306,6 +309,54 @@ def main():
     s = state(ctx)
     check("로그인 창 닫고 돌아옴 = 이벤트 없음", s, {"enabled": True, "userId": "anon-1", "event": None})
     check_true("닫고 돌아와도 의도는 지운다", "bcw_auth_intent" not in s["store"], list(s["store"].keys()))
+
+    # 16) Google에 이름이 없고 이메일만 있는 계정 — 공개 닉네임은 반드시 기본 랜덤
+    email_only = {"id": "anon-1", "is_anonymous": False, "identities": [{"provider": "google"}],
+                  "user_metadata": {"email": "sanghuk7@gmail.com"}, "email": "sanghuk7@gmail.com"}
+    ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": email_only})
+    s = state(ctx)
+    ev = s["event"] or {}
+    check_true("이름 없는 Google = 계정 표시는 가린 이메일", s["name"] == "sa***@gmail.com", s["name"])
+    check_true("이름 없는 Google = 닉네임 후보는 도전자XXXX", bool(re.match(r"^도전자\d{4}$", ev.get("suggestNickname") or "")), ev)
+    check_true("닉네임 후보에 이메일·앞부분이 없다", "@" not in (ev.get("suggestNickname") or "") and "sanghuk7" not in (ev.get("suggestNickname") or ""), ev)
+
+    # 17) Google 이름이 이메일 앞부분과 같은 계정 — 그것도 공개 닉네임으로 쓰지 않는다
+    local_only = {"id": "anon-1", "is_anonymous": False, "identities": [{"provider": "google"}],
+                  "user_metadata": {"name": "sanghuk7", "email": "sanghuk7@gmail.com"}, "email": "sanghuk7@gmail.com"}
+    ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": local_only})
+    s = state(ctx)
+    ev = s["event"] or {}
+    check_true("이메일 앞부분과 같은 이름 = 랜덤 닉네임", bool(re.match(r"^도전자\d{4}$", ev.get("suggestNickname") or "")), ev)
+    check_true("이메일 앞부분과 같은 이름 = 계정 표시도 가림", s["name"] == "sa***@gmail.com", s["name"])
+
+    # 18) SB.cleanNickname — 서버에 올릴 때 이메일이면 '플레이어'
+    ctx = run({}, HOME, {"session": email_only})
+    check_true(
+        "cleanNickname: 이메일·앞부분은 플레이어",
+        ctx.eval("[SB.cleanNickname('a@b.com'), SB.cleanNickname('sanghuk7'), SB.cleanNickname('상훈'), SB.cleanNickname('')].join('|')") == "플레이어|플레이어|상훈|플레이어",
+        ctx.eval("[SB.cleanNickname('a@b.com'), SB.cleanNickname('sanghuk7'), SB.cleanNickname('상훈'), SB.cleanNickname('')].join('|')"),
+    )
+
+    # 19) 계정 복원 후 서버 조회 결과에 따른 처리 (js/app.js bootCloud 가 쓰는 표)
+    plans = ctx.eval(
+        "JSON.stringify(["
+        " SB.syncPlan({ok:false, row:null, switched:true, localEmpty:false}),"
+        " SB.syncPlan({ok:false, row:null, switched:false, localEmpty:false}),"
+        " SB.syncPlan({ok:true, row:null, switched:true, localEmpty:false}),"
+        " SB.syncPlan({ok:true, row:{rp:900, wins:2}, switched:true, localEmpty:false}),"
+        " SB.syncPlan({ok:true, row:{rp:900, wins:2}, switched:false, localEmpty:true}),"
+        " SB.syncPlan({ok:true, row:{rp:900, wins:2}, switched:false, localEmpty:false}),"
+        " SB.syncPlan({ok:true, row:{rp:0, wins:0}, switched:false, localEmpty:true})"
+        "])"
+    )
+    got = json.loads(plans)
+    check_true(
+        "syncPlan: 실패는 error (로컬 보존)",
+        got[0] == "error" and got[1] == "error",
+        got,
+    )
+    check_true("syncPlan: 계정 전환 처리", got[2] == "reset" and got[3] == "switch", got)
+    check_true("syncPlan: 새 기기·평소", got[4] == "adopt" and got[5] == "upload" and got[6] == "upload", got)
 
     print("\n" + ("전체 통과 ({}개 항목)".format(CHECKS[0]) if not FAILED else "실패 {}건: {}".format(len(FAILED), ", ".join(FAILED))))
     return 0 if not FAILED else 1
