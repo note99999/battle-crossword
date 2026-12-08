@@ -110,11 +110,16 @@
     if (masked) return masked.slice(0, 40);
     return cleanName(metaName(user)).slice(0, 12);
   };
-  // 자동으로 채울 공개 닉네임 후보. 이메일·이메일 앞부분은 절대 쓰지 않고, 없으면 기본 랜덤 닉네임
+  // 자동으로 채울 공개 닉네임 후보.
+  //  · 카카오 닉네임처럼 공개용으로 스스로 정해 둔 이름만 쓴다 (카카오 닉네임은 원래 공개되는 이름이다)
+  //  · Google 이름은 계정 주인의 실명일 수 있어 공개 점수판·랭킹에 자동으로 올리지 않는다
+  //  · 이메일·이메일 앞부분은 절대 쓰지 않고, 쓸 이름이 없으면 기본 랜덤 닉네임(도전자0000)
   const randomNickname = () => "도전자" + String(1000 + Math.floor(Math.random() * 9000));
   const suggestNicknameFor = (user) => {
-    const name = cleanName(metaName(user));
-    if (name && !isEmailLike(name, user)) return name.slice(0, 8);
+    if (hasProvider(user, "kakao")) {
+      const name = cleanName(metaName(user));
+      if (name && !isEmailLike(name, user)) return name.slice(0, 8);
+    }
     return randomNickname();
   };
 

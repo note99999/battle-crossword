@@ -29,8 +29,9 @@ except ImportError:  # pragma: no cover
     sys.exit("quickjs 가 필요합니다: python3 -m pip install quickjs")
 
 
-def run(rpc_results):
-    """rpc_results: 호출 순서대로 돌려줄 결과 목록. {'data':..,'error':..} 또는 {'throw': 메시지}."""
+def run(rpc_results, insert_results=None):
+    """rpc_results: 호출 순서대로 돌려줄 결과 목록. {'data':..,'error':..} 또는 {'throw': 메시지}.
+    insert_results: matches 직접 쓰기(예전 DB) 결과 목록."""
     ctx = quickjs.Context()
     ctx.eval(H.POLYFILL)
     pre = (
@@ -42,6 +43,7 @@ def run(rpc_results):
         "var __rpcCalls = [];\n"
         "var __inserts = [];\n"
         "var __script = " + json.dumps(rpc_results) + ";\n"
+        "var __insertScript = " + json.dumps(insert_results or []) + ";\n"
         # quickjs 에는 setTimeout 이 없다 — 500ms 기다림을 바로 끝내 시험을 빠르게 한다
         "globalThis.setTimeout = function(fn){ fn(); return 0; };\n"
         "globalThis.clearTimeout = function(){};\n"
@@ -65,7 +67,11 @@ def run(rpc_results):
         "  },\n"
         "  from: function(table){\n"
         "    return {\n"
-        "      insert: async function(row){ __inserts.push({ table: table, row: row }); return { error: null }; },\n"
+        "      insert: async function(row){\n"
+        "        __inserts.push({ table: table, row: row });\n"
+        "        var r = __insertScript.length ? __insertScript.shift() : { error: null };\n"
+        "        return { error: r.error === undefined ? null : r.error };\n"
+        "      },\n"
         "      upsert: async function(row){ return { error: null }; },\n"
         "      select: function(){ var q = { eq: function(){ return q; }, gt: function(){ return q; }, maybeSingle: async function(){ return { data: null, error: null }; }, then: function(r){ r({ data: [], error: null }); } }; return q; }\n"
         "    };\n"
@@ -177,6 +183,19 @@ def main():
     check("함수 없음 = serverRp false", s["serverRp"] is False, s["serverRp"])
     inserted = s["inserts"][0]["row"] if s["inserts"] else {}
     check_true("예전 방식에도 client_match_id 를 남긴다", bool(inserted.get("client_match_id")) and inserted.get("client_match_id") == s["calls"][0]["args"].get("p_client_match_id"), inserted.get("client_match_id"))
+
+    # 5-b) 아직 client_match_id 열이 없는 DB(마이그레이션 전) — 열 없이 한 번 더 써서 기록은 남긴다
+    s = submit(
+        run(
+            [{"data": None, "error": {"code": "PGRST202", "message": "Could not find the function"}}],
+            [{"error": {"code": "PGRST204", "message": "Could not find the 'client_match_id' column"}}, {"error": None}],
+        )
+    )
+    check_true(
+        "열이 없으면 client_match_id 빼고 다시 쓴다",
+        len(s["inserts"]) == 2 and "client_match_id" in s["inserts"][0]["row"] and "client_match_id" not in s["inserts"][1]["row"],
+        s["inserts"],
+    )
 
     # 6) 잘못된 모드 같은 4xx 는 재시도하지 않는다 (code 22023 과 같은 규칙)
     s = submit(run([{"data": None, "error": {"code": "42501", "message": "permission denied"}}]))

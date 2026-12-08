@@ -56,6 +56,8 @@ def main():
         "이메일은 닉네임이 되지 않습니다" in PRIVACY and "도전자0000" in PRIVACY,
         "닉네임 규칙 문장 없음",
     )
+    check("privacy: Google 이름도 자동 닉네임으로 쓰지 않음", "Google 이름은 실명일 수 있어 쓰지 않습니다" in PRIVACY)
+    check("privacy: RP 는 서버가 계산한다고 적음", "서버가 그것으로 RP와 전적을 계산해" in PRIVACY)
     check("privacy: 사사회원 삭제 함수 설명(RP·승패·경기 기록)", "프로필(닉네임·캐릭터·RP·승패·최고 점수)과 경기 기록" in PRIVACY)
     check("privacy: 변경 이력 1.6", "변경 이력 · 1.6" in PRIVACY)
     check("guide: 예전 거짓 문장이 없다", "랭킹 사본이 함께 사라지고" not in GUIDE)
