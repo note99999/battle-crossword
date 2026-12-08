@@ -152,7 +152,8 @@ privacy.html      개인정보처리방침 — 구글 플레이·애드센스 �
 css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
 robots.txt        검색엔진 안내 (sitemap 주소 포함)
 sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
-assets/og-card-v3.png 카톡·OG 링크 미리보기 카드 (1200×630, tools/gen_og_card.py로 생성)
+assets/og-card-v4.png 카톡·OG 링크 미리보기 카드 (1200×630, 토스 스타일, tools/gen_og_card.py로 생성) — 지금 쓰는 파일
+assets/og-card-v3.png 위 카드와 같은 그림 (이미 공유된 링크 호환)
 assets/og-card-v2.png 위 카드와 같은 그림 (이미 공유된 링크 호환)
 assets/og-thumb.png   같은 그림의 예전 파일명 (이미 공유된 링크 호환)
 assets/icon-512.png, icon-192.png, icon-maskable-512.png, apple-touch-icon.png   앱 아이콘
@@ -187,7 +188,7 @@ js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, �
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
-tools/gen_og_card.py      카톡·OG 카드(assets/og-card-v3.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow)
+tools/gen_og_card.py      카톡·OG 카드(assets/og-card-v4.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow, 토스 스타일)
 tools/gen_og_thumb.py     예전 파일명 assets/og-thumb.png 를 지금 카드로 맞춘다
 tools/gen_app_icons.py    앱 아이콘·스플래시·파비콘 생성 (Python Pillow)
 tools/sync_www.py         Capacitor가 읽을 www/ 폴더 생성 + 누락 검증
@@ -257,9 +258,10 @@ node tools/check_puzzles.js
 - 페이지 추가·수정 뒤에는 `python3 tools/sync_www.py`를 다시 돌려 `www/`(앱)에도 반영하고, `standalone/battle-crossword.html`도 재빌드한다.
 - 광고·분석 도구를 실제로 켜면 `privacy.html` 5항의 ‘현재는 사용하지 않습니다’ 문장을 고쳐야 한다.
 - 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
-- 카드 그림은 `assets/og-card-v3.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()` / `shareResult()`에서 고친다.
+- 카드 그림은 `assets/og-card-v4.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()` / `shareResult()`에서 고친다.
+- 카드 디자인은 **토스(Toss) / 토스 미니앱 UI**를 따른다: 바탕 `#F2F4F6`, 글자 `#191F28`·`#6B7684`, 포인트는 토스 블루 `#3182F6`와 연한 블루 `#E8F3FF` 두 톤만. 어두운 네이비 배경·글로우·노란 액센트 막대·빨강/노랑 원색 블록은 쓰지 않는다(`tests/test_share_card_ui.py`가 색까지 검사한다).
 - 카드를 다시 만들려면 `python3 tools/gen_og_card.py` (Python Pillow + 볼드 한글 폰트 필요, 없으면 Pretendard를 `.tmp/fonts`에 자동으로 받는다).
-- 카톡은 같은 URL의 그림을 오래 기억하므로 그림을 바꿀 때는 파일명을 올리고(`og-card-v3` → `v4`) `?v=` 값도 같이 바꾼다.
+- 카톡은 같은 URL의 그림을 오래 기억하므로 그림을 바꿀 때는 파일명을 올리고(`og-card-v4` → `v5`) `?v=` 값도 같이 바꾼다.
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
 ### 선택 로그인 — 카카오 · Google (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
@@ -563,3 +565,9 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **AI 난입 판의 서버 모드**: `S.players`에 AI가 한 명이라도 있으면 `submit_match`의 `p_mode`를 `ai-duel`/`ai-ffa4`/`ai-team22`로 보낸다(온라인 방에 AI를 채운 판 포함). RP·승패 규칙은 일반 대전과 같다(`supabase/server_rp.sql`의 `is_battle` 목록에 이미 포함).
   - 시험: `python3 tests/test_share_result.py`(43, 이모지·팀 색·판 모양·글 순서·클립보드 결선) · `python3 tests/test_ai_fill.py`(44, 0→15초 상태 전환·정원 참 자동 시작·빈자리 계산·ai- 모드 이름·화면 결선).
   - `tools/sync_www.py` REQUIRED에 `js/share.js`·`js/quickwait.js` 추가, `www/`·`standalone/battle-crossword.html` 재생성.
+- 2026-12-08 **카톡 공유 카드 토스 스타일로 전면 교체** (`?v=20261208ab`, 카드 `og-card-v4.png`):
+  - **`tools/gen_og_card.py` 전면 교체 (다크 아케이드 → 토스 UI)**: 딥 네이비 그라데이션·빛번짐(radial glow)·노란 액센트 막대를 모두 걷어내고, 토스 앱 배너처럼 평평한 화면으로 다시 그렸다. 바탕은 토스 라이트 그레이 `#F2F4F6` 한 색, 왼쪽은 라벨 필(`#E8F3FF` 바탕 + `#3182F6` 글자, "실시간 낱말 대결") · 제목 "배틀 가로세로"(`#191F28`, Pretendard Bold 82px, 자간 −0.8%) · 부제 "친구랑 1분 만에 한 판 붙기"(`#6B7684`, 26px) 세 덩어리만 세로 가운데로 놓았다. 예전 3번째 줄("친구랑 2~4명 · 링크만 누르면 바로 시작")은 뺐다.
+  - **오른쪽 미니 판**: 둥근 흰 카드(452×452, radius 32, 토스식 소프트 그림자) 안에 4×4 판. 빈 칸은 `#F2F4F6`, 내 낱말 "가로세로"는 토스 블루 칸(흰 글자), 그 아래 상대 낱말 "배틀"은 연한 블루 칸(`#1B64DA` 글자) — 두 톤만 쓴다(빨강·노랑·앰버 없음).
+  - **2배 렌더(2400×1260) → LANCZOS 축소**는 그대로. 파일명을 `og-card-v4.png`로 올리고 `og-card-v3.png`·`og-card-v2.png`·`og-thumb.png`도 같은 그림으로 갱신해 예전에 뿌린 링크도 새 카드가 보인다. `index.html`·`guide.html`의 `og:image`/`twitter:image`, `js/app.js`의 `SHARE_IMG` 모두 `og-card-v4.png?v=20261208ab`.
+  - **검수용 크롭**: `.tmp/og-card-v4-square.png`(1:1)·`.tmp/og-card-v4-4x3.png`(4:3)를 같이 만든다. 400px 폭 미리보기(카톡 목록)에서도 제목·부제가 읽히는 것을 확인했다.
+  - 시험: `tests/test_share_card_ui.py`에 카드 색 검사를 붙였다 — 바탕 `#F2F4F6` 한 색, 토스 블루·연한 블루 칸 존재, 흰 카드 존재, 빨강/노랑 원색 액센트 없음, 어두운 픽셀 6% 미만(남색 배경 아님), 생성기가 v4로 저장하는지까지 45개 항목 통과. 나머지 7개 시험(총 262항목)도 전부 통과, `www/`·`standalone/battle-crossword.html` 재생성.
