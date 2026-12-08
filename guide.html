@@ -11,16 +11,16 @@
   <meta property="og:title" content="게임 가이드 · 규칙 · 아이템 · 계급 — 배틀 가로세로 낱말맞추기">
   <meta property="og:description" content="모드별 규칙, 아이템 4종, F~S 계급표, 14개 주제 단어장, 자주 묻는 질문을 한 페이지에 정리했습니다.">
   <meta property="og:url" content="https://battle-crossword.pages.dev/guide">
-  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208j">
+  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208l">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="theme-color" content="#0f141c">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/pages.css?v=20261208j">
+  <link rel="stylesheet" href="css/pages.css?v=20261208l">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <link rel="stylesheet" href="css/tossface.css?v=20261208j" />
+  <link rel="stylesheet" href="css/tossface.css?v=20261208l" />
 </head>
 <body>
   <div class="page">
@@ -164,7 +164,7 @@
           <li>게임 중 <b>이모지 반응</b>(😱🔥😂👍😭🤯😎🙏)을 보낼 수 있고, 결과 화면에서 <b>한 판 더</b>와 <b>결과 자랑</b> 카드를 쓸 수 있습니다.</li>
         </ul>
         <p class="note">
-          친구와 대전은 무료 공개 중계 서버를 거칩니다. 방 코드를 아는 사람은 그 방의 닉네임과 게임 진행을
+          친구와 대전은 <b>Supabase Realtime</b> 실시간 서버를 거칩니다. 방 코드를 아는 사람만 그 방의 닉네임과 게임 진행을
           볼 수 있으니, 모르는 사람에게 코드를 알려 주지는 마세요.
         </p>
       </section>
@@ -283,6 +283,10 @@
           싱글에서 힌트를 글자 수의 1/4보다 많이 쓴 판은 클리어 수에 들어가지 않습니다. 힌트만 눌러서
           계급을 올리는 일을 막기 위한 규칙입니다.
         </p>
+        <p class="note">
+          홈 화면 왼쪽 위 <b>🏆 랭킹</b>을 누르면 같은 명성(RP)을 쌓은 사람들끼리 순위가 보입니다.
+          상위 20명의 닉네임·캐릭터·계급·RP·승패·최고 점수와 내 순위가 함께 나오고, 친구와 대전·CPU 배틀·타임어택을 한 판 마칠 때마다 반영됩니다.
+        </p>
       </section>
 
       <!-- ================= 8. 주제 ================= -->
@@ -363,7 +367,7 @@
           </details>
           <details>
             <summary>전적과 계급은 어디에 저장되나요?</summary>
-            <div class="a">닉네임, 캐릭터, 누적 점수, 클리어 수, 배틀 승수, 풀던 퍼즐이 모두 <b>지금 쓰는 브라우저 안(localStorage)</b>에만 저장됩니다. 서버로 보내지 않습니다. 그래서 브라우저 데이터를 지우거나 다른 기기·다른 브라우저로 옮기면 기록은 새로 시작합니다. 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>에 있습니다.</div>
+            <div class="a">닉네임·캐릭터·누적 점수·클리어 수·배틀 승수·풀던 퍼즐은 <b>지금 쓰는 브라우저 안(localStorage)</b>에 저장되고, 🏆 랭킹을 위해 닉네임·캐릭터·RP·승패·최고 점수 사본이 <b>Supabase(서울 리전)</b>에도 보관됩니다. 계정은 이메일·비밀번호 없는 익명 계정입니다. 브라우저 데이터를 지우면 이 기기 기록과 랭킹 사본이 함께 사라지고, 다른 기기에서 같은 기록을 이어 가려면 앱을 다시 열 때 랭킹 사본을 받아 옵니다. 자세한 내용은 <a href="privacy.html">개인정보처리방침</a>에 있습니다.</div>
           </details>
           <details>
             <summary>닉네임과 캐릭터는 어떻게 바꾸나요?</summary>
@@ -379,7 +383,7 @@
           </details>
           <details>
             <summary>인터넷이 없어도 되나요?</summary>
-            <div class="a">싱글과 CPU 배틀은 인터넷 없이도 됩니다. 친구와 대전과 빠른 대전은 중계 서버를 거치므로 인터넷이 필요합니다.</div>
+            <div class="a">싱글과 CPU 배틀은 인터넷 없이도 됩니다. 친구와 대전·빠른 대전·🏆 랭킹은 Supabase 실시간 서버를 거치므로 인터넷이 필요합니다.</div>
           </details>
           <details>
             <summary>계급이 왜 안 올라가나요?</summary>
@@ -438,7 +442,7 @@
         "name": "전적과 계급은 어디에 저장되나요?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "닉네임, 캐릭터, 누적 점수, 클리어 수, 배틀 승수, 풀던 퍼즐이 모두 지금 쓰는 브라우저 안(localStorage)에만 저장됩니다. 서버로 보내지 않습니다. 그래서 브라우저 데이터를 지우거나 다른 기기·다른 브라우저로 옮기면 기록은 새로 시작합니다. 자세한 내용은 개인정보처리방침에 있습니다."
+          "text": "닉네임·캐릭터·누적 점수·클리어 수·배틀 승수·풀던 퍼즐은 지금 쓰는 브라우저 안(localStorage)에 저장되고, 랭킹을 위해 닉네임·캐릭터·RP·승패·최고 점수 사본이 Supabase(서울 리전)에도 보관됩니다. 계정은 이메일·비밀번호 없는 익명 계정입니다. 브라우저 데이터를 지우면 이 기기 기록과 랭킹 사본이 함께 사라지고, 다른 기기에서 같은 기록을 이어 가려면 앱을 다시 열 때 랭킹 사본을 받아 옵니다. 자세한 내용은 개인정보처리방침에 있습니다."
         }
       },
       {
@@ -470,7 +474,7 @@
         "name": "인터넷이 없어도 되나요?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "싱글과 CPU 배틀은 인터넷 없이도 됩니다. 친구와 대전과 빠른 대전은 중계 서버를 거치므로 인터넷이 필요합니다."
+          "text": "싱글과 CPU 배틀은 인터넷 없이도 됩니다. 친구와 대전·빠른 대전·랭킹은 Supabase 실시간 서버를 거치므로 인터넷이 필요합니다."
         }
       },
       {

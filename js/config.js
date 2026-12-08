@@ -19,7 +19,13 @@
 //  비어 있으면 분석 스크립트를 아예 받지 않는다(추적 0).
 //  측정 ID도 브라우저에 보이는 값이라 저장소에 올라가도 된다.
 // ============================================================
+//  ── Supabase (실시간 대전 · 전적 · 랭킹) ──
+//  비워 두면 온라인 대전과 랭킹이 꺼지고, 싱글·AI 대전은 그대로 돈다.
+//  여기 들어가는 값은 브라우저에 공개되는 Publishable(anon) 키다.
+//  service_role 키나 DB 비밀번호는 절대 여기에 넣지 말 것.
 window.BCW_CONFIG = {
   KAKAO_JS_KEY: "ed88eef796536433a784fd1d1c2b8814",
   GA4_ID: "",
+  SUPABASE_URL: "https://eyrkfmrlvcmfwtesszuv.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_rt_-37jN2KX3xhD61S2J-w_BApSMzdW",
 };
