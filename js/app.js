@@ -191,6 +191,17 @@
     if (el.id === "nickname") $("profileName").textContent = name || "나";
     pushCloud(1200);
   }
+  // 입력칸은 maxlength=8 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
+  // "sanghuk7"(이메일 앞부분)로 잘라 버린다. 그 전에 막아야 해서 beforeinput 에서 본다.
+  function guardNameInput(e) {
+    const data = e && typeof e.data === "string" ? e.data : "";
+    if (data.indexOf("@") < 0) return;
+    e.preventDefault();
+    if (!emailNameWarned) {
+      emailNameWarned = true;
+      toast("닉네임에는 이메일 주소를 쓸 수 없어요 · 다른 이름으로 정해 주세요", "var(--danger)");
+    }
+  }
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -4043,6 +4054,7 @@
   );
   $("singleBack").addEventListener("click", goHome);
 
+  $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
@@ -4105,6 +4117,7 @@
     if (e.target === $("rankModal")) closeRanking();
   });
   $("roomStart").addEventListener("click", hostStart);
+  $("onlineName").addEventListener("beforeinput", guardNameInput);
   $("onlineName").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
   // 서버 기록 삭제 (홈 풋터) — 개인정보처리방침 6·7항과 같은 기능
   const deleteServerBtn = $("deleteServerDataBtn");
