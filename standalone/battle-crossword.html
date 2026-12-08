@@ -3701,8 +3701,11 @@ window.BCW_CONFIG = {
 
     // 3) 떠나기 전에 남긴 의도와 맞춰 무슨 일이 있었는지 정리
     const intent = readIntent();
-    if (returned || intent) {
+    if (returned) {
       SB.authEvent = describeEvent(intent, cbError, user);
+      clearIntent();
+    } else if (intent) {
+      // ?code= 없이 그냥 돌아왔다 = 로그인 창을 닫은 것. 실패로 알리지 않고 의도만 지운다
       clearIntent();
     }
     return true;

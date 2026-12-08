@@ -297,6 +297,16 @@ def main():
     s = invoke(ctx, "SB.linkOrSignInWithGoogle({ mode: 'link' })")
     check_true("연결 실패 = needRestore 안내", not s["assigned"] and "bcw_auth_intent" in s["store"])
 
+    # 15) 로그인 창을 그냥 닫고 돌아옴 — 실패 토스트 없이 의도만 지운다
+    ctx = run(
+        {"bcw_auth_intent": json.dumps({"provider": "google", "mode": "link", "fromId": "anon-1", "at": 9999999999999})},
+        HOME,
+        {"anonId": "anon-1"},
+    )
+    s = state(ctx)
+    check("로그인 창 닫고 돌아옴 = 이벤트 없음", s, {"enabled": True, "userId": "anon-1", "event": None})
+    check_true("닫고 돌아와도 의도는 지운다", "bcw_auth_intent" not in s["store"], list(s["store"].keys()))
+
     print("\n" + ("전체 통과 ({}개 항목)".format(CHECKS[0]) if not FAILED else "실패 {}건: {}".format(len(FAILED), ", ".join(FAILED))))
     return 0 if not FAILED else 1
 
