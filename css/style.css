@@ -1397,8 +1397,8 @@ html {
   box-shadow: none;
 }
 
-/* ---------- 선택 카카오 로그인 (기록 저장 / 불러오기) ---------- */
-.kakao-auth {
+/* ---------- 선택 로그인 (카카오 · Google 기록 저장 / 불러오기) ---------- */
+.auth-box {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -1408,28 +1408,59 @@ html {
   background: var(--card-bg);
 }
 
-.kakao-login-btn {
+/* 두 버튼을 나란히 — 좁은 폰(390px)에서도 한 줄에 들어가게 라벨을 짧게 둔다 */
+.auth-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.auth-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 12px 10px;
-  border: 1px solid #e6cf00;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 6px;
   border-radius: 11px;
-  background: #fee500;
-  color: #191919;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.kakao-login-btn:active {
+.auth-btn:active {
   transform: scale(0.985);
 }
 
-.kakao-auth-note {
+/* 카카오: 브랜드 노랑 / Google: 흰 바탕 + 1px 보더 + G 배지 */
+.auth-kakao {
+  border: 1px solid #e6cf00;
+  background: #fee500;
+  color: #191919;
+}
+
+.auth-google {
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+
+.auth-ico {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.g-mark {
+  flex: 0 0 auto;
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.auth-note {
   margin: 0;
   font-size: 11px;
   line-height: 1.4;
@@ -1437,7 +1468,7 @@ html {
   text-align: center;
 }
 
-.kakao-restore {
+.auth-restore {
   align-self: center;
   padding: 2px 4px;
   border: none;
@@ -1450,14 +1481,14 @@ html {
   cursor: pointer;
 }
 
-.kakao-linked {
+.auth-linked {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
-.kakao-badge {
+.auth-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1472,14 +1503,19 @@ html {
   letter-spacing: -0.2px;
 }
 
-.kakao-dot {
+.auth-badge.is-google {
+  border-color: color-mix(in srgb, #4285f4 38%, var(--card-border));
+  background: color-mix(in srgb, #4285f4 12%, transparent);
+}
+
+.auth-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #22c55e;
 }
 
-.kakao-who {
+.auth-who {
   flex: 1;
   min-width: 0;
   font-size: 11.5px;
@@ -1489,7 +1525,7 @@ html {
   text-overflow: ellipsis;
 }
 
-.kakao-logout {
+.auth-logout {
   flex: 0 0 auto;
   padding: 6px 9px;
   border: 1px solid var(--card-border);
@@ -1501,22 +1537,26 @@ html {
   cursor: pointer;
 }
 
-.kakao-logout:active {
+.auth-logout:active {
   transform: scale(0.97);
 }
 
 /* 🏆 랭킹 모달 안에서는 한 단계 작게 */
-.rank-kakao {
+.rank-auth {
   padding: 10px 11px;
   gap: 6px;
 }
 
-.rank-kakao .kakao-login-btn {
-  padding: 10px;
-  font-size: 13px;
+.rank-auth .auth-btn {
+  padding: 10px 4px;
+  font-size: 12.5px;
 }
 
-.kakao-warn {
+.rank-auth .auth-note {
+  font-size: 10.5px;
+}
+
+.auth-warn {
   margin: 8px 0 0;
   padding: 8px 10px;
   border-radius: 9px;

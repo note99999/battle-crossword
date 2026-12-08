@@ -1581,8 +1581,8 @@ html {
   box-shadow: none;
 }
 
-/* ---------- 선택 카카오 로그인 (기록 저장 / 불러오기) ---------- */
-.kakao-auth {
+/* ---------- 선택 로그인 (카카오 · Google 기록 저장 / 불러오기) ---------- */
+.auth-box {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -1592,28 +1592,59 @@ html {
   background: var(--card-bg);
 }
 
-.kakao-login-btn {
+/* 두 버튼을 나란히 — 좁은 폰(390px)에서도 한 줄에 들어가게 라벨을 짧게 둔다 */
+.auth-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.auth-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 12px 10px;
-  border: 1px solid #e6cf00;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 6px;
   border-radius: 11px;
-  background: #fee500;
-  color: #191919;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.3px;
+  line-height: 1.1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.kakao-login-btn:active {
+.auth-btn:active {
   transform: scale(0.985);
 }
 
-.kakao-auth-note {
+/* 카카오: 브랜드 노랑 / Google: 흰 바탕 + 1px 보더 + G 배지 */
+.auth-kakao {
+  border: 1px solid #e6cf00;
+  background: #fee500;
+  color: #191919;
+}
+
+.auth-google {
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+
+.auth-ico {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.g-mark {
+  flex: 0 0 auto;
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.auth-note {
   margin: 0;
   font-size: 11px;
   line-height: 1.4;
@@ -1621,7 +1652,7 @@ html {
   text-align: center;
 }
 
-.kakao-restore {
+.auth-restore {
   align-self: center;
   padding: 2px 4px;
   border: none;
@@ -1634,14 +1665,14 @@ html {
   cursor: pointer;
 }
 
-.kakao-linked {
+.auth-linked {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
-.kakao-badge {
+.auth-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1656,14 +1687,19 @@ html {
   letter-spacing: -0.2px;
 }
 
-.kakao-dot {
+.auth-badge.is-google {
+  border-color: color-mix(in srgb, #4285f4 38%, var(--card-border));
+  background: color-mix(in srgb, #4285f4 12%, transparent);
+}
+
+.auth-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #22c55e;
 }
 
-.kakao-who {
+.auth-who {
   flex: 1;
   min-width: 0;
   font-size: 11.5px;
@@ -1673,7 +1709,7 @@ html {
   text-overflow: ellipsis;
 }
 
-.kakao-logout {
+.auth-logout {
   flex: 0 0 auto;
   padding: 6px 9px;
   border: 1px solid var(--card-border);
@@ -1685,22 +1721,26 @@ html {
   cursor: pointer;
 }
 
-.kakao-logout:active {
+.auth-logout:active {
   transform: scale(0.97);
 }
 
 /* 🏆 랭킹 모달 안에서는 한 단계 작게 */
-.rank-kakao {
+.rank-auth {
   padding: 10px 11px;
   gap: 6px;
 }
 
-.rank-kakao .kakao-login-btn {
-  padding: 10px;
-  font-size: 13px;
+.rank-auth .auth-btn {
+  padding: 10px 4px;
+  font-size: 12.5px;
 }
 
-.kakao-warn {
+.rank-auth .auth-note {
+  font-size: 10.5px;
+}
+
+.auth-warn {
   margin: 8px 0 0;
   padding: 8px 10px;
   border-radius: 9px;
@@ -3041,8 +3081,8 @@ html {
 
     <div class="record" id="homeRecord"></div>
 
-    <!-- 선택 카카오 로그인: 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
-    <div class="kakao-auth hidden" id="kakaoAuthHome"></div>
+    <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
+    <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
     <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
 
@@ -3367,7 +3407,7 @@ html {
         <button class="rank-close" id="rankClose" type="button" aria-label="닫기">✕</button>
       </div>
       <!-- 내 기록을 폰에서 지키고 싶을 때 (선택) -->
-      <div class="kakao-auth rank-kakao hidden" id="rankKakao"></div>
+      <div class="auth-box rank-auth hidden" id="rankKakao"></div>
       <div class="rank-me" id="rankMe"></div>
       <div class="rank-list" id="rankList"></div>
       <p class="rank-note" id="rankNote"></p>
@@ -3417,16 +3457,17 @@ window.BCW_CONFIG = {
 
 // ============================================================
 //  Supabase 연결 — 익명 로그인 · 프로필/전적 저장 · 랭킹 조회
-//                     + 선택 카카오 로그인(기록 저장/복원)
+//                     + 선택 로그인(카카오 · Google) 기록 저장/복원
 //
 //  · 앱을 열면 저장된 세션을 먼저 보고, 없으면 익명 계정을 새로 만든다.
 //    (닉네임·이메일 없이 기기마다 하나의 익명 uuid. Supabase Auth의
 //     "Allow anonymous sign-ins"가 켜져 있어야 한다)
 //  · localStorage(bcw_profile · bcw_record)가 이 기기의 원본이고,
 //    DB profiles/matches는 그 사본이자 모두가 함께 보는 랭킹판이다.
-//  · 카카오 로그인은 선택이다. 익명 계정에 카카오를 연결하면(linkIdentity)
-//    지금 기기의 RP·전적이 그대로 카카오 계정에 남고, 다른 기기에서 저장해 둔
-//    카카오 계정으로 로그인하면(signInWithOAuth) 그 기록을 불러온다.
+//  · 로그인은 선택이다. 익명 계정에 카카오나 Google을 연결하면(linkIdentity)
+//    지금 기기의 RP·전적이 그대로 그 계정에 남고, 다른 기기에서 저장해 둔
+//    같은 계정으로 로그인하면(signInWithOAuth) 그 기록을 불러온다.
+//    두 provider는 provider 이름만 다르고 흐름이 같아 한 함수(linkOrSignInWith)로 처리한다.
 //  · config.js의 SUPABASE_URL / SUPABASE_ANON_KEY가 비었거나 SDK·네트워크가
 //    없으면 조용히 꺼진 채로 게임은 그대로 돈다(SB.enabled = false).
 // ============================================================
@@ -3440,9 +3481,16 @@ window.BCW_CONFIG = {
   const T_MATCH = "matches";
   const PROFILE_COLS = "id,nickname,avatar_id,rp,wins,losses,draws,best_score";
 
-  // 카카오 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
-  const INTENT_KEY = "bcw_kakao_intent";
+  // 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
+  const INTENT_KEY = "bcw_auth_intent";
+  const LEGACY_INTENT_KEY = "bcw_kakao_intent"; // 카카오 전용이던 시절의 이름 (읽기만 한다)
   const INTENT_TTL = 10 * 60 * 1000; // 10분 안에 돌아오지 않으면 예전 시도로 본다
+
+  // 로그인 provider 두 가지 — sb.js 안에서는 이름만 다르고 흐름은 같다
+  const PROVIDERS = ["kakao", "google"];
+  const PROVIDER_LABEL = { kakao: "카카오", google: "Google" };
+  const asProvider = (p) => (String(p || "").toLowerCase() === "google" ? "google" : "kakao");
+  const providerLabel = (p) => PROVIDER_LABEL[asProvider(p)];
 
   const toInt = (v) => {
     const n = Math.floor(Number(v));
@@ -3467,13 +3515,24 @@ window.BCW_CONFIG = {
     } catch (e) {}
   };
 
-  // 카카오 회원번호(provider_id)·닉네임만 쓴다. 이메일 동의는 받지 않는다
-  const hasKakao = (user) =>
-    !!(user && Array.isArray(user.identities) && user.identities.some((i) => i && i.provider === "kakao"));
+  // provider 회원번호(provider_id)와 그 계정이 준 이름(닉네임/이메일)만 쓴다
+  const hasProvider = (user, provider) =>
+    !!(user && Array.isArray(user.identities) && user.identities.some((i) => i && i.provider === provider));
+  const linkedProvidersOf = (user) => PROVIDERS.filter((p) => hasProvider(user, p));
   const isAnon = (user) => !!user && user.is_anonymous === true;
   const metaName = (user) => {
     const m = (user && user.user_metadata) || {};
     return String(m.name || m.nickname || m.user_name || m.preferred_username || m.full_name || "").trim();
+  };
+  const metaEmail = (user) => {
+    const m = (user && user.user_metadata) || {};
+    return String(m.email || (user && user.email) || "").trim();
+  };
+  // 화면에 보여 줄 계정 이름: Google은 이메일이 가장 알아보기 쉽고, 카카오는 닉네임이다
+  const displayName = (user) => {
+    const mail = metaEmail(user);
+    if (mail && hasProvider(user, "google")) return mail.slice(0, 40);
+    return metaName(user).slice(0, 12);
   };
 
   // 인증 에러에서 코드만 뽑는다 (supabase-js는 error.code / error.details.code 둘 다 쓴다)
@@ -3510,18 +3569,22 @@ window.BCW_CONFIG = {
   }
 
   const readIntent = () => {
-    const raw = lsGet(INTENT_KEY);
+    const raw = lsGet(INTENT_KEY) || lsGet(LEGACY_INTENT_KEY);
     if (!raw) return null;
     try {
       const v = JSON.parse(raw);
       if (!v || typeof v !== "object" || !v.at) return null;
       if (Date.now() - Number(v.at) > INTENT_TTL) return null;
+      v.provider = asProvider(v.provider);
       return v;
     } catch (e) {
       return null;
     }
   };
-  const clearIntent = () => lsDel(INTENT_KEY);
+  const clearIntent = () => {
+    lsDel(INTENT_KEY);
+    lsDel(LEGACY_INTENT_KEY);
+  };
 
   const SB = {
     enabled: false,
@@ -3529,18 +3592,26 @@ window.BCW_CONFIG = {
     userId: null,
     error: "",
     ready: null, // Promise<boolean> — 준비되면 true, 못 붙으면 false (reject 하지 않는다)
-    // 로그인 상태 (카카오)
+    // 로그인 상태 (카카오 · Google)
     authUser: null, // 지금 세션의 user 객체
-    kakaoLinked: false, // 카카오가 연결돼 있나
-    kakaoNickname: "", // 카카오 닉네임 (동의한 경우)
+    linkedProviders: [], // 연결된 provider 목록 — [] / ["kakao"] / ["google"] / ["kakao","google"]
+    linkedName: "", // 연결된 계정의 닉네임 또는 이메일 (화면 표시용)
+    kakaoLinked: false, // (예전 이름) 카카오가 연결돼 있나
+    kakaoNickname: "", // (예전 이름) 카카오 닉네임
     authEvent: null, // 돌아온 뒤 한 번만 소비하는 결과 { type: ... }
   };
   window.SB = SB;
 
   // ---------- 로그인 상태 헬퍼 ----------
   SB.getAuthUser = () => SB.authUser;
-  SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.isAnonymous = () => isAnon(SB.authUser);
+  SB.isLinked = () => SB.linkedProviders.length > 0;
+  SB.isLinkedWith = (provider) => SB.linkedProviders.indexOf(asProvider(provider)) >= 0;
+  SB.getLinkedProviders = () => SB.linkedProviders.slice();
+  // "카카오" / "Google" / "카카오 · Google"
+  SB.getLinkedProviderLabel = () => SB.linkedProviders.map(providerLabel).join(" · ");
+  SB.getLinkedName = () => SB.linkedName || "";
+  SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
   // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
   SB.takeAuthEvent = () => {
@@ -3552,7 +3623,9 @@ window.BCW_CONFIG = {
   function applyUser(user) {
     SB.authUser = user || null;
     SB.userId = (user && user.id) || null;
-    SB.kakaoLinked = hasKakao(user);
+    SB.linkedProviders = linkedProvidersOf(user);
+    SB.linkedName = SB.linkedProviders.length ? displayName(user) : "";
+    SB.kakaoLinked = SB.linkedProviders.indexOf("kakao") >= 0;
     SB.kakaoNickname = SB.kakaoLinked ? metaName(user).slice(0, 12) : "";
   }
 
@@ -3636,20 +3709,23 @@ window.BCW_CONFIG = {
   }
 
   function describeEvent(intent, error, user) {
-    const linked = hasKakao(user);
+    // 어느 provider로 돌아왔는지: 남겨 둔 의도가 우선, 없으면 지금 계정에 붙은 것
+    const provider = intent && intent.provider ? asProvider(intent.provider) : linkedProvidersOf(user)[0] || "kakao";
+    const label = providerLabel(provider);
     if (error) {
       const code = errCode(error);
-      if (code === "identity_already_exists") return { type: "link_conflict", code };
-      return { type: "error", code, message: errText(error) };
+      if (code === "identity_already_exists") return { type: "link_conflict", code, provider };
+      return { type: "error", code, provider, message: errText(error) };
     }
-    if (!linked) {
-      return { type: "error", code: "no-kakao", message: "카카오 연결을 확인하지 못했어요" };
+    if (!hasProvider(user, provider)) {
+      return { type: "error", code: "no-" + provider, provider, message: label + " 연결을 확인하지 못했어요" };
     }
     // 연결(link)은 같은 계정에 붙으므로 uuid가 그대로다. uuid가 바뀌었으면 다른 계정으로 로그인된 것
+    const nickname = displayName(user).slice(0, 40);
     if (intent && intent.fromId && user.id === intent.fromId) {
-      return { type: "linked", nickname: metaName(user).slice(0, 12) };
+      return { type: "linked", provider, nickname };
     }
-    return { type: "switched", fromId: (intent && intent.fromId) || null, nickname: metaName(user).slice(0, 12) };
+    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname };
   }
 
   SB.ready = connect().catch((e) => {
@@ -3672,56 +3748,61 @@ window.BCW_CONFIG = {
     return SB.ready.then(run);
   };
 
-  // ---------- 선택 카카오 로그인 ----------
-  //  mode "link"    : 지금 익명 계정에 카카오를 붙인다 (이 기기의 RP·전적이 그대로 저장됨)
-  //  mode "restore" : 이미 저장해 둔 카카오 계정으로 로그인해 그 기록을 불러온다
-  SB.linkOrSignInWithKakao = async (opts) => {
+  // ---------- 선택 로그인 (카카오 · Google) ----------
+  //  mode "link"    : 지금 익명 계정에 그 provider를 붙인다 (이 기기의 RP·전적이 그대로 저장됨)
+  //  mode "restore" : 이미 저장해 둔 그 계정으로 로그인해 그 기록을 불러온다
+  SB.linkOrSignInWith = async (opts) => {
+    const provider = asProvider(opts && opts.provider);
     const mode = opts && opts.mode === "restore" ? "restore" : "link";
     const redirectTo = (opts && opts.redirectTo) || location.origin + location.pathname;
     const client = SB.client;
-    if (!client || !SB.enabled) return { ok: false, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
-    if (SB.kakaoLinked) return { ok: true, already: true };
+    if (!client || !SB.enabled) return { ok: false, provider, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
+    if (SB.isLinkedWith(provider)) return { ok: true, provider, already: true };
 
-    lsSet(INTENT_KEY, JSON.stringify({ mode, fromId: SB.userId || null, at: Date.now() }));
+    lsSet(INTENT_KEY, JSON.stringify({ provider, mode, fromId: SB.userId || null, at: Date.now() }));
 
     if (mode === "link" && SB.userId) {
       try {
         const { data, error } = await client.auth.linkIdentity({
-          provider: "kakao",
+          provider,
           options: { redirectTo, skipBrowserRedirect: true },
         });
         if (!error && data && data.url) {
           location.assign(data.url);
-          return { ok: true, redirecting: true };
+          return { ok: true, provider, redirecting: true };
         }
         const code = errCode(error);
-        if (code === "identity_already_exists") return { ok: false, error: code, needRestore: true };
+        if (code === "identity_already_exists") return { ok: false, provider, error: code, needRestore: true };
         // 연결이 막혀 있으면(수동 연결 꺼짐 등) 로그인 방식으로 한 번 더 시도할 수 있게 알린다
-        return { ok: false, error: code || "link-failed", message: errText(error), needRestore: true };
+        return { ok: false, provider, error: code || "link-failed", message: errText(error), needRestore: true };
       } catch (e) {
-        return { ok: false, error: errCode(e) || "link-failed", message: errText(e), needRestore: true };
+        return { ok: false, provider, error: errCode(e) || "link-failed", message: errText(e), needRestore: true };
       }
     }
 
     try {
       const { data, error } = await client.auth.signInWithOAuth({
-        provider: "kakao",
+        provider,
         options: { redirectTo, skipBrowserRedirect: true },
       });
       if (!error && data && data.url) {
         location.assign(data.url);
-        return { ok: true, redirecting: true };
+        return { ok: true, provider, redirecting: true };
       }
       clearIntent();
-      return { ok: false, error: errCode(error) || "oauth-failed", message: errText(error) };
+      return { ok: false, provider, error: errCode(error) || "oauth-failed", message: errText(error) };
     } catch (e) {
       clearIntent();
-      return { ok: false, error: errCode(e) || "oauth-failed", message: errText(e) };
+      return { ok: false, provider, error: errCode(e) || "oauth-failed", message: errText(e) };
     }
   };
+  // 부르는 쪽이 읽기 쉬운 이름 (둘 다 같은 함수)
+  SB.linkOrSignInWithKakao = (opts) => SB.linkOrSignInWith(Object.assign({}, opts, { provider: "kakao" }));
+  SB.linkOrSignInWithGoogle = (opts) => SB.linkOrSignInWith(Object.assign({}, opts, { provider: "google" }));
 
-  // 로그아웃: 카카오 계정의 기록은 서버에 그대로 두고, 이 기기는 새 익명 계정으로 돌아간다
-  SB.kakaoSignOut = async () => {
+  // 로그아웃: 그 계정의 기록은 서버에 그대로 두고, 이 기기는 새 익명 계정으로 돌아간다
+  // (카카오·Google 중 하나만 연결돼 있어도 세션은 하나이므로 로그아웃도 하나다)
+  SB.authSignOut = async () => {
     const client = SB.client;
     if (!client) return { ok: false };
     try {
@@ -3743,6 +3824,7 @@ window.BCW_CONFIG = {
     SB.enabled = !!SB.userId;
     return { ok: !!SB.userId };
   };
+  SB.kakaoSignOut = SB.authSignOut; // (예전 이름)
 
   // 내 프로필 한 줄 (없으면 null)
   SB.fetchProfile = async () => {
@@ -8157,8 +8239,14 @@ class BotRunner {
     $("modalBody").innerHTML = bodyHtml;
     const p = $("modalPrimary");
     const s = $("modalSecondary");
-    p.textContent = primary.label;
-    p.onclick = primary.onClick;
+    // primary 없이 본문(modalBody)에 선택지를 직접 넣는 확인 창도 있다
+    p.classList.toggle("hidden", !primary);
+    if (primary) {
+      p.textContent = primary.label;
+      p.onclick = primary.onClick;
+    } else {
+      p.onclick = null;
+    }
     s.classList.toggle("hidden", !secondary);
     if (secondary) {
       s.textContent = secondary.label;
@@ -8329,7 +8417,7 @@ class BotRunner {
   // 앱을 열었을 때 한 번
   function bootCloud() {
     if (!window.SB) return;
-    renderKakaoAuth();
+    renderAuth();
     window.SB.whenReady(async (api) => {
       const ev = api.takeAuthEvent ? api.takeAuthEvent() : null;
       const switched = !!ev && ev.type === "switched";
@@ -8339,7 +8427,7 @@ class BotRunner {
         // 다른 계정에서 넘어온 것이라면 앞 계정의 기록을 복사하지 않도록 먼저 비운다
         if (switched) resetLocalProgress();
         await api.saveProfile(cloudSnapshot());
-        renderKakaoAuth();
+        renderAuth();
         if (ev) afterAuthEvent(ev);
         return;
       }
@@ -8350,7 +8438,7 @@ class BotRunner {
         // 카카오 계정의 기록으로 이 기기 화면을 바꾼다
         adoptCloudProfile(row);
         await api.saveProfile(cloudSnapshot());
-        renderKakaoAuth();
+        renderAuth();
         afterAuthEvent(ev);
         return;
       }
@@ -8359,37 +8447,63 @@ class BotRunner {
         adoptCloudProfile(row);
         toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
         await api.saveProfile(cloudSnapshot());
-        renderKakaoAuth();
+        renderAuth();
         if (ev) afterAuthEvent(ev);
         return;
       }
       await api.saveProfile(cloudSnapshot());
-      renderKakaoAuth();
+      renderAuth();
       if (ev) afterAuthEvent(ev);
     });
   }
 
-  // ---------- 선택 카카오 로그인 ----------
+  // ---------- 선택 로그인 (카카오 · Google) ----------
   // 로그인은 선택이다. 안 해도 바로 놀 수 있고, 하면 폰을 바꿔도 기록이 따라온다.
+  // 두 provider는 보여 주는 이름만 다르고 흐름이 같아, 같은 함수가 provider를 받아 처리한다.
+  const AUTH_LABEL = { kakao: "카카오", google: "Google" };
+  const authLabel = (p) => AUTH_LABEL[p === "google" ? "google" : "kakao"];
+  // Google 버튼 안의 G 배지 (16px) — 글자로 대신하면 어느 서비스인지 알아보기 어렵다
+  const G_MARK =
+    '<svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+    "</svg>";
+
   function authReady() {
     return !!(window.SB && window.SB.enabled && window.SB.userId);
   }
-  function kakaoAuthHtml() {
+  // provider 한 칸짜리 버튼 — 홈 · 🏆 랭킹 · 불러오기 선택 창이 같은 마크업을 쓴다
+  function authProviderBtn(provider, act, text) {
+    if (provider === "google") {
+      return `<button class="auth-btn auth-google" type="button" data-auth="${act}:google">${G_MARK}${text}</button>`;
+    }
+    return `<button class="auth-btn auth-kakao" type="button" data-auth="${act}:kakao"><span class="auth-ico" aria-hidden="true">💬</span>${text}</button>`;
+  }
+  function authHtml() {
     if (!authReady()) return "";
-    if (window.SB.isKakaoLinked()) {
-      const who = esc(window.SB.getKakaoNickname() || nickname());
-      return `<div class="kakao-linked">
-          <span class="kakao-badge"><i class="kakao-dot" aria-hidden="true"></i>카카오 연동됨</span>
-          <span class="kakao-who">${who} · 기록이 저장되고 있어요</span>
-          <button class="kakao-logout" type="button" data-kakao="logout">로그아웃</button>
+    const linked = window.SB.getLinkedProviders ? window.SB.getLinkedProviders() : [];
+    if (linked.length) {
+      // 기기에 저장된 계정이 있으면 어떤 계정으로 이어지는지만 깔끔히 보여 준다
+      const badge = window.SB.getLinkedProviderLabel ? window.SB.getLinkedProviderLabel() : "카카오";
+      const who = esc(window.SB.getLinkedName() || nickname());
+      const onlyGoogle = linked.indexOf("kakao") < 0;
+      return `<div class="auth-linked">
+          <span class="auth-badge${onlyGoogle ? " is-google" : ""}"><i class="auth-dot" aria-hidden="true"></i>${badge} 연동됨</span>
+          <span class="auth-who">${who} · 기록이 저장되고 있어요</span>
+          <button class="auth-logout" type="button" data-auth="logout">로그아웃</button>
         </div>`;
     }
-    return `<button class="kakao-login-btn" type="button" data-kakao="login">💬 카카오로 기록 저장</button>
-        <p class="kakao-auth-note">폰을 바꿔도 내 점수와 전적이 그대로 남아요</p>
-        <button class="kakao-restore" type="button" data-kakao="restore">이미 다른 폰에서 저장했다면 · 기록 불러오기</button>`;
+    return `<div class="auth-btns">
+        ${authProviderBtn("kakao", "login", "카카오로 저장")}
+        ${authProviderBtn("google", "login", "Google로 저장")}
+      </div>
+      <p class="auth-note">폰을 바꿔도 내 점수와 전적이 그대로 남아요</p>
+      <button class="auth-restore" type="button" data-auth="restore">이미 다른 폰에서 저장했다면 · 기록 불러오기</button>`;
   }
-  function renderKakaoAuth() {
-    const html = kakaoAuthHtml();
+  function renderAuth() {
+    const html = authHtml();
     [$("kakaoAuthHome"), $("rankKakao")].forEach((el) => {
       if (!el) return;
       el.innerHTML = html;
@@ -8398,87 +8512,113 @@ class BotRunner {
   }
   function authFailText(res) {
     const code = (res && res.error) || "";
+    const label = authLabel(res && res.provider);
     if (code === "not-ready") return "온라인 연결이 아직 준비되지 않았어요. 잠시 뒤 다시 시도해 주세요";
-    if (code === "manual_linking_disabled") return "지금은 카카오 연결을 쓸 수 없어요";
-    return "카카오 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+    if (code === "manual_linking_disabled") return `지금은 ${label} 연결을 쓸 수 없어요`;
+    if (code === "provider_is_not_enabled" || code === "unsupported_provider") return `${label} 로그인이 아직 준비되지 않았어요`;
+    return `${label} 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요`;
   }
-  async function startKakaoLink() {
-    if (!authReady()) return toast("지금은 카카오에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+  async function startAuthLink(provider) {
+    if (!authReady()) return toast("지금은 로그인에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
     Sound.play("select");
-    const res = await window.SB.linkOrSignInWithKakao({ mode: "link" });
+    const res = await window.SB.linkOrSignInWith({ provider, mode: "link" });
     if (res && res.redirecting) return;
-    if (res && res.needRestore) return askKakaoRestore("conflict");
+    if (res && res.needRestore) return askRestoreConfirm(provider, "conflict");
     toast(authFailText(res));
   }
-  async function startKakaoRestore() {
-    if (!authReady()) return toast("지금은 카카오에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+  async function startAuthRestore(provider) {
+    if (!authReady()) return toast("지금은 로그인에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
     Sound.play("select");
-    const res = await window.SB.linkOrSignInWithKakao({ mode: "restore" });
+    const res = await window.SB.linkOrSignInWith({ provider, mode: "restore" });
     if (res && res.redirecting) return;
     toast(authFailText(res));
   }
-  // 다른 폰에서 저장한 카카오 기록을 불러오기 전 확인 (이 기기 기록이 바뀌므로)
-  function askKakaoRestore(reason) {
-    const conflict = reason === "conflict";
+  // "기록 불러오기": 어느 계정으로 저장했는지 먼저 고른다 (이 기기 기록이 바뀌므로)
+  function askRestoreChoice() {
     const rp = rankInfo(readProfile()).pts;
-    const head = conflict
-      ? "이 카카오 계정은 <b>이미 다른 폰에서 기록을 저장한 계정</b>이에요."
-      : "다른 폰에서 카카오로 저장해 둔 기록을 이 기기로 불러와요.";
     const warn =
       rp > 0
-        ? `<p class="kakao-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, 카카오 계정의 기록으로 바뀌어요.</p>`
+        ? `<p class="auth-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, 불러온 계정의 기록으로 바뀌어요.</p>`
         : "";
     openModal({
-      icon: "💬",
-      title: "카카오 기록 불러오기",
+      icon: "☁️",
+      title: "기록 불러오기",
+      desc: "다른 폰에서 <b>어떤 계정으로</b> 저장했나요?" + warn,
+      bodyHtml: `<div class="auth-btns">${authProviderBtn("kakao", "restore", "카카오로 불러오기")}${authProviderBtn(
+        "google",
+        "restore",
+        "Google로 불러오기"
+      )}</div>`,
+      primary: null,
+      secondary: { label: "취소", onClick: closeModal },
+    });
+  }
+  // 이미 그 계정에 다른 폰의 기록이 있을 때(연결 충돌) · 고른 provider로 불러오기 전 확인
+  function askRestoreConfirm(provider, reason) {
+    const conflict = reason === "conflict";
+    const label = authLabel(provider);
+    const rp = rankInfo(readProfile()).pts;
+    const head = conflict
+      ? `이 ${label} 계정은 <b>이미 다른 폰에서 기록을 저장한 계정</b>이에요.`
+      : `다른 폰에서 ${label}로 저장해 둔 기록을 이 기기로 불러와요.`;
+    const warn =
+      rp > 0
+        ? `<p class="auth-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, ${label} 계정의 기록으로 바뀌어요.</p>`
+        : "";
+    openModal({
+      icon: "☁️",
+      title: `${label} 기록 불러오기`,
       desc: head + warn,
       primary: {
         label: "불러오기",
         onClick: () => {
           closeModal();
-          startKakaoRestore();
+          startAuthRestore(provider);
         },
       },
       secondary: { label: "취소", onClick: closeModal },
     });
   }
-  function askKakaoLogout() {
+  function askAuthLogout() {
+    const label = (window.SB.getLinkedProviderLabel && window.SB.getLinkedProviderLabel()) || "카카오";
     openModal({
-      icon: "💬",
-      title: "카카오 로그아웃",
-      desc: `<b>카카오 계정의 기록은 서버에 그대로 남아요.</b><br>이 기기는 익명으로 돌아가고, 기기에 보이던 기록은 0부터 시작해요. 다시 로그인하면 불러올 수 있어요.`,
+      icon: "🔓",
+      title: "로그아웃",
+      desc: `<b>${label} 계정의 기록은 서버에 그대로 남아요.</b><br>이 기기는 익명으로 돌아가고, 기기에 보이던 기록은 0부터 시작해요. 다시 로그인하면 불러올 수 있어요.`,
       primary: {
         label: "로그아웃",
         onClick: async () => {
           closeModal();
-          const res = await window.SB.kakaoSignOut();
+          const res = await window.SB.authSignOut();
           resetLocalProgress();
           if (res && res.ok) pushCloud(0);
-          renderKakaoAuth();
+          renderAuth();
           toast(res && res.ok ? "로그아웃했어요 · 다시 로그인하면 기록을 불러와요" : "로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요");
         },
       },
       secondary: { label: "취소", onClick: closeModal },
     });
   }
-  // 카카오에서 돌아온 결과 처리 (연결됨 · 다른 계정 기록 · 이미 연결된 계정 · 실패)
+  // 로그인에서 돌아온 결과 처리 (연결됨 · 다른 계정 기록 · 이미 연결된 계정 · 실패)
   function afterAuthEvent(ev) {
-    renderKakaoAuth();
+    renderAuth();
+    const label = authLabel(ev.provider);
     if (ev.type === "linked") {
       if (!Store.get("bcw_name", "").trim() && ev.nickname) {
-        Store.set("bcw_name", ev.nickname.slice(0, 8));
+        // Google은 이메일이 오므로 닉네임 칸에는 @ 앞부분만 넣는다
+        Store.set("bcw_name", String(ev.nickname).split("@")[0].slice(0, 8));
         $("nickname").value = Store.get("bcw_name");
         $("onlineName").value = Store.get("bcw_name");
         renderProfile();
         pushCloud(200);
       }
-      toast("💬 카카오에 연결했어요 · 폰을 바꿔도 기록이 남아요", "var(--primary)");
+      toast(`${label}에 연결했어요 · 폰을 바꿔도 기록이 남아요`, "var(--primary)");
     } else if (ev.type === "switched") {
-      toast("☁️ 카카오 계정의 기록을 불러왔어요", "var(--primary)");
+      toast(`☁️ ${label} 계정의 기록을 불러왔어요`, "var(--primary)");
     } else if (ev.type === "link_conflict") {
-      askKakaoRestore("conflict");
+      askRestoreConfirm(ev.provider, "conflict");
     } else if (ev.type === "error") {
-      toast("카카오 로그인을 마치지 못했어요 · " + (ev.message || "다시 시도해 주세요"));
+      toast(`${label} 로그인을 마치지 못했어요 · ` + (ev.message || "다시 시도해 주세요"));
     }
   }
 
@@ -8714,7 +8854,7 @@ class BotRunner {
     renderHomeRecord();
     renderProfile();
     renderAvatarStrip();
-    renderKakaoAuth();
+    renderAuth();
     showScreen("Home");
   }
 
@@ -11728,14 +11868,21 @@ class BotRunner {
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
-  // 카카오 로그인 버튼: 홈과 🏆 랭킹 모달이 같은 마크업을 쓴다
+  // 선택 로그인 버튼(카카오 · Google): 홈 · 🏆 랭킹 모달 · 불러오기 선택 창이 같은 마크업을 쓴다
+  //  data-auth = login:kakao / login:google / restore / restore:kakao / restore:google / logout
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-kakao]");
+    const btn = e.target.closest("[data-auth]");
     if (!btn) return;
-    const act = btn.dataset.kakao;
-    if (act === "login") startKakaoLink();
-    else if (act === "restore") askKakaoRestore("link");
-    else if (act === "logout") askKakaoLogout();
+    const parts = String(btn.dataset.auth || "").split(":");
+    const act = parts[0] || "";
+    const provider = parts[1] || "";
+    if (act === "login") startAuthLink(provider === "google" ? "google" : "kakao");
+    else if (act === "restore") {
+      // 불러오기 선택 창에서 고른 provider면 바로 시작, 처음 "기록 불러오기"를 누른 것이면 provider부터 고른다
+      if (!provider) return askRestoreChoice();
+      closeModal();
+      startAuthRestore(provider);
+    } else if (act === "logout") askAuthLogout();
   });
   $("rankClose").addEventListener("click", closeRanking);
   $("rankModal").addEventListener("click", (e) => {
