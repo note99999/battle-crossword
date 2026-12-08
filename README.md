@@ -252,12 +252,15 @@ node tools/check_puzzles.js
 - 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
-### 선택 카카오 로그인 (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
-- 게임 안에는 로그인 없이 도는 익명 계정이 이미 있고, 카카오 로그인은 그 계정에 카카오를 붙이는 **선택** 기능이다.
+### 선택 로그인 — 카카오 · Google (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
+- 게임 안에는 로그인 없이 도는 익명 계정이 이미 있고, 카카오·Google 로그인은 그 계정에 그 provider를 붙이는 **선택** 기능이다.
+- 두 provider는 흐름이 같아 한 함수로 처리한다: `sb.linkOrSignInWith({ provider, mode })` (mode는 `'link'` | `'restore'`). 편의 래퍼는 `linkOrSignInWithKakao` / `linkOrSignInWithGoogle`. 로그아웃은 `sb.authSignOut()` 하나다(세션 하나에 두 identity가 붙는 구조).
 - Supabase: `Authentication > Providers > Kakao` Enabled, REST API 키 + Client Secret, **Allow users without an email ON**, `Authentication > Sign In / Providers`에서 **Manual linking ON**, Redirect URL에 `https://battle-crossword.pages.dev/**`.
 - 카카오 콘솔: 카카오 로그인 ON, Redirect URI `https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/callback`, Client Secret 사용.
 - ⚠️ **Supabase는 카카오에 `account_email profile_image profile_nickname` 세 가지를 항상 같이 요청한다** (`internal/api/provider/kakao.go`에 고정, `scopes` 옵션은 뒤에 덧붙이기만 한다). 카카오 앱 동의항목에 이 셋이 없으면 로그인 화면 대신 **KOE205(설정하지 않은 동의 항목)** 오류가 난다. → 카카오 콘솔 > 카카오 로그인 > 동의항목에서 **프로필 사진**, **카카오계정(이메일)**을 켜야 한다(이메일은 비즈 앱 전환 필요).
-- 브라우저 쪽: `linkIdentity`(지금 기기 기록을 카카오에 붙임) → 실패로 `identity_already_exists`가 오면 `signInWithOAuth`(다른 폰 기록 불러오기). 돌아온 `?code=`는 `exchangeCodeForSession()`으로 직접 처리한다(`detectSessionInUrl: false`, `flowType: 'pkce'`).
+- 브라우저 쪽: `linkIdentity`(지금 기기 기록을 그 계정에 붙임) → 실패로 `identity_already_exists`가 오면 `signInWithOAuth`(다른 폰 기록 불러오기). 돌아온 `?code=`는 `exchangeCodeForSession()`으로 직접 처리한다(`detectSessionInUrl: false`, `flowType: 'pkce'`).
+- **Google 로그인**: Google Cloud 콘솔 `battle-crossword` 프로젝트의 웹 OAuth 클라이언트 하나로 처리한다. 승인된 JS 원본 `https://battle-crossword.pages.dev`, 승인된 리디렉션 URI `https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/callback`, OAuth 동의화면은 프로덕션 게시 상태. Supabase `Authentication > Providers > Google` Enabled + 같은 Client ID/Secret. Supabase는 Google에 `email profile`을 요청하므로 이메일·이름이 오고, 게임은 이메일을 연동 표시에만 쓴다.
+- 앱을 만들 때 provider를 늘리려면: Supabase 콘솔에서 provider Enabled → `js/sb.js`의 `PROVIDERS` 배열과 `js/app.js`의 `AUTH_LABEL`·`authProviderBtn`에 한 줄씩 추가 → `index.html` 캐시 버스터 올리기.
 
 ### CPU 속도 (`js/bots.js`의 `BOT_LEVELS`)
 - `secPerLetter: [최소, 최대]` 모르는 글자 하나당 걸리는 시간(초). 숫자를 키우면 느려진다.
@@ -483,6 +486,13 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 카카오 계정이 **이미 다른 곳에 연결돼 있으면**(`identity_already_exists`) 안내 모달을 띄우고, 확인하면 `signInWithOAuth()`로 그 계정의 기록을 불러온다. 이 기기에 RP가 있으면 "지금 기록이 바뀐다"고 먼저 알린다.
   - 연동되면 홈·랭킹에 **카카오 연동됨** 배지와 로그아웃 버튼이 뜬다. 로그아웃하면 `signOut()` 뒤 새 익명 세션을 열고, 이 기기 기록은 0부터 시작한다(카카오 계정 기록은 서버에 남아 다시 로그인하면 돌아온다).
   - `privacy.html`(1.4)·`guide.html` FAQ에 선택 로그인·수집 항목(카카오 회원번호·닉네임)·로그아웃 의미를 반영.
+- 2026-12-08 **선택 Google 로그인 추가 — 카카오와 같은 방식** (`?v=20261208p`):
+  - 홈(모드 버튼 아래)과 🏆 랭킹 모달의 기록 저장 영역을 **카카오로 저장 / Google로 저장** 두 버튼(1:1, 1px 보더)으로 바꿨다. 카카오는 브랜드 노랑 + 💬, Google은 흰 바탕 + G 배지. 390px 폰에서도 한 줄에 들어간다.
+  - `sb.js`는 `provider`를 받는 `linkOrSignInWith()` 하나로 합쳤다(카카오·Google 동일 흐름). 의도 키는 `bcw_auth_intent`(`provider` 포함), 예전 `bcw_kakao_intent`도 읽는다. 연동 표시는 `getLinkedProviders()`/`getLinkedProviderLabel()`로 **카카오 연동됨 · Google 연동됨**을 구분한다(Google은 이메일을 표시).
+  - **기록 불러오기**는 먼저 **카카오로 불러오기 / Google로 불러오기**를 고르는 창이 뜨고, 고르면 기존처럼 "이 기기 기록이 바뀐다" 확인을 거친다. 이미 그 계정에 기록이 있으면(`identity_already_exists`) 그 provider 이름으로 안내한다.
+  - 로그아웃은 어느 provider든 하나의 확인 창에서 처리한다. 로그아웃하면 이 기기는 새 익명 세션이 되고 계정 기록은 서버에 남는다.
+  - `privacy.html` 1.5(Google 계정 식별자·이메일·이름, 연동 표시에만 쓰는 이메일, 제3자 표에 Google 로그인)·`guide.html` FAQ를 함께 고쳤다.
+  - `tests/test_sb_auth.py`(python-quickjs)로 provider별 연결·충돌·복원·로그아웃 상태 전이를 검사한다: `python3 tests/test_sb_auth.py`.
 - 2026-12-08 **뜻풀이 3개씩 · 친구와 대전 끊김 복구 · 타임어택 힌트 제한** (`?v=20261208n`):
   - 단어장 2,553단어마다 뜻풀이를 2개씩 더 써서 3개가 됐다 (`["단어", "뜻풀이1", "뜻풀이2", "뜻풀이3"]`). 판을 짤 때 단어마다 하나를 랜덤으로 고른다(같은 seed면 같은 뜻풀이).
     뜻풀이를 외워서 맞히는 걸 줄이려고 서로 다른 각도(정의·쓰임·관련 사실)로 썼다. `tools/check_puzzles.js`가 모든 뜻풀이를 검사한다.

@@ -1,15 +1,16 @@
 // ============================================================
 //  Supabase 연결 — 익명 로그인 · 프로필/전적 저장 · 랭킹 조회
-//                     + 선택 카카오 로그인(기록 저장/복원)
+//                     + 선택 로그인(카카오 · Google) 기록 저장/복원
 //
 //  · 앱을 열면 저장된 세션을 먼저 보고, 없으면 익명 계정을 새로 만든다.
 //    (닉네임·이메일 없이 기기마다 하나의 익명 uuid. Supabase Auth의
 //     "Allow anonymous sign-ins"가 켜져 있어야 한다)
 //  · localStorage(bcw_profile · bcw_record)가 이 기기의 원본이고,
 //    DB profiles/matches는 그 사본이자 모두가 함께 보는 랭킹판이다.
-//  · 카카오 로그인은 선택이다. 익명 계정에 카카오를 연결하면(linkIdentity)
-//    지금 기기의 RP·전적이 그대로 카카오 계정에 남고, 다른 기기에서 저장해 둔
-//    카카오 계정으로 로그인하면(signInWithOAuth) 그 기록을 불러온다.
+//  · 로그인은 선택이다. 익명 계정에 카카오나 Google을 연결하면(linkIdentity)
+//    지금 기기의 RP·전적이 그대로 그 계정에 남고, 다른 기기에서 저장해 둔
+//    같은 계정으로 로그인하면(signInWithOAuth) 그 기록을 불러온다.
+//    두 provider는 provider 이름만 다르고 흐름이 같아 한 함수(linkOrSignInWith)로 처리한다.
 //  · config.js의 SUPABASE_URL / SUPABASE_ANON_KEY가 비었거나 SDK·네트워크가
 //    없으면 조용히 꺼진 채로 게임은 그대로 돈다(SB.enabled = false).
 // ============================================================
@@ -23,9 +24,16 @@
   const T_MATCH = "matches";
   const PROFILE_COLS = "id,nickname,avatar_id,rp,wins,losses,draws,best_score";
 
-  // 카카오 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
-  const INTENT_KEY = "bcw_kakao_intent";
+  // 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
+  const INTENT_KEY = "bcw_auth_intent";
+  const LEGACY_INTENT_KEY = "bcw_kakao_intent"; // 카카오 전용이던 시절의 이름 (읽기만 한다)
   const INTENT_TTL = 10 * 60 * 1000; // 10분 안에 돌아오지 않으면 예전 시도로 본다
+
+  // 로그인 provider 두 가지 — sb.js 안에서는 이름만 다르고 흐름은 같다
+  const PROVIDERS = ["kakao", "google"];
+  const PROVIDER_LABEL = { kakao: "카카오", google: "Google" };
+  const asProvider = (p) => (String(p || "").toLowerCase() === "google" ? "google" : "kakao");
+  const providerLabel = (p) => PROVIDER_LABEL[asProvider(p)];
 
   const toInt = (v) => {
     const n = Math.floor(Number(v));
@@ -50,13 +58,24 @@
     } catch (e) {}
   };
 
-  // 카카오 회원번호(provider_id)·닉네임만 쓴다. 이메일 동의는 받지 않는다
-  const hasKakao = (user) =>
-    !!(user && Array.isArray(user.identities) && user.identities.some((i) => i && i.provider === "kakao"));
+  // provider 회원번호(provider_id)와 그 계정이 준 이름(닉네임/이메일)만 쓴다
+  const hasProvider = (user, provider) =>
+    !!(user && Array.isArray(user.identities) && user.identities.some((i) => i && i.provider === provider));
+  const linkedProvidersOf = (user) => PROVIDERS.filter((p) => hasProvider(user, p));
   const isAnon = (user) => !!user && user.is_anonymous === true;
   const metaName = (user) => {
     const m = (user && user.user_metadata) || {};
     return String(m.name || m.nickname || m.user_name || m.preferred_username || m.full_name || "").trim();
+  };
+  const metaEmail = (user) => {
+    const m = (user && user.user_metadata) || {};
+    return String(m.email || (user && user.email) || "").trim();
+  };
+  // 화면에 보여 줄 계정 이름: Google은 이메일이 가장 알아보기 쉽고, 카카오는 닉네임이다
+  const displayName = (user) => {
+    const mail = metaEmail(user);
+    if (mail && hasProvider(user, "google")) return mail.slice(0, 40);
+    return metaName(user).slice(0, 12);
   };
 
   // 인증 에러에서 코드만 뽑는다 (supabase-js는 error.code / error.details.code 둘 다 쓴다)
@@ -93,18 +112,22 @@
   }
 
   const readIntent = () => {
-    const raw = lsGet(INTENT_KEY);
+    const raw = lsGet(INTENT_KEY) || lsGet(LEGACY_INTENT_KEY);
     if (!raw) return null;
     try {
       const v = JSON.parse(raw);
       if (!v || typeof v !== "object" || !v.at) return null;
       if (Date.now() - Number(v.at) > INTENT_TTL) return null;
+      v.provider = asProvider(v.provider);
       return v;
     } catch (e) {
       return null;
     }
   };
-  const clearIntent = () => lsDel(INTENT_KEY);
+  const clearIntent = () => {
+    lsDel(INTENT_KEY);
+    lsDel(LEGACY_INTENT_KEY);
+  };
 
   const SB = {
     enabled: false,
@@ -112,18 +135,26 @@
     userId: null,
     error: "",
     ready: null, // Promise<boolean> — 준비되면 true, 못 붙으면 false (reject 하지 않는다)
-    // 로그인 상태 (카카오)
+    // 로그인 상태 (카카오 · Google)
     authUser: null, // 지금 세션의 user 객체
-    kakaoLinked: false, // 카카오가 연결돼 있나
-    kakaoNickname: "", // 카카오 닉네임 (동의한 경우)
+    linkedProviders: [], // 연결된 provider 목록 — [] / ["kakao"] / ["google"] / ["kakao","google"]
+    linkedName: "", // 연결된 계정의 닉네임 또는 이메일 (화면 표시용)
+    kakaoLinked: false, // (예전 이름) 카카오가 연결돼 있나
+    kakaoNickname: "", // (예전 이름) 카카오 닉네임
     authEvent: null, // 돌아온 뒤 한 번만 소비하는 결과 { type: ... }
   };
   window.SB = SB;
 
   // ---------- 로그인 상태 헬퍼 ----------
   SB.getAuthUser = () => SB.authUser;
-  SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.isAnonymous = () => isAnon(SB.authUser);
+  SB.isLinked = () => SB.linkedProviders.length > 0;
+  SB.isLinkedWith = (provider) => SB.linkedProviders.indexOf(asProvider(provider)) >= 0;
+  SB.getLinkedProviders = () => SB.linkedProviders.slice();
+  // "카카오" / "Google" / "카카오 · Google"
+  SB.getLinkedProviderLabel = () => SB.linkedProviders.map(providerLabel).join(" · ");
+  SB.getLinkedName = () => SB.linkedName || "";
+  SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
   // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
   SB.takeAuthEvent = () => {
@@ -135,7 +166,9 @@
   function applyUser(user) {
     SB.authUser = user || null;
     SB.userId = (user && user.id) || null;
-    SB.kakaoLinked = hasKakao(user);
+    SB.linkedProviders = linkedProvidersOf(user);
+    SB.linkedName = SB.linkedProviders.length ? displayName(user) : "";
+    SB.kakaoLinked = SB.linkedProviders.indexOf("kakao") >= 0;
     SB.kakaoNickname = SB.kakaoLinked ? metaName(user).slice(0, 12) : "";
   }
 
@@ -219,20 +252,23 @@
   }
 
   function describeEvent(intent, error, user) {
-    const linked = hasKakao(user);
+    // 어느 provider로 돌아왔는지: 남겨 둔 의도가 우선, 없으면 지금 계정에 붙은 것
+    const provider = intent && intent.provider ? asProvider(intent.provider) : linkedProvidersOf(user)[0] || "kakao";
+    const label = providerLabel(provider);
     if (error) {
       const code = errCode(error);
-      if (code === "identity_already_exists") return { type: "link_conflict", code };
-      return { type: "error", code, message: errText(error) };
+      if (code === "identity_already_exists") return { type: "link_conflict", code, provider };
+      return { type: "error", code, provider, message: errText(error) };
     }
-    if (!linked) {
-      return { type: "error", code: "no-kakao", message: "카카오 연결을 확인하지 못했어요" };
+    if (!hasProvider(user, provider)) {
+      return { type: "error", code: "no-" + provider, provider, message: label + " 연결을 확인하지 못했어요" };
     }
     // 연결(link)은 같은 계정에 붙으므로 uuid가 그대로다. uuid가 바뀌었으면 다른 계정으로 로그인된 것
+    const nickname = displayName(user).slice(0, 40);
     if (intent && intent.fromId && user.id === intent.fromId) {
-      return { type: "linked", nickname: metaName(user).slice(0, 12) };
+      return { type: "linked", provider, nickname };
     }
-    return { type: "switched", fromId: (intent && intent.fromId) || null, nickname: metaName(user).slice(0, 12) };
+    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname };
   }
 
   SB.ready = connect().catch((e) => {
@@ -255,56 +291,61 @@
     return SB.ready.then(run);
   };
 
-  // ---------- 선택 카카오 로그인 ----------
-  //  mode "link"    : 지금 익명 계정에 카카오를 붙인다 (이 기기의 RP·전적이 그대로 저장됨)
-  //  mode "restore" : 이미 저장해 둔 카카오 계정으로 로그인해 그 기록을 불러온다
-  SB.linkOrSignInWithKakao = async (opts) => {
+  // ---------- 선택 로그인 (카카오 · Google) ----------
+  //  mode "link"    : 지금 익명 계정에 그 provider를 붙인다 (이 기기의 RP·전적이 그대로 저장됨)
+  //  mode "restore" : 이미 저장해 둔 그 계정으로 로그인해 그 기록을 불러온다
+  SB.linkOrSignInWith = async (opts) => {
+    const provider = asProvider(opts && opts.provider);
     const mode = opts && opts.mode === "restore" ? "restore" : "link";
     const redirectTo = (opts && opts.redirectTo) || location.origin + location.pathname;
     const client = SB.client;
-    if (!client || !SB.enabled) return { ok: false, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
-    if (SB.kakaoLinked) return { ok: true, already: true };
+    if (!client || !SB.enabled) return { ok: false, provider, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
+    if (SB.isLinkedWith(provider)) return { ok: true, provider, already: true };
 
-    lsSet(INTENT_KEY, JSON.stringify({ mode, fromId: SB.userId || null, at: Date.now() }));
+    lsSet(INTENT_KEY, JSON.stringify({ provider, mode, fromId: SB.userId || null, at: Date.now() }));
 
     if (mode === "link" && SB.userId) {
       try {
         const { data, error } = await client.auth.linkIdentity({
-          provider: "kakao",
+          provider,
           options: { redirectTo, skipBrowserRedirect: true },
         });
         if (!error && data && data.url) {
           location.assign(data.url);
-          return { ok: true, redirecting: true };
+          return { ok: true, provider, redirecting: true };
         }
         const code = errCode(error);
-        if (code === "identity_already_exists") return { ok: false, error: code, needRestore: true };
+        if (code === "identity_already_exists") return { ok: false, provider, error: code, needRestore: true };
         // 연결이 막혀 있으면(수동 연결 꺼짐 등) 로그인 방식으로 한 번 더 시도할 수 있게 알린다
-        return { ok: false, error: code || "link-failed", message: errText(error), needRestore: true };
+        return { ok: false, provider, error: code || "link-failed", message: errText(error), needRestore: true };
       } catch (e) {
-        return { ok: false, error: errCode(e) || "link-failed", message: errText(e), needRestore: true };
+        return { ok: false, provider, error: errCode(e) || "link-failed", message: errText(e), needRestore: true };
       }
     }
 
     try {
       const { data, error } = await client.auth.signInWithOAuth({
-        provider: "kakao",
+        provider,
         options: { redirectTo, skipBrowserRedirect: true },
       });
       if (!error && data && data.url) {
         location.assign(data.url);
-        return { ok: true, redirecting: true };
+        return { ok: true, provider, redirecting: true };
       }
       clearIntent();
-      return { ok: false, error: errCode(error) || "oauth-failed", message: errText(error) };
+      return { ok: false, provider, error: errCode(error) || "oauth-failed", message: errText(error) };
     } catch (e) {
       clearIntent();
-      return { ok: false, error: errCode(e) || "oauth-failed", message: errText(e) };
+      return { ok: false, provider, error: errCode(e) || "oauth-failed", message: errText(e) };
     }
   };
+  // 부르는 쪽이 읽기 쉬운 이름 (둘 다 같은 함수)
+  SB.linkOrSignInWithKakao = (opts) => SB.linkOrSignInWith(Object.assign({}, opts, { provider: "kakao" }));
+  SB.linkOrSignInWithGoogle = (opts) => SB.linkOrSignInWith(Object.assign({}, opts, { provider: "google" }));
 
-  // 로그아웃: 카카오 계정의 기록은 서버에 그대로 두고, 이 기기는 새 익명 계정으로 돌아간다
-  SB.kakaoSignOut = async () => {
+  // 로그아웃: 그 계정의 기록은 서버에 그대로 두고, 이 기기는 새 익명 계정으로 돌아간다
+  // (카카오·Google 중 하나만 연결돼 있어도 세션은 하나이므로 로그아웃도 하나다)
+  SB.authSignOut = async () => {
     const client = SB.client;
     if (!client) return { ok: false };
     try {
@@ -326,6 +367,7 @@
     SB.enabled = !!SB.userId;
     return { ok: !!SB.userId };
   };
+  SB.kakaoSignOut = SB.authSignOut; // (예전 이름)
 
   // 내 프로필 한 줄 (없으면 null)
   SB.fetchProfile = async () => {

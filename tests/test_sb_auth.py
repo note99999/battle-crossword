@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""js/sb.js 의 선택 로그인(카카오 · Google) 상태 전이 시험.
+
+실제 Supabase 대신 가짜 클라이언트를 끼워서, 돌아온 주소(?code= / ?error=)와
+세션 상태에 따라 SB 가 무엇을 보고하는지만 검사한다. 브라우저·네트워크는 쓰지 않는다.
+
+준비
+  pip install quickjs        (python3 -m pip install quickjs)
+
+실행
+  python3 tests/test_sb_auth.py
+"""
+import json
+import pathlib
+import sys
+
+try:
+    import quickjs
+except ImportError:  # pragma: no cover - 개발 환경 안내용
+    sys.exit("quickjs 가 필요합니다: python3 -m pip install quickjs")
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SB = (ROOT / "js/sb.js").read_text(encoding="utf-8")
+
+POLYFILL = r"""
+function URLSearchParams(init){
+  this._ = {};
+  var s = init == null ? "" : String(init);
+  if (s.charAt(0) === "?") s = s.slice(1);
+  if (s) {
+    s.split("&").forEach(function(pair){
+      if (!pair) return;
+      var i = pair.indexOf("=");
+      var k = i < 0 ? pair : pair.slice(0, i);
+      var v = i < 0 ? "" : pair.slice(i + 1);
+      try { k = decodeURIComponent(k.replace(/\+/g, " ")); v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) {}
+      this._[k] = v;
+    }, this);
+  }
+}
+URLSearchParams.prototype.get = function(k){ return Object.prototype.hasOwnProperty.call(this._, k) ? this._[k] : null; };
+URLSearchParams.prototype.set = function(k, v){ this._[k] = String(v); this._changed(); };
+URLSearchParams.prototype.delete = function(k){ delete this._[k]; this._changed(); };
+URLSearchParams.prototype.toString = function(){
+  var self = this;
+  return Object.keys(this._).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(self._[k]); }).join("&");
+};
+URLSearchParams.prototype._changed = function(){ if (this._onchange) this._onchange(); };
+
+function URL(u, base){
+  if (base && !/^https?:/i.test(u)) {
+    var m0 = String(base).match(/^(https?:\/\/[^\/?#]+)/);
+    if (u.charAt(0) === "/") u = m0[1] + u;
+    else u = String(base).replace(/[^\/]*$/, "") + u;
+  }
+  var m = String(u).match(/^(https?:\/\/[^\/?#]+)([^?#]*)(\?[^#]*)?(#.*)?$/);
+  this.host = m ? m[1] : "";
+  this.pathname = (m && m[2]) || "/";
+  this._search = (m && m[3]) || "";
+  this._hash = (m && m[4]) || "";
+  var self = this;
+  this.searchParams = new URLSearchParams(this._search);
+  this.searchParams._onchange = function(){ self._search = this.toString() ? "?" + this.toString() : ""; };
+}
+Object.defineProperty(URL.prototype, "search", { get: function(){ return this._search; } });
+Object.defineProperty(URL.prototype, "hash", { get: function(){ return this._hash; }, set: function(v){ this._hash = v || ""; } });
+Object.defineProperty(URL.prototype, "href", { get: function(){ return this.host + this.pathname + this._search + this._hash; } });
+URL.prototype.toString = function(){ return this.href; };
+"""
+
+STUBS = r"""
+globalThis.window = globalThis;
+globalThis.location = {
+  origin: "https://battle-crossword.pages.dev",
+  pathname: "/",
+  get search(){ return __url.search; },
+  get hash(){ return __url.hash; },
+  get href(){ return __url.href; },
+  assign: function(u){ __assigned.push(String(u)); __url = new URL(String(u)); }
+};
+globalThis.history = { state: null, replaceState: function(s, t, u){ __url = new URL(String(u), __url.href); } };
+globalThis.localStorage = {
+  getItem: function(k){ return Object.prototype.hasOwnProperty.call(__store, k) ? __store[k] : null; },
+  setItem: function(k, v){ __store[k] = String(v); },
+  removeItem: function(k){ delete __store[k]; }
+};
+"""
+
+CONFIG = r"""
+window.BCW_CONFIG = { SUPABASE_URL: 'https://eyrkfmrlvcmfwtesszuv.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_test' };
+"""
+
+
+def run(store, url, cfg):
+    """가짜 Supabase 클라이언트로 sb.js 를 한 번 실행하고 준비가 끝난 context 를 돌려준다."""
+    ctx = quickjs.Context()
+    ctx.eval(POLYFILL)
+    pre = (
+        "globalThis.window = globalThis;\n"
+        "var __store = " + json.dumps(store) + ";\n"
+        "var __url = new URL(" + json.dumps(url) + ");\n"
+        "var __assigned = [];\n"
+        "var __cfg = " + json.dumps(cfg) + ";\n"
+        "var __saved = __cfg.session || null;\n"
+        "var __calls = [];\n"
+        "function __sess(user){ return { access_token:'t', refresh_token:'r', user: user }; }\n"
+        "var __client = { auth: {\n"
+        "  getSession: async function(){ return { data: { session: __saved ? __sess(__saved) : null }, error: null }; },\n"
+        "  signInAnonymously: async function(){ __saved = { id: __cfg.anonId || 'anon-1', is_anonymous: true, identities: [] }; return { data: { session: __sess(__saved) }, error: null }; },\n"
+        "  exchangeCodeForSession: async function(code){ if (__cfg.exchangeError) return { data: {}, error: __cfg.exchangeError }; __saved = __cfg.exchangeUser; return { data: { session: __sess(__saved) }, error: null }; },\n"
+        "  setSession: async function(){ if (__cfg.exchangeUser) __saved = __cfg.exchangeUser; return { data: { session: __saved ? __sess(__saved) : null }, error: null }; },\n"
+        "  linkIdentity: async function(o){ __calls.push({ fn: 'linkIdentity', provider: o && o.provider }); if (__cfg.linkError) return { data: null, error: __cfg.linkError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) + '&flow_type=link_identity' }, error: null }; },\n"
+        "  signInWithOAuth: async function(o){ __calls.push({ fn: 'signInWithOAuth', provider: o && o.provider }); if (__cfg.oauthError) return { data: null, error: __cfg.oauthError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) }, error: null }; },\n"
+        "  signOut: async function(){ __saved = null; return { error: null }; },\n"
+        "} };\n"
+        "window.supabase = { createClient: function(){ return __client; } };\n"
+    )
+    ctx.eval(pre + STUBS + CONFIG + "\n" + SB)
+    ctx.eval("SB.ready.then(function(){ SB.__ready = true; })")
+    drain(ctx)
+    return ctx
+
+
+def drain(ctx, n=500):
+    for _ in range(n):
+        ctx.execute_pending_job()
+        if ctx.eval("!!SB.__ready"):
+            return
+
+
+def state(ctx):
+    return json.loads(
+        ctx.eval(
+            "(function(){ return JSON.stringify({"
+            "ready: !!SB.__ready, enabled: SB.enabled, userId: SB.userId, error: SB.error,"
+            "providers: SB.getLinkedProviders(), label: SB.getLinkedProviderLabel(),"
+            "name: SB.getLinkedName(), linked: SB.isLinked(), kakao: SB.isKakaoLinked(),"
+            "event: SB.takeAuthEvent(), url: location.href,"
+            "store: JSON.parse(JSON.stringify(__store)), assigned: __assigned, calls: __calls"
+            "}); })()"
+        )
+    )
+
+
+def invoke(ctx, js, n=200):
+    ctx.eval(js)
+    for _ in range(n):
+        ctx.execute_pending_job()
+        if ctx.eval("__assigned.length > 0 || !!SB.__callDone"):
+            break
+    ctx.eval("SB.__callDone = false")
+    return state(ctx)
+
+
+FAILED = []
+CHECKS = [0]
+
+
+def check(name, got, want):
+    CHECKS[0] += 1
+    bad = {k: (v, got.get(k)) for k, v in want.items() if got.get(k) != v}
+    print(("PASS " if not bad else "FAIL ") + name)
+    if bad:
+        FAILED.append(name)
+        for k, (exp, act) in bad.items():
+            print("    ", k, "expected", repr(exp), "got", repr(act))
+    return not bad
+
+
+def check_true(name, cond, detail=""):
+    CHECKS[0] += 1
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond else "  " + str(detail)))
+    if not cond:
+        FAILED.append(name)
+
+
+HOME = "https://battle-crossword.pages.dev/"
+KAKAO_USER = {
+    "id": "anon-1",
+    "is_anonymous": False,
+    "identities": [{"provider": "kakao"}],
+    "user_metadata": {"name": "상훈", "email": "sanghoon@example.com"},
+}
+GOOGLE_USER = {
+    "id": "anon-1",
+    "is_anonymous": False,
+    "identities": [{"provider": "google"}],
+    "user_metadata": {"name": "김상훈", "email": "sanghuk7@gmail.com"},
+}
+BOTH_USER = {
+    "id": "anon-1",
+    "is_anonymous": False,
+    "identities": [{"provider": "kakao"}, {"provider": "google"}],
+    "user_metadata": {"name": "상훈", "email": "sanghuk7@gmail.com"},
+}
+
+
+def main():
+    # 1) 처음 방문 — 익명 계정 하나로 그냥 시작
+    ctx = run({}, HOME, {"anonId": "anon-1"})
+    s = state(ctx)
+    check("처음 방문 = 익명 시작", s, {"ready": True, "enabled": True, "userId": "anon-1", "linked": False, "providers": [], "name": "", "event": None})
+
+    # 2) Google로 저장 — linkIdentity(provider: google) + 의도에 provider 저장
+    s = invoke(ctx, "SB.linkOrSignInWithGoogle({ mode: 'link' })")
+    intent = json.loads(s["store"].get("bcw_auth_intent") or "null")
+    check_true("Google 저장 → linkIdentity(google) 로 이동", bool(s["assigned"]) and "provider=google" in s["assigned"][0] and "flow_type=link_identity" in s["assigned"][0], s["assigned"])
+    check_true("의도 저장 = provider google · mode link · fromId anon-1", bool(intent) and intent.get("provider") == "google" and intent.get("mode") == "link" and intent.get("fromId") == "anon-1", intent)
+    store_link_google = s["store"]
+
+    # 3) Google에서 돌아옴 — 같은 uuid에 Google이 붙으면 linked(provider: google)
+    ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": GOOGLE_USER})
+    s = state(ctx)
+    check("Google 돌아와 연결 완료 = linked(google)", s, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "sanghuk7@gmail.com", "event": {"type": "linked", "provider": "google", "nickname": "sanghuk7@gmail.com"}})
+    check_true("콜백 주소 정리 + 의도 삭제", "code=" not in s["url"] and "bcw_auth_intent" not in s["store"], (s["url"], list(s["store"].keys())))
+
+    # 4) 이미 Google이 붙은 세션에서 다시 누르면 이동하지 않는다
+    ctx_linked = run(store_link_google, HOME, {"session": GOOGLE_USER})
+    s = state(ctx_linked)
+    check("Google 연결된 세션", s, {"providers": ["google"], "label": "Google", "kakao": False})
+    s = invoke(ctx_linked, "SB.linkOrSignInWithGoogle({ mode: 'link' })")
+    check_true("이미 연결된 provider 는 already", not s["assigned"] and not s["calls"], (s["assigned"], s["calls"]))
+
+    # 5) 카카오로 저장 — provider 만 다르고 같은 흐름
+    ctx = run({}, HOME, {"anonId": "anon-1"})
+    s = state(ctx)
+    s = invoke(ctx, "SB.linkOrSignInWithKakao({ mode: 'link' })")
+    intent = json.loads(s["store"].get("bcw_auth_intent") or "null")
+    check_true("카카오 저장 → linkIdentity(kakao) 로 이동", bool(s["assigned"]) and "provider=kakao" in s["assigned"][0], s["assigned"])
+    check_true("카카오 의도 provider = kakao", bool(intent) and intent.get("provider") == "kakao", intent)
+    store_link_kakao = s["store"]
+
+    # 6) 카카오로 돌아옴
+    ctx = run(store_link_kakao, HOME + "?code=GOODCODE", {"exchangeUser": KAKAO_USER})
+    s = state(ctx)
+    check("카카오 돌아와 연결 완료 = linked(kakao)", s, {"userId": "anon-1", "providers": ["kakao"], "label": "카카오", "name": "상훈", "event": {"type": "linked", "provider": "kakao", "nickname": "상훈"}})
+
+    # 7) 이미 다른 계정에 붙은 Google — identity_already_exists = link_conflict(google)
+    conflict = {"code": "identity_already_exists", "details": {"code": "identity_already_exists"}, "message": "Identity already exists"}
+    ctx = run(store_link_google, HOME + "?code=CONFLICT", {"exchangeError": conflict})
+    s = state(ctx)
+    check("이미 연결된 Google = link_conflict(google)", s, {"enabled": True, "linked": False, "event": {"type": "link_conflict", "code": "identity_already_exists", "provider": "google"}})
+
+    # 8) 카카오 기록 불러오기 — 다른 uuid 로 로그인되면 switched(kakao)
+    other_kakao = {"id": "kakao-user-9", "is_anonymous": False, "identities": [{"provider": "kakao"}], "user_metadata": {"name": "상훈카카오"}}
+    ctx = run(store_link_kakao, HOME + "?code=RESTORE", {"exchangeUser": other_kakao})
+    s = state(ctx)
+    check("카카오 기록 불러오기 = switched(kakao)", s, {"enabled": True, "userId": "kakao-user-9", "providers": ["kakao"], "event": {"type": "switched", "provider": "kakao", "fromId": "anon-1", "nickname": "상훈카카오"}})
+
+    # 9) Google 기록 불러오기 — signInWithOAuth(google) 로 떠난 뒤 switched(google)
+    ctx = run({}, HOME, {"anonId": "anon-1"})
+    s = invoke(ctx, "SB.linkOrSignInWithGoogle({ mode: 'restore' })")
+    check_true("Google 불러오기 → signInWithOAuth(google) 로 이동", bool(s["assigned"]) and "provider=google" in s["assigned"][0] and "flow_type" not in s["assigned"][0], s["assigned"])
+    store_restore_google = s["store"]
+    other_google = {"id": "google-user-7", "is_anonymous": False, "identities": [{"provider": "google"}], "user_metadata": {"email": "sanghuk7@gmail.com", "name": "김상훈"}}
+    ctx = run(store_restore_google, HOME + "?code=RESTORE", {"exchangeUser": other_google})
+    s = state(ctx)
+    check("Google 기록 불러오기 = switched(google)", s, {"userId": "google-user-7", "providers": ["google"], "name": "sanghuk7@gmail.com", "event": {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "sanghuk7@gmail.com"}})
+
+    # 10) 카카오·Google 둘 다 붙은 계정 — 배지에 둘 다
+    ctx = run({}, HOME, {"session": BOTH_USER})
+    s = state(ctx)
+    check("두 provider 연결", s, {"providers": ["kakao", "google"], "label": "카카오 · Google", "kakao": True, "linked": True})
+
+    # 11) 로그아웃 — 새 익명 세션이고 연결은 모두 끊긴다
+    ctx = run({}, HOME, {"session": GOOGLE_USER, "anonId": "anon-2"})
+    s = state(ctx)
+    check("로그아웃 전 = Google 연결된 세션", s, {"userId": "anon-1", "providers": ["google"]})
+    ctx.eval("SB.authSignOut()")
+    for _ in range(50):
+        ctx.execute_pending_job()
+    s = state(ctx)
+    check("로그아웃 = 새 익명 계정 · 연결 없음", s, {"enabled": True, "userId": "anon-2", "linked": False, "providers": [], "name": ""})
+
+    # 12) 잘못된 콜백 — error 이벤트에 provider 가 실린다
+    bad = {"code": "invalid_request", "message": "invalid_request"}
+    ctx = run(
+        {"bcw_auth_intent": json.dumps({"provider": "google", "mode": "restore", "fromId": "anon-1", "at": 9999999999999})},
+        HOME + "?error=invalid_request&error_code=invalid_request",
+        {"session": None, "anonId": "anon-3"},
+    )
+    s = state(ctx)
+    check("잘못된 콜백 = error(google)", s, {"enabled": True, "userId": "anon-3", "linked": False, "event": {"type": "error", "code": "invalid_request", "provider": "google", "message": "invalid_request"}})
+
+    # 13) 예전 카카오 전용 키(bcw_kakao_intent)도 읽는다 — 업데이트 직후 돌아온 사람
+    ctx = run(
+        {"bcw_kakao_intent": json.dumps({"mode": "link", "fromId": "anon-1", "at": 9999999999999})},
+        HOME + "?code=GOODCODE",
+        {"exchangeUser": KAKAO_USER},
+    )
+    s = state(ctx)
+    check("예전 의도 키도 카카오 연결로 처리", s, {"userId": "anon-1", "providers": ["kakao"], "event": {"type": "linked", "provider": "kakao", "nickname": "상훈"}})
+    check_true("예전 키도 지운다", "bcw_kakao_intent" not in s["store"], list(s["store"].keys()))
+
+    # 14) 연결이 막혀 있으면(수동 연결 꺼짐) 복원 시도로 안내
+    ctx = run({}, HOME, {"anonId": "anon-1", "linkError": {"code": "manual_linking_disabled", "message": "Manual linking is disabled"}})
+    s = invoke(ctx, "SB.linkOrSignInWithGoogle({ mode: 'link' })")
+    check_true("연결 실패 = needRestore 안내", not s["assigned"] and "bcw_auth_intent" in s["store"])
+
+    print("\n" + ("전체 통과 ({}개 항목)".format(CHECKS[0]) if not FAILED else "실패 {}건: {}".format(len(FAILED), ", ".join(FAILED))))
+    return 0 if not FAILED else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

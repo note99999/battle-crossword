@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
   <meta property="og:title" content="배틀 가로세로 낱말맞추기">
   <meta property="og:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전, 링크만 누르면 바로 참가돼요.">
-  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208o">
+  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208p">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="배틀 가로세로 낱말맞추기 - 7×7 낱말 배틀">
@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="배틀 가로세로 낱말맞추기">
   <meta name="twitter:description" content="사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀. 친구와 2~4명 실시간 대전!">
-  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208o">
+  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v2.png?v=20261208p">
   <!-- 앱 아이콘 · 홈 화면 추가(PWA) · 앱 패키징(Capacitor) -->
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -33,10 +33,10 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261208o">
+  <link rel="stylesheet" href="css/style.css?v=20261208p">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <link rel="stylesheet" href="css/tossface.css?v=20261208o" />
+  <link rel="stylesheet" href="css/tossface.css?v=20261208p" />
 </head>
 <body>
   <!-- ===== 홈 ===== -->
@@ -93,8 +93,8 @@
 
     <div class="record" id="homeRecord"></div>
 
-    <!-- 선택 카카오 로그인: 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
-    <div class="kakao-auth hidden" id="kakaoAuthHome"></div>
+    <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
+    <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
     <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
 
@@ -419,7 +419,7 @@
         <button class="rank-close" id="rankClose" type="button" aria-label="닫기">✕</button>
       </div>
       <!-- 내 기록을 폰에서 지키고 싶을 때 (선택) -->
-      <div class="kakao-auth rank-kakao hidden" id="rankKakao"></div>
+      <div class="auth-box rank-auth hidden" id="rankKakao"></div>
       <div class="rank-me" id="rankMe"></div>
       <div class="rank-list" id="rankList"></div>
       <p class="rank-note" id="rankNote"></p>
@@ -431,18 +431,18 @@
   <!-- 실시간 대전·전적·랭킹 (Supabase). 못 받아 오면 온라인만 꺼지고 게임은 그대로 돈다 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- 카톡 공유 키 · GA4 측정 ID · Supabase 주소/키는 이 파일 한 줄만 고치면 된다 -->
-  <script src="js/config.js?v=20261208o"></script>
+  <script src="js/config.js?v=20261208p"></script>
   <!-- 익명 로그인 + profiles·matches 저장 + 랭킹 조회 -->
-  <script src="js/sb.js?v=20261208o"></script>
+  <script src="js/sb.js?v=20261208p"></script>
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
-  <script src="js/analytics.js?v=20261208o"></script>
-  <script src="js/store.js?v=20261208o"></script>
-  <script src="js/wordbank.js?v=20261208o"></script>
-  <script src="js/sound.js?v=20261208o"></script>
-  <script src="js/board.js?v=20261208o"></script>
-  <script src="js/generator.js?v=20261208o"></script>
-  <script src="js/net.js?v=20261208o"></script>
-  <script src="js/bots.js?v=20261208o"></script>
-  <script src="js/app.js?v=20261208o"></script>
+  <script src="js/analytics.js?v=20261208p"></script>
+  <script src="js/store.js?v=20261208p"></script>
+  <script src="js/wordbank.js?v=20261208p"></script>
+  <script src="js/sound.js?v=20261208p"></script>
+  <script src="js/board.js?v=20261208p"></script>
+  <script src="js/generator.js?v=20261208p"></script>
+  <script src="js/net.js?v=20261208p"></script>
+  <script src="js/bots.js?v=20261208p"></script>
+  <script src="js/app.js?v=20261208p"></script>
 </body>
 </html>
