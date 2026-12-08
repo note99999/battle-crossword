@@ -122,6 +122,7 @@
       return;
     }
 
+    const yBefore = window.scrollY;
     open = want;
     body.classList.toggle("kb-open", open);
 
@@ -132,7 +133,7 @@
         revealTimer = 0;
       }
       // 우리가 스크롤을 옮겼고 사용자가 그 뒤로 더 움직이지 않았다면 원래 자리로
-      if (autoScrolled && Math.abs(window.scrollY - autoScrolled) < 48) {
+      if (autoScrolled && Math.abs(yBefore - autoScrolled) < 48) {
         window.scrollTo(0, beforeScrollY);
       }
       autoScrolled = 0;
