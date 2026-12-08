@@ -215,7 +215,7 @@ const Sound = (() => {
   // ---------- 승패 보이스 (mp3) ----------
   //  "You win!" / "You lose." / "Draw!" 아나운서 보이스에 짧은 팡파레를 미리 섞어 둔 초경량 파일
   //  (tools/make_sfx.py 로 만든다). 음원을 못 받으면 위의 합성 팡파레로 대신한다.
-  const VOICE_V = "20261208g";
+  const VOICE_V = "20261208i";
   const VOICE_TRACK = {
     win: `assets/sfx-win.mp3?v=${VOICE_V}`,
     lose: `assets/sfx-lose.mp3?v=${VOICE_V}`,

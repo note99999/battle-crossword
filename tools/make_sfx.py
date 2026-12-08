@@ -6,10 +6,19 @@
   lose : "You lose." + 내려가는 단화음 + 낮게 깔리는 신음
   draw : "Draw!"     + 두 음 왕복 (어리둥절한 톤)
 
+캐릭터 톤(--character, 기본 baby)
+  baby   : 아기/미니미 마스코트 — +7반음 피치·포먼트 동시 상향, 1.10배속  ← 게임에 쓰는 톤 (2026-12-08 선택)
+  kid    : 발랄한 꼬마 캐릭터 — +4.5반음, 1.05배속
+  bright : 자연스러운 어린이 — +2.5반음, 1.03배속
+  none   : 변조 없는 아나운서 톤 (2026-12-08 이전에 쓰던 소리)
+  피치를 올릴 때는 rubberband 의 formant=shifted 로 포먼트를 피치와 같은 비율로 올려
+  "성인 여성이 높은 소리로 말하는" 느낌이 아니라 목소리 통 자체가 작아진 느낌을 낸다.
+
 보이스 엔진(라이선스가 명확한 조합만 쓴다)
   * piper-tts             — 빌드할 때만 쓰는 TTS 도구(현재 PyPI 판본 1.9.0 은 GPL-3.0-or-later,
                            rhasspy/piper 1.2.0 은 MIT). 음성 파일 생성에만 쓰고 앱 번들에는 넣지 않는다.
   * en_US-ljspeech-medium — LJ Speech Dataset(퍼블릭 도메인)으로 학습한 보이스. 모델 저장소 rhasspy/piper-voices = MIT.
+  * ffmpeg rubberband     — 피치·포먼트 변조 빌드 도구. 산출 음성에 코드가 들어가지 않는다.
   이전에 쓰던 edge-tts(Microsoft 온라인 서비스, 상업 이용 조건이 서비스 약관에 걸림)는
   완전히 걷어냈다. 자세한 출처·라이선스는 docs/AUDIO_LICENSES.md 참고.
 
@@ -19,10 +28,16 @@
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx?download=true"
   curl -L -o models/piper/en_US-ljspeech-medium.onnx.json \
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json?download=true"
-  python3 tools/make_sfx.py                       # assets/sfx-*.mp3 를 새로 만든다
+  python3 tools/make_sfx.py                       # assets/sfx-*.mp3 를 baby 톤으로 새로 만든다
+  python3 tools/make_sfx.py --character kid       # kid | baby | bright | none
   python3 tools/make_sfx.py --voice-model <경로>  # 다른 위치의 모델을 쓸 때
+  python3 tools/make_sfx.py --out-dir /tmp/sfx    # 다른 폴더에 쓸 때(비교용)
 
-준비물: ffmpeg, numpy, piper-tts, 위 보이스 모델(약 64MB, 저장소에는 넣지 않는다)
+준비물: ffmpeg(rubberband 필터 포함), numpy, piper-tts, 위 보이스 모델(약 64MB, 저장소에는 넣지 않는다)
+
+참고: Piper 의 VITS 모델은 실행마다 잡음 샘플링이 달라 **파형이 조금씩 다른 파일**이 나온다.
+길이(1.37 / 1.42 / 1.21초)·톤(기본 주파수 약 400 Hz)·음량(피크 -1.4 dBFS 근처)은 매번 같으므로
+다시 돌려도 게임에서 듣는 느낌은 같다. 배포 자산을 통째로 갈아끼울 때만 위 캐시 버전을 올리면 된다.
 """
 from __future__ import annotations
 
@@ -39,6 +54,20 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
 SR = 24000  # 보이스(22.05kHz)를 리샘플해 맞추는 믹싱 레이트
 DEFAULT_VOICE = ROOT / "models" / "piper" / "en_US-ljspeech-medium.onnx"
+
+# ---- 캐릭터 톤 ----
+CHARACTERS = {
+    "none":   {"voice": None,                    "semitones": 0.0, "tempo": 1.00},
+    "kid":    {"voice": "en_US-ljspeech-medium", "semitones": 4.5, "tempo": 1.05},
+    "baby":   {"voice": "en_US-ljspeech-medium", "semitones": 7.0, "tempo": 1.10},
+    "bright": {"voice": "en_US-ljspeech-medium", "semitones": 2.5, "tempo": 1.03},
+}
+# 피치를 올릴 때만 거는 톤 보정 (성인 가슴소리 덜고 프레즌스 살짝 올림)
+TONE_CHAIN = (
+    "highpass=f=90,"
+    "equalizer=f=280:width_type=o:width=1.0:g=-2,"
+    "treble=g=2:f=3500:width_type=o:width=1.2"
+)
 
 # ---- 보이스: 문장 / 말 속도(length_scale: 클수록 느림) / 시작 위치(초) ----
 VOICE_SPEC = {
@@ -124,8 +153,12 @@ def read_wav(path):
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def make_voice(spec, model, tmp, name):
-    """Piper 로 문장 하나를 합성하고, 앞뒤 무음을 잘라 24kHz mono 로 돌려준다."""
+def make_voice(spec, model, tmp, name, semitones=0.0, tempo=1.0):
+    """Piper 로 문장 하나를 합성하고, 앞뒤 무음을 잘라 24kHz mono 로 돌려준다.
+
+    semitones != 0 이면 rubberband 로 피치·포먼트를 함께 올리고(작은 목소리 통 느낌)
+    살짝 빠르게(tempo) 만든 뒤 톤 보정을 건다.
+    """
     txt = tmp / f"{name}.txt"
     raw = tmp / f"{name}_raw.wav"
     wav = tmp / f"{name}_trim.wav"
@@ -142,12 +175,22 @@ def make_voice(spec, model, tmp, name):
         check=True,
     )
     # 앞뒤 무음 제거 (남는 침묵 때문에 버튼을 누른 뒤 반응이 늦어 보이는 것을 막는다)
+    trim = (
+        "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,"
+        "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse"
+    )
+    if semitones:
+        pitch = 2 ** (semitones / 12.0)
+        af = (
+            f"{trim},rubberband=pitch={pitch:.6f}:tempo={tempo:.4f}:formant=shifted:pitchq=quality,"
+            f"aresample={SR},{TONE_CHAIN},{trim}"
+        )
+    else:
+        af = f"{trim},aresample={SR}"
     subprocess.run(
         [
             "ffmpeg", "-v", "error", "-y", "-i", str(raw),
-            "-af",
-            "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,"
-            "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse",
+            "-af", af,
             "-ar", str(SR), "-ac", "1", str(wav),
         ],
         check=True,
@@ -158,15 +201,24 @@ def make_voice(spec, model, tmp, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice-model", default=DEFAULT_VOICE, type=pathlib.Path)
+    ap.add_argument("--character", default="baby", choices=sorted(CHARACTERS),
+                    help="승패 보이스 캐릭터 톤 (기본: baby = 아기/미니미 톤)")
+    ap.add_argument("--out-dir", default=OUT, type=pathlib.Path,
+                    help="결과 mp3 를 쓸 폴더 (기본: assets/)")
     args = ap.parse_args()
-    if not args.voice_model.is_file():
-        raise SystemExit(f"보이스 모델이 없습니다: {args.voice_model}\n(내려받는 주소는 이 파일 위쪽 설명 참고)")
+    char = CHARACTERS[args.character]
+    model = args.voice_model
+    if char["voice"]:
+        model = ROOT / "models" / "piper" / f"{char['voice']}.onnx"
+    if not model.is_file():
+        raise SystemExit(f"보이스 모델이 없습니다: {model}\n(내려받는 주소는 이 파일 위쪽 설명 참고)")
 
-    OUT.mkdir(exist_ok=True)
+    out = args.out_dir
+    out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         for name, spec in VOICE_SPEC.items():
-            voice = make_voice(spec, args.voice_model, tmp, name)
+            voice = make_voice(spec, model, tmp, name, char["semitones"], char["tempo"])
             mix = overlay(fanfare(name), voice * 0.95, spec["at"])
             # 아주 짧은 페이드아웃으로 끝맺음 정리
             fade = min(int(SR * 0.06), len(mix))
@@ -176,12 +228,12 @@ def main():
             mix = mix / peak * 0.89
             wav = tmp / f"{name}.wav"
             write_wav(wav, mix)
-            dst = OUT / f"sfx-{name}.mp3"
+            dst = out / f"sfx-{name}.mp3"
             subprocess.run(
                 ["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-ac", "1", "-ar", str(SR), "-b:a", "64k", str(dst)],
                 check=True,
             )
-            print(f"{dst.name}: {len(mix) / SR:.2f}s, {dst.stat().st_size / 1024:.1f} KB (보이스 {len(voice) / SR:.2f}s)")
+            print(f"{dst.name}: {len(mix) / SR:.2f}s, {dst.stat().st_size / 1024:.1f} KB (보이스 {len(voice) / SR:.2f}s, 톤 {args.character})")
 
 
 if __name__ == "__main__":

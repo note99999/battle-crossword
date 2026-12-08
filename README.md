@@ -432,3 +432,8 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 로비 `Stage 1`(140 BPM) · 플레이 `Level 1`(90.5 BPM) · 피버 `Boss Fight`(174 BPM) — 모두 Juhani Junkala 의 OpenGameArt **CC0 1.0** 칩튠 팩(`4 Chiptunes (Adventure)`·`5 Chiptunes (Action)`).
   - 중세풍·오케스트라 계열이던 예전 3곡과 달리 8bit 오락실 감성으로 맞췄고, 마디 배수 컷(22·21·40마디) → 1.2초 크로스페이드 → **-16.4 LUFS**(MP3 재측정 보정, 트루피크 -3.0/-6.7/-3.7 dBTP)로 통일했다.
   - 길이 37.7 / 55.7 / 55.2초, 3곡 합계 1.99 MB(112 kbps). 원저작자·원곡·직접 내려받기 주소는 `docs/AUDIO_LICENSES.md` 에 갱신.
+- 2026-12-08 **승패 보이스 '아기·미니미' 톤 적용** (`?v=20261208i`, `VOICE_V=20261208i`):
+  - `You win!` / `You lose.` / `Draw!` 보이스에 ffmpeg `rubberband` 로 **+7반음 피치·포먼트 동시 상향 + 1.10배속**을 걸어 아기·미니미 마스코트 톤으로 바꿨다(기본 주파수 약 245 Hz → 약 400 Hz). 팡파레는 그대로다.
+  - `tools/make_sfx.py` 에 `--character baby|kid|bright|none` 옵션을 넣고 **기본값을 `baby`** 로 했다(`kid` +4.5반음·1.05배, `bright` +2.5반음·1.03배, `none` = 이전 아나운서 톤). `--out-dir` 로 비교용 샘플을 따로 뽑을 수 있다.
+  - 음량은 기존 자산과 같은 피크 **-1.4 dBFS 근처**(win -1.42 / lose -1.61 / draw -1.50 dBFS), 길이 1.37 / 1.42 / 1.21초, 24 kHz 모노 64 kbps. 라이선스는 그대로 퍼블릭 도메인(LJ Speech) + 모델 MIT 라서 상업 이용 제한 없음 — 가공 내역을 `docs/AUDIO_LICENSES.md` 에 추가했다.
+  - 캐시 버스팅을 `?v=20261208i` 로 올렸다(같은 날 BGM 교체에 이미 `h` 를 썼기 때문에 `h` 로 두면 폰이 예전 `sound.js` 를 계속 쓸 수 있다).

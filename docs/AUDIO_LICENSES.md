@@ -60,7 +60,7 @@ python3 tools/make_bgm.py \
 
 ## 2. 승패 보이스 3종 (`assets/sfx-win.mp3` · `sfx-lose.mp3` · `sfx-draw.mp3`)
 
-구성 = **영어 아나운서 보이스** + 게임 코드로 합성한 **numpy 팡파레**를 ffmpeg로 믹싱한 1.2~1.4초 파일.
+구성 = **영어 아기·미니미 캐릭터 보이스** + 게임 코드로 합성한 **numpy 팡파레**를 ffmpeg로 믹싱한 1.2~1.4초 파일.
 
 | 앱 파일 | 보이스 문장 | 길이 | 보이스 엔진 | 보이스 모델 | 라이선스 |
 | --- | --- | --- | --- | --- | --- |
@@ -68,6 +68,23 @@ python3 tools/make_bgm.py \
 | `assets/sfx-lose.mp3` | "You lose." | 1.42초 | Piper TTS | `en_US-ljspeech-medium` | 위와 같음 |
 | `assets/sfx-draw.mp3` | "Draw!" | 1.21초 | Piper TTS | `en_US-ljspeech-medium` | 위와 같음 |
 
+### 캐릭터 톤 가공 내역 (2026-12-08 적용)
+
+보이스 원음(`en_US-ljspeech-medium`, 성인 여성 · 약 245 Hz)을 **ffmpeg `rubberband` 필터**로 다음과 같이 가공했다. `tools/make_sfx.py --character baby`(기본값)가 이 설정이다.
+
+| 항목 | 값 |
+| --- | --- |
+| 피치 | **+7반음** (`pitch=2^(7/12)=1.4983`) — 기본 주파수 약 245 Hz → **약 400 Hz** |
+| 포먼트 | **`formant=shifted`** 로 피치와 같은 비율로 함께 상향 (목소리 통 자체가 작아진 아기·미니미 느낌) |
+| 속도 | **1.10배** (`tempo=1.10`, 피치와 독립) |
+| 톤 보정 | `highpass=f=90` (저역 럼블 제거) · `equalizer=f=280:width_type=o:width=1.0:g=-2` (성인 가슴소리 대역 감쇠) · `treble=g=2:f=3500:width_type=o:width=1.2` (프레즌스 살짝 올림) |
+| 앞뒤 무음 | `silenceremove`(-45 dB, 0.02초)로 잘라 버튼 반응 지연 없음 |
+| 음량 | 피크 정규화 후 게임 기존 자산과 같은 **-1.4 dBFS 근처** (win -1.42 / lose -1.61 / draw -1.50 dBFS, 클리핑 없음) |
+| 출력 | MP3 24 kHz 모노 64 kbps, 1.37 / 1.42 / 1.21초 |
+
+- 다른 톤도 같은 스크립트로 만든다: `--character kid`(+4.5반음·1.05배) · `bright`(+2.5반음·1.03배) · `none`(변조 없는 2026-12-08 이전 아나운서 톤).
+- 이 가공은 **ffmpeg 필터로 음성 파형을 변형한 것**이고, 원음의 권리 상태(LJ Speech 퍼블릭 도메인 · 모델 MIT)는 그대로다. **상업 이용에 아무 제한이 없다.**
+- ffmpeg·rubberband 는 **빌드할 때만 실행하는 도구**이고, 앱 번들·저장소에 바이너리나 소스가 들어가지 않으며, 산출 MP3 에 프로그램 코드가 포함되지 않는다(rubberband 는 GPL-2.0-or-later). 따라서 GPL 이 산출 음성에 전염되지 않는다.
 - 보이스 모델 출처: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium
   - 모델 카드: "Dataset URL: https://keithito.com/LJ-Speech-Dataset/ · **License: public domain** · US English female voice"
   - 모델 파일: `en_US-ljspeech-medium.onnx` (63.5 MB) + `en_US-ljspeech-medium.onnx.json`. 저장소에는 넣지 않는다(빌드할 때만 내려받는다).
@@ -88,13 +105,16 @@ curl -L -o models/piper/en_US-ljspeech-medium.onnx \
   "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx?download=true"
 curl -L -o models/piper/en_US-ljspeech-medium.onnx.json \
   "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json?download=true"
-python3 tools/make_sfx.py
+python3 tools/make_sfx.py                       # --character baby (기본값)
+python3 tools/make_sfx.py --character none      # 2026-12-08 이전 아나운서 톤
+python3 tools/make_sfx.py --character kid --out-dir /tmp/sfx   # 비교용으로 다른 톤 만들기
 ```
 
 ### 이전 음원에서 바꾼 이유 (교체 이력)
 
 | 자산 | 이전 | 왜 바꿨나 |
 | --- | --- | --- |
+| `sfx-win/lose/draw.mp3` (톤) | 같은 Piper + LJ Speech 원음의 **아나운서 톤**(변조 없음) | 게임 감성(오락실·캐릭터)에 비해 승패 보이스만 성인 아나운서 톤이라 어긋났다. 원음에 **rubberband +7반음·포먼트 동시 상향·1.10배속**을 걸어 아기/미니미 마스코트 톤으로 바꿨다. |
 | `sfx-win/lose/draw.mp3` | **edge-tts**(Microsoft Edge 온라인 음성 서비스)로 생성 | 서비스 이용약관·음성 사용 조건에 의존해 "상업 이용 100% 보장"이라고 단정할 수 없었다. 모델·데이터 라이선스가 명확한 Piper + LJ Speech 로 교체하고, `tools/make_sfx.py` 에서 `edge-tts` 의존을 완전히 제거했다. |
 | `bgm-lobby/play/fever.mp3` | AI 음악 생성 도구 산출물 | 산출물의 상업 이용 조건이 도구 약관에 달려 있고, 학습 데이터 출처를 확인할 수 없었다. **CC0 1.0 로 명시된 실제 게임 음악**으로 교체했다. |
 | `bgm-lobby/play/fever.mp3` (2차) | Town Theme RPG(cynicmusic) · Tower Defense Theme(DST) · Epic Boss Battle(Juhani Junkala) — CC0 이지만 중세풍·오케스트라 계열 | 게임이 오락실 감성(칩튠·8bit)인데 배경음악만 서사·판타지풍이라 어긋났다. 2차 교체에서는 **CC0 1.0** 인 Juhani Junkala 의 **아케이드 칩튠** 3곡으로 감성을 맞췄다(위 1번 표). |
@@ -151,7 +171,7 @@ python3 tools/make_sfx.py
 > **Audio & font licensing summary**
 >
 > - Background music (3 tracks, `assets/bgm-*.mp3`): 8-bit/arcade chiptune loops sourced from OpenGameArt.org under **CC0 1.0 Public Domain Dedication** — no restrictions on commercial use, no attribution required. Original works: "Stage 1" and "Boss Fight" from *4 Chiptunes (Adventure)* and "Level 1" from *5 Chiptunes (Action)*, all by **Juhani Junkala** (OpenGameArt account SubspaceAudio). We only trimmed at bar boundaries, looped with a 1.2 s equal-power crossfade and loudness-normalized them (-16.4 LUFS integrated, true peak below -1.5 dBTP, no clipping).
-> - Win/lose/draw voice clips (`assets/sfx-*.mp3`): synthesized locally with **Piper TTS** using the **`en_US-ljspeech-medium`** voice, trained on the **public-domain LJ Speech Dataset** (model repo: MIT). The accompanying fanfares are original code-synthesized audio. The build tool itself is not distributed in the app bundle.
+> - Win/lose/draw voice clips (`assets/sfx-*.mp3`): synthesized locally with **Piper TTS** using the **`en_US-ljspeech-medium`** voice, trained on the **public-domain LJ Speech Dataset** (model repo: MIT). The clips are then pitch-shifted **+7 semitones** (speed ×1.10) with the **ffmpeg `rubberband` filter, formants shifted along with pitch**, to give a cartoon baby/mascot voice. The accompanying fanfares are original code-synthesized audio. The build tools (Piper, ffmpeg/rubberband) are not distributed in the app bundle and the generated audio contains no program code.
 > - UI sound effects: generated at runtime by the game's own Web Audio code (original work). No sample files.
 > - Fonts: **Tossface** (Toss's own emoji font licence, loaded from jsDelivr CDN, not redistributed), **Pretendard** and system fonts referenced by name only, not bundled.
 > - All icons, splash screens and social preview images are drawn by our own scripts (original works).
