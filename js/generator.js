@@ -167,13 +167,14 @@ function generatePuzzle(themeId, seed = newSeed(), recentWords = null) {
   const theme = themeId === RANDOM_THEME || !themeById(themeId) ? THEMES[Math.floor(rng() * THEMES.length)] : themeById(themeId);
   const recent = typeof recentWords === "function" ? recentWords(theme.id) : recentWords;
   const avoid = new Set(recent ? [...recent] : []);
-  const entries = theme.words.map(([word, clue]) => ({ word, clue }));
+  // 단어장 한 줄: ["단어", "뜻풀이1", "뜻풀이2", ...] → 판을 짤 때 뜻풀이 하나를 랜덤으로 고른다
+  const entries = theme.words.map(([word, ...clues]) => ({ word, clues }));
   // 빌려 올 수 있는 다른 주제 단어 (주제 단어와 같은 단어는 뺀다).
   // 평소에는 쓰지 않고, 주제 단어만으로 최소 개수를 못 채울 때만 구제용으로 쓴다.
   const own = new Set(theme.words.map(([w]) => w));
   const extras = rngShuffle(
     THEMES.filter((t) => t !== theme).flatMap((t) =>
-      t.words.filter(([w]) => !own.has(w)).map(([word, clue]) => ({ word, clue, extra: true, fromTheme: t.name }))
+      t.words.filter(([w]) => !own.has(w)).map(([word, ...clues]) => ({ word, clues, extra: true, fromTheme: t.name }))
     ),
     rng
   ).slice(0, 250);
@@ -229,7 +230,8 @@ function generatePuzzle(themeId, seed = newSeed(), recentWords = null) {
       dir: p.dir,
       r: p.r + offR,
       c: p.c + offC,
-      clue: p.entry.clue,
+      // 뜻풀이가 여러 개면 하나를 고른다 (같은 seed면 같은 뜻풀이 → 판 결정론 유지)
+      clue: p.entry.clues[Math.floor(rng() * p.entry.clues.length)],
       ...(p.entry.extra ? { extra: true, fromTheme: p.entry.fromTheme } : {}),
     })),
   };

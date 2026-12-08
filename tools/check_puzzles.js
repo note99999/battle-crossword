@@ -34,16 +34,19 @@ for (const t of THEMES) {
   themeIds.add(t.id);
   const seen = new Set();
   for (const entry of t.words) {
-    const [word, clue] = entry;
+    const [word, ...clues] = entry;
     const where = `[${t.id}] ${word}`;
     if (!/^[가-힣]{2,5}$/.test(word)) problems.push(`${where}: 한글 2~5글자가 아님`);
     if (seen.has(word)) problems.push(`${where}: 중복`);
     seen.add(word);
-    if (typeof clue !== "string" || clue.length < 6) problems.push(`${where}: 뜻풀이가 없거나 너무 짧음`);
-    else {
-      if (clue.includes(word)) problems.push(`${where}: 뜻풀이에 정답이 들어 있음`);
-      else if (word.length >= 3 && clue.includes(word.slice(0, 2))) notes.push(`${where}: 뜻풀이에 앞 두 글자 '${word.slice(0, 2)}'가 들어 있음`);
-    }
+    if (!clues.length) problems.push(`${where}: 뜻풀이가 없음`);
+    if (new Set(clues).size !== clues.length) problems.push(`${where}: 같은 뜻풀이가 두 번 있음`);
+    clues.forEach((clue, i) => {
+      const at = clues.length > 1 ? `${where} (뜻풀이 ${i + 1})` : where;
+      if (typeof clue !== "string" || clue.length < 6) problems.push(`${at}: 뜻풀이가 없거나 너무 짧음`);
+      else if (clue.includes(word)) problems.push(`${at}: 뜻풀이에 정답이 들어 있음`);
+      else if (word.length >= 3 && clue.includes(word.slice(0, 2))) notes.push(`${at}: 뜻풀이에 앞 두 글자 '${word.slice(0, 2)}'가 들어 있음`);
+    });
   }
 }
 
