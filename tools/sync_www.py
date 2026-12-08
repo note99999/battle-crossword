@@ -39,6 +39,7 @@ REQUIRED = [
     "css/pages.css",
     "js/app.js",
     "js/config.js",
+    "js/sb.js",
     "js/analytics.js",
     "js/store.js",
     "js/wordbank.js",
