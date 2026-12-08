@@ -97,7 +97,7 @@ python3 tools/make_sfx.py
 | --- | --- | --- |
 | `sfx-win/lose/draw.mp3` | **edge-tts**(Microsoft Edge 온라인 음성 서비스)로 생성 | 서비스 이용약관·음성 사용 조건에 의존해 "상업 이용 100% 보장"이라고 단정할 수 없었다. 모델·데이터 라이선스가 명확한 Piper + LJ Speech 로 교체하고, `tools/make_sfx.py` 에서 `edge-tts` 의존을 완전히 제거했다. |
 | `bgm-lobby/play/fever.mp3` | AI 음악 생성 도구 산출물 | 산출물의 상업 이용 조건이 도구 약관에 달려 있고, 학습 데이터 출처를 확인할 수 없었다. **CC0 1.0 로 명시된 실제 게임 음악**으로 교체했다. |
-| `bgm-lobby/play/fever.mp3` (2차) | Town Theme RPG(cynicmusic) · Tower Defense Theme(DST) · Epic Boss Battle(Juhani Junkala) — CC0 이지만 중세풍·오케스트라 계열 | 게임이 오락실 감성(칩튠·8bit)인데 배경음악만 서사·판타지풍이라 어긋났다. 같은 **CC0 1.0**, 같은 원저작자(Juhani Junkala)의 **아케이드 칩튠** 3곡으로 감성을 맞췄다. |
+| `bgm-lobby/play/fever.mp3` (2차) | Town Theme RPG(cynicmusic) · Tower Defense Theme(DST) · Epic Boss Battle(Juhani Junkala) — CC0 이지만 중세풍·오케스트라 계열 | 게임이 오락실 감성(칩튠·8bit)인데 배경음악만 서사·판타지풍이라 어긋났다. 2차 교체에서는 **CC0 1.0** 인 Juhani Junkala 의 **아케이드 칩튠** 3곡으로 감성을 맞췄다(위 1번 표). |
 
 ---
 
