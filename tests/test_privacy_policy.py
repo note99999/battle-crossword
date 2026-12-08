@@ -38,7 +38,7 @@ def check(name, cond, detail=""):
 
 def main():
     # ---------- 개인정보처리방침 ----------
-    check("privacy: 버전 1.6", "버전 <b>1.6</b>" in PRIVACY, "버전 표시 없음")
+    check("privacy: 버전 1.7", "버전 <b>1.7</b>" in PRIVACY, "버전 표시 없음")
     check("privacy: 서버 기록 삭제 안내 있음", PRIVACY.count("서버 기록 삭제") >= 3, PRIVACY.count("서버 기록 삭제"))
     check(
         "privacy: 기기 데이터를 지워도 서버 사본이 남는다고 적음",
@@ -59,7 +59,8 @@ def main():
     check("privacy: Google 이름도 자동 닉네임으로 쓰지 않음", "Google 이름은 실명일 수 있어 쓰지 않습니다" in PRIVACY)
     check("privacy: RP 는 서버가 계산한다고 적음", "서버가 그것으로 RP와 전적을 계산해" in PRIVACY)
     check("privacy: 사사회원 삭제 함수 설명(RP·승패·경기 기록)", "프로필(닉네임·캐릭터·RP·승패·최고 점수)과 경기 기록" in PRIVACY)
-    check("privacy: 변경 이력 1.6", "변경 이력 · 1.6" in PRIVACY)
+    check("privacy: 변경 이력 1.7·1.6", "변경 이력 · 1.7" in PRIVACY and "· 1.6 (2026-12-08)" in PRIVACY)
+    check("privacy: 싱글·CPU 결과도 랭킹에 기록", "싱글·CPU 배틀만 이용" not in PRIVACY and "싱글·CPU 배틀을 포함한 모든 모드" in PRIVACY)
     check("guide: 예전 거짓 문장이 없다", "랭킹 사본이 함께 사라지고" not in GUIDE)
     check("guide: 서버 기록 삭제 안내", "서버 기록 삭제" in GUIDE)
 

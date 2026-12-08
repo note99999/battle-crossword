@@ -6,7 +6,7 @@
   - 네트워크 오류(throw): 500ms 쉬었다 한 번 더 보낸다 (2번 호출)
   - 두 번 다 실패: { ok: false, reason: 'error' }
   - 인자 오류 같은 확정 오류(code 22023): 다시 보내지 않는다 (1번 호출)
-  - 함수가 없는 예전 DB(PGRST202): 직접 쓰기로 대신하고 { ok: false, reason: 'no_function' }
+  - 함수가 없는 DB(PGRST202): 앱이 직접 쓰지 않고 { ok: false, reason: 'no_function' }
 를 확인한다. 브라우저·네트워크는 쓰지 않는다.
 
 준비
@@ -175,27 +175,12 @@ def main():
     res = s["result"]
     check("인자 오류 = 재시도 없이 실패", bool(res and res.get("ok") is False and res.get("reason") == "error") and len(s["calls"]) == 1, (res, len(s["calls"])))
 
-    # 5) 함수가 없는 예전 DB — 직접 쓰기로 대신하고 no_function 으로 알린다
+    # 5) 함수가 없는 DB — 앱이 matches·RP를 직접 쓰지 않고(조작 방지) no_function 으로 알린다
     s = submit(run([{"data": None, "error": {"code": "PGRST202", "message": "Could not find the function"}}]))
     res = s["result"]
     check("함수 없음 = no_function", bool(res and res.get("ok") is False and res.get("reason") == "no_function"), res)
-    check("함수 없음 = matches 직접 쓰기", len(s["inserts"]) == 1 and s["inserts"][0]["table"] == "matches", s["inserts"])
+    check("함수 없음 = 직접 쓰기 안 함", len(s["inserts"]) == 0, s["inserts"])
     check("함수 없음 = serverRp false", s["serverRp"] is False, s["serverRp"])
-    inserted = s["inserts"][0]["row"] if s["inserts"] else {}
-    check_true("예전 방식에도 client_match_id 를 남긴다", bool(inserted.get("client_match_id")) and inserted.get("client_match_id") == s["calls"][0]["args"].get("p_client_match_id"), inserted.get("client_match_id"))
-
-    # 5-b) 아직 client_match_id 열이 없는 DB(마이그레이션 전) — 열 없이 한 번 더 써서 기록은 남긴다
-    s = submit(
-        run(
-            [{"data": None, "error": {"code": "PGRST202", "message": "Could not find the function"}}],
-            [{"error": {"code": "PGRST204", "message": "Could not find the 'client_match_id' column"}}, {"error": None}],
-        )
-    )
-    check_true(
-        "열이 없으면 client_match_id 빼고 다시 쓴다",
-        len(s["inserts"]) == 2 and "client_match_id" in s["inserts"][0]["row"] and "client_match_id" not in s["inserts"][1]["row"],
-        s["inserts"],
-    )
 
     # 6) 잘못된 모드 같은 4xx 는 재시도하지 않는다 (code 22023 과 같은 규칙)
     s = submit(run([{"data": None, "error": {"code": "42501", "message": "permission denied"}}]))

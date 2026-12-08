@@ -54,11 +54,22 @@ def main():
 
     # ---------- 하위호환 ----------
     check("예전 6인자 함수는 지운다", "drop function if exists public.submit_match(text, text, integer, integer, text, text);" in SQL)
+    # 7인자 함수도 지우고 다시 만들어야 이 파일을 두 번 실행할 수 있다 (create function 은 같은 함수가 있으면 실패)
+    check("다시 실행 가능: 7인자 함수도 먼저 지운다", "drop function if exists public.submit_match(text, text, integer, integer, text, text, text);" in SQL)
     check("7인자 함수 하나만 만든다", SQL.count("create function public.submit_match(") == 1)
     check("p_client_match_id 기본값", "p_client_match_id text default null" in SQL and "p_game_id text default null" in SQL)
     check("예전 호출용 인자 기본값", "p_score integer default 0" in SQL and "p_clears integer default 0" in SQL)
     check("결과가 없어도 예전 호출이 막히지 않음", "res text := nullif(btrim(coalesce(p_result, '')), '');" in SQL)
     check("결과 없으면 '-'로 기록", "coalesce(res, '-')" in SQL)
+
+    # ---------- 빈 값으로 검사 건너뛰기 막기 ----------
+    # null 은 not in (...) 비교를 null(=통과)로 만들어서, 모드·결과를 비우면 검사와 너무 빠른 제출 확인을 피할 수 있었다
+    check("모드 null 막음", "if p_mode is null or not (is_free or is_battle or p_mode = 'race') then" in SQL)
+    check("결과 null 막음", re.search(r"if res is null then\s+raise exception 'bad result", SQL) is not None)
+
+    # ---------- 같은 온라인 판 다시 내기 ----------
+    check("같은 game_id 는 duplicate", "m.player_id = uid and m.game_id = gid" in SQL and "'duplicate'::text" in SQL)
+    check("game_id 정리해서 기록", "gid text := nullif(btrim(left(coalesce(p_game_id, ''), 40)), '');" in SQL)
 
     # ---------- delete_my_data ----------
     check("delete_my_data 함수", "create function public.delete_my_data()" in SQL)
@@ -69,7 +80,9 @@ def main():
     # ---------- 권한 ----------
     check("submit_match 실행 권한은 authenticated", "grant execute on function public.submit_match(text, text, integer, integer, text, text, text) to authenticated;" in SQL)
     check("delete_my_data 실행 권한은 authenticated", "grant execute on function public.delete_my_data() to authenticated;" in SQL)
-    check("표 직접 쓰기 금지", "revoke insert, update, delete on public.matches from anon, authenticated;" in SQL)
+    check("표 직접 쓰기 금지", "revoke insert, update, delete, truncate, references, trigger on public.matches from anon, authenticated;" in SQL)
+    check("profiles 비우기 금지", "revoke insert, update, delete, truncate, references, trigger on public.profiles from anon, authenticated;" in SQL)
+    check("profiles 읽기는 랭킹 열만", "grant select (id, nickname, avatar_id, rp, wins, losses, draws, best_score, updated_at) on public.profiles to anon, authenticated;" in SQL)
     check("스키마 캐시 새로 읽기", "notify pgrst, 'reload schema';" in SQL)
 
     # ---------- PL/pgSQL 문법 (pglast 있으면) ----------

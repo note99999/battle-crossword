@@ -494,7 +494,6 @@
   }
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
   // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
-  // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
   // 경기 한 판 = client_match_id 하나. 재시도·중복 호출에서도 같은 값을 써서 서버가 두 번 적립하지 않게 한다.
   // (온라인은 판마다 gameId가 새로 생기므로, 같은 판을 다시 보낼 때만 같은 id를 쓴다)
   const matchIds = new Map();
@@ -523,7 +522,7 @@
         applyServerRow(row);
       } else if (res && res.reason === "offline") {
         toast("로그인 전이라 이 판은 랭킹에 못 올렸어요", "var(--accent)");
-      } else if (!res || res.reason !== "no_function") {
+      } else {
         toast("점수 저장 실패 · 네트워크를 확인해 주세요", "var(--danger)");
       }
       await api.saveProfile(cloudSnapshot());
@@ -3231,6 +3230,11 @@
       applyScoreSnap(m); // 최종 점수는 방장 것으로
       ON.hostPhase = "lobby";
       if (S.running) endBattle(m.reason === "all" ? "all" : "time");
+      else if (S.countingDown) {
+        // 3·2·1 도중에 방장이 판을 끝냈다 → 시작하지 않고 대기실로 (한 문제도 못 풀었으니 기록하지 않는다)
+        backToRoom();
+        toast("방장이 판을 끝냈어요. 대기실로 돌아왔어요");
+      }
     }
   }
 
