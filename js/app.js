@@ -424,35 +424,185 @@
       await api.saveProfile(snap);
     });
   }
+  // DB의 내 줄을 이 기기의 기록으로 삼는다 (새 기기 · 카카오 계정 전환)
+  function adoptCloudProfile(row) {
+    const prof = readProfile();
+    const wins = Math.max(0, Math.floor(Number(row.wins) || 0));
+    const losses = Math.max(0, Math.floor(Number(row.losses) || 0));
+    const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
+    saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins });
+    Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
+    if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
+    noteBestScore(row.best_score);
+    $("nickname").value = Store.get("bcw_name", "");
+    renderProfile();
+    renderHomeRecord();
+  }
+  // 이 기기에서만 보이던 기록을 0으로 되돌린다 (로그아웃 · 다른 계정으로 전환)
+  function resetLocalProgress() {
+    saveProfile({ avatar: readProfile().avatar, score: 0, clears: 0, wins: 0 });
+    Store.setJSON("bcw_record", { w: 0, l: 0, d: 0 });
+    Store.remove(BEST_KEY);
+    Store.remove("bcw_race_best");
+    $("nickname").value = Store.get("bcw_name", "");
+    renderProfile();
+    renderHomeRecord();
+  }
+
   // 앱을 열었을 때 한 번
   function bootCloud() {
     if (!window.SB) return;
+    renderKakaoAuth();
     window.SB.whenReady(async (api) => {
+      const ev = api.takeAuthEvent ? api.takeAuthEvent() : null;
+      const switched = !!ev && ev.type === "switched";
       const row = await api.fetchProfile();
       if (!row) {
+        // 처음 보는 계정(카카오 새 계정 포함) — 지금 기록을 올린다.
+        // 다른 계정에서 넘어온 것이라면 앞 계정의 기록을 복사하지 않도록 먼저 비운다
+        if (switched) resetLocalProgress();
         await api.saveProfile(cloudSnapshot());
+        renderKakaoAuth();
+        if (ev) afterAuthEvent(ev);
         return;
       }
       const prof = readProfile();
       const rec = readRecord();
       const localEmpty = !prof.score && !prof.clears && !prof.wins && !rec.w && !rec.l && !rec.d;
+      if (switched) {
+        // 카카오 계정의 기록으로 이 기기 화면을 바꾼다
+        adoptCloudProfile(row);
+        await api.saveProfile(cloudSnapshot());
+        renderKakaoAuth();
+        afterAuthEvent(ev);
+        return;
+      }
       if (localEmpty && (Number(row.rp) > 0 || Number(row.wins) > 0)) {
         // 새 기기: DB에 쌓인 기록을 받아 온다
-        const wins = Math.max(0, Math.floor(Number(row.wins) || 0));
-        const losses = Math.max(0, Math.floor(Number(row.losses) || 0));
-        const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
-        saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins });
-        Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
-        if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
-        noteBestScore(row.best_score);
-        renderProfile();
-        renderHomeRecord();
+        adoptCloudProfile(row);
         toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
         await api.saveProfile(cloudSnapshot());
+        renderKakaoAuth();
+        if (ev) afterAuthEvent(ev);
         return;
       }
       await api.saveProfile(cloudSnapshot());
+      renderKakaoAuth();
+      if (ev) afterAuthEvent(ev);
     });
+  }
+
+  // ---------- 선택 카카오 로그인 ----------
+  // 로그인은 선택이다. 안 해도 바로 놀 수 있고, 하면 폰을 바꿔도 기록이 따라온다.
+  function authReady() {
+    return !!(window.SB && window.SB.enabled && window.SB.userId);
+  }
+  function kakaoAuthHtml() {
+    if (!authReady()) return "";
+    if (window.SB.isKakaoLinked()) {
+      const who = esc(window.SB.getKakaoNickname() || nickname());
+      return `<div class="kakao-linked">
+          <span class="kakao-badge"><i class="kakao-dot" aria-hidden="true"></i>카카오 연동됨</span>
+          <span class="kakao-who">${who} · 기록이 저장되고 있어요</span>
+          <button class="kakao-logout" type="button" data-kakao="logout">로그아웃</button>
+        </div>`;
+    }
+    return `<button class="kakao-login-btn" type="button" data-kakao="login">💬 카카오로 기록 저장</button>
+        <p class="kakao-auth-note">폰을 바꿔도 내 점수와 전적이 그대로 남아요</p>
+        <button class="kakao-restore" type="button" data-kakao="restore">이미 다른 폰에서 저장했다면 · 기록 불러오기</button>`;
+  }
+  function renderKakaoAuth() {
+    const html = kakaoAuthHtml();
+    [$("kakaoAuthHome"), $("rankKakao")].forEach((el) => {
+      if (!el) return;
+      el.innerHTML = html;
+      el.classList.toggle("hidden", !html);
+    });
+  }
+  function authFailText(res) {
+    const code = (res && res.error) || "";
+    if (code === "not-ready") return "온라인 연결이 아직 준비되지 않았어요. 잠시 뒤 다시 시도해 주세요";
+    if (code === "manual_linking_disabled") return "지금은 카카오 연결을 쓸 수 없어요";
+    return "카카오 로그인을 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요";
+  }
+  async function startKakaoLink() {
+    if (!authReady()) return toast("지금은 카카오에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+    Sound.play("select");
+    const res = await window.SB.linkOrSignInWithKakao({ mode: "link" });
+    if (res && res.redirecting) return;
+    if (res && res.needRestore) return askKakaoRestore("conflict");
+    toast(authFailText(res));
+  }
+  async function startKakaoRestore() {
+    if (!authReady()) return toast("지금은 카카오에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+    Sound.play("select");
+    const res = await window.SB.linkOrSignInWithKakao({ mode: "restore" });
+    if (res && res.redirecting) return;
+    toast(authFailText(res));
+  }
+  // 다른 폰에서 저장한 카카오 기록을 불러오기 전 확인 (이 기기 기록이 바뀌므로)
+  function askKakaoRestore(reason) {
+    const conflict = reason === "conflict";
+    const rp = rankInfo(readProfile()).pts;
+    const head = conflict
+      ? "이 카카오 계정은 <b>이미 다른 폰에서 기록을 저장한 계정</b>이에요."
+      : "다른 폰에서 카카오로 저장해 둔 기록을 이 기기로 불러와요.";
+    const warn =
+      rp > 0
+        ? `<p class="kakao-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, 카카오 계정의 기록으로 바뀌어요.</p>`
+        : "";
+    openModal({
+      icon: "💬",
+      title: "카카오 기록 불러오기",
+      desc: head + warn,
+      primary: {
+        label: "불러오기",
+        onClick: () => {
+          closeModal();
+          startKakaoRestore();
+        },
+      },
+      secondary: { label: "취소", onClick: closeModal },
+    });
+  }
+  function askKakaoLogout() {
+    openModal({
+      icon: "💬",
+      title: "카카오 로그아웃",
+      desc: `<b>카카오 계정의 기록은 서버에 그대로 남아요.</b><br>이 기기는 익명으로 돌아가고, 기기에 보이던 기록은 0부터 시작해요. 다시 로그인하면 불러올 수 있어요.`,
+      primary: {
+        label: "로그아웃",
+        onClick: async () => {
+          closeModal();
+          const res = await window.SB.kakaoSignOut();
+          resetLocalProgress();
+          if (res && res.ok) pushCloud(0);
+          renderKakaoAuth();
+          toast(res && res.ok ? "로그아웃했어요 · 다시 로그인하면 기록을 불러와요" : "로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+        },
+      },
+      secondary: { label: "취소", onClick: closeModal },
+    });
+  }
+  // 카카오에서 돌아온 결과 처리 (연결됨 · 다른 계정 기록 · 이미 연결된 계정 · 실패)
+  function afterAuthEvent(ev) {
+    renderKakaoAuth();
+    if (ev.type === "linked") {
+      if (!Store.get("bcw_name", "").trim() && ev.nickname) {
+        Store.set("bcw_name", ev.nickname.slice(0, 8));
+        $("nickname").value = Store.get("bcw_name");
+        $("onlineName").value = Store.get("bcw_name");
+        renderProfile();
+        pushCloud(200);
+      }
+      toast("💬 카카오에 연결했어요 · 폰을 바꿔도 기록이 남아요", "var(--primary)");
+    } else if (ev.type === "switched") {
+      toast("☁️ 카카오 계정의 기록을 불러왔어요", "var(--primary)");
+    } else if (ev.type === "link_conflict") {
+      askKakaoRestore("conflict");
+    } else if (ev.type === "error") {
+      toast("카카오 로그인을 마치지 못했어요 · " + (ev.message || "다시 시도해 주세요"));
+    }
   }
 
   // ---------- 🏆 랭킹 ----------
@@ -687,6 +837,7 @@
     renderHomeRecord();
     renderProfile();
     renderAvatarStrip();
+    renderKakaoAuth();
     showScreen("Home");
   }
 
@@ -3700,6 +3851,15 @@
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
+  // 카카오 로그인 버튼: 홈과 🏆 랭킹 모달이 같은 마크업을 쓴다
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-kakao]");
+    if (!btn) return;
+    const act = btn.dataset.kakao;
+    if (act === "login") startKakaoLink();
+    else if (act === "restore") askKakaoRestore("link");
+    else if (act === "logout") askKakaoLogout();
+  });
   $("rankClose").addEventListener("click", closeRanking);
   $("rankModal").addEventListener("click", (e) => {
     if (e.target === $("rankModal")) closeRanking();

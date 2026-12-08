@@ -1,11 +1,15 @@
 // ============================================================
 //  Supabase 연결 — 익명 로그인 · 프로필/전적 저장 · 랭킹 조회
+//                     + 선택 카카오 로그인(기록 저장/복원)
 //
 //  · 앱을 열면 저장된 세션을 먼저 보고, 없으면 익명 계정을 새로 만든다.
 //    (닉네임·이메일 없이 기기마다 하나의 익명 uuid. Supabase Auth의
 //     "Allow anonymous sign-ins"가 켜져 있어야 한다)
 //  · localStorage(bcw_profile · bcw_record)가 이 기기의 원본이고,
 //    DB profiles/matches는 그 사본이자 모두가 함께 보는 랭킹판이다.
+//  · 카카오 로그인은 선택이다. 익명 계정에 카카오를 연결하면(linkIdentity)
+//    지금 기기의 RP·전적이 그대로 카카오 계정에 남고, 다른 기기에서 저장해 둔
+//    카카오 계정으로 로그인하면(signInWithOAuth) 그 기록을 불러온다.
 //  · config.js의 SUPABASE_URL / SUPABASE_ANON_KEY가 비었거나 SDK·네트워크가
 //    없으면 조용히 꺼진 채로 게임은 그대로 돈다(SB.enabled = false).
 // ============================================================
@@ -13,16 +17,94 @@
   "use strict";
 
   const cfg = window.BCW_CONFIG || {};
-  const URL = String(cfg.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const SB_URL = String(cfg.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const KEY = String(cfg.SUPABASE_ANON_KEY || "").trim();
   const T_PROFILE = "profiles";
   const T_MATCH = "matches";
   const PROFILE_COLS = "id,nickname,avatar_id,rp,wins,losses,draws,best_score";
 
+  // 카카오 로그인 왕복은 같은 탭에서 이어지므로, 떠나기 전에 "무엇을 하려 했는지"를 남겨 둔다
+  const INTENT_KEY = "bcw_kakao_intent";
+  const INTENT_TTL = 10 * 60 * 1000; // 10분 안에 돌아오지 않으면 예전 시도로 본다
+
   const toInt = (v) => {
     const n = Math.floor(Number(v));
     return Number.isFinite(n) && n > 0 ? n : 0;
   };
+
+  const lsGet = (k) => {
+    try {
+      return window.localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      window.localStorage.setItem(k, v);
+    } catch (e) {}
+  };
+  const lsDel = (k) => {
+    try {
+      window.localStorage.removeItem(k);
+    } catch (e) {}
+  };
+
+  // 카카오 회원번호(provider_id)·닉네임만 쓴다. 이메일 동의는 받지 않는다
+  const hasKakao = (user) =>
+    !!(user && Array.isArray(user.identities) && user.identities.some((i) => i && i.provider === "kakao"));
+  const isAnon = (user) => !!user && user.is_anonymous === true;
+  const metaName = (user) => {
+    const m = (user && user.user_metadata) || {};
+    return String(m.name || m.nickname || m.user_name || m.preferred_username || m.full_name || "").trim();
+  };
+
+  // 인증 에러에서 코드만 뽑는다 (supabase-js는 error.code / error.details.code 둘 다 쓴다)
+  const errCode = (e) => {
+    if (!e) return "";
+    const d = e.details && typeof e.details === "object" ? e.details : {};
+    return String(e.code || e.error_code || d.code || d.error_code || "").trim();
+  };
+  const errText = (e) => String((e && (e.message || e.error_description || e.msg)) || "").trim();
+
+  // 돌아온 주소에서 OAuth 결과를 읽고 지운다 (?code=... / #access_token=... / ?error=...)
+  function readCallback() {
+    const out = { code: "", error: "", errorCode: "", errorDescription: "", accessToken: "", refreshToken: "" };
+    try {
+      const q = new URLSearchParams(location.search);
+      const h = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+      out.code = q.get("code") || "";
+      out.error = q.get("error") || h.get("error") || "";
+      out.errorCode = q.get("error_code") || h.get("error_code") || "";
+      out.errorDescription = q.get("error_description") || h.get("error_description") || "";
+      out.accessToken = h.get("access_token") || "";
+      out.refreshToken = h.get("refresh_token") || "";
+    } catch (e) {}
+    return out;
+  }
+  function clearCallback() {
+    try {
+      const url = new URL(location.href);
+      ["code", "error", "error_code", "error_description", "state"].forEach((k) => url.searchParams.delete(k));
+      url.hash = "";
+      const next = url.pathname + (url.search ? url.search : "");
+      history.replaceState(history.state, "", next);
+    } catch (e) {}
+  }
+
+  const readIntent = () => {
+    const raw = lsGet(INTENT_KEY);
+    if (!raw) return null;
+    try {
+      const v = JSON.parse(raw);
+      if (!v || typeof v !== "object" || !v.at) return null;
+      if (Date.now() - Number(v.at) > INTENT_TTL) return null;
+      return v;
+    } catch (e) {
+      return null;
+    }
+  };
+  const clearIntent = () => lsDel(INTENT_KEY);
 
   const SB = {
     enabled: false,
@@ -30,11 +112,35 @@
     userId: null,
     error: "",
     ready: null, // Promise<boolean> — 준비되면 true, 못 붙으면 false (reject 하지 않는다)
+    // 로그인 상태 (카카오)
+    authUser: null, // 지금 세션의 user 객체
+    kakaoLinked: false, // 카카오가 연결돼 있나
+    kakaoNickname: "", // 카카오 닉네임 (동의한 경우)
+    authEvent: null, // 돌아온 뒤 한 번만 소비하는 결과 { type: ... }
   };
   window.SB = SB;
 
+  // ---------- 로그인 상태 헬퍼 ----------
+  SB.getAuthUser = () => SB.authUser;
+  SB.isKakaoLinked = () => !!SB.kakaoLinked;
+  SB.isAnonymous = () => isAnon(SB.authUser);
+  SB.getKakaoNickname = () => SB.kakaoNickname || "";
+  // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
+  SB.takeAuthEvent = () => {
+    const ev = SB.authEvent;
+    SB.authEvent = null;
+    return ev || null;
+  };
+
+  function applyUser(user) {
+    SB.authUser = user || null;
+    SB.userId = (user && user.id) || null;
+    SB.kakaoLinked = hasKakao(user);
+    SB.kakaoNickname = SB.kakaoLinked ? metaName(user).slice(0, 12) : "";
+  }
+
   async function connect() {
-    if (!URL || !KEY) {
+    if (!SB_URL || !KEY) {
       SB.error = "no-config";
       return false;
     }
@@ -43,11 +149,39 @@
       SB.error = "no-sdk";
       return false;
     }
-    const client = lib.createClient(URL, KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    const client = lib.createClient(SB_URL, KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // 콜백(?code=)은 아래에서 직접 처리한다. SDK가 몰래 처리하면 실패 이유를 못 보여 준다
+        detectSessionInUrl: false,
+        flowType: "pkce",
+      },
     });
     SB.client = client;
 
+    // 1) 카카오에서 돌아온 주소면 세션을 먼저 만든다
+    const cb = readCallback();
+    let cbError = null;
+    const returned = !!(cb.code || cb.error || cb.accessToken);
+    if (returned) {
+      try {
+        if (cb.code) {
+          const res = await client.auth.exchangeCodeForSession(cb.code);
+          if (res && res.error) cbError = res.error;
+        } else if (cb.accessToken && cb.refreshToken) {
+          const res = await client.auth.setSession({ access_token: cb.accessToken, refresh_token: cb.refreshToken });
+          if (res && res.error) cbError = res.error;
+        } else if (cb.error) {
+          cbError = { code: cb.errorCode || cb.error, message: cb.errorDescription || cb.error };
+        }
+      } catch (e) {
+        cbError = e;
+      }
+      clearCallback();
+    }
+
+    // 2) 세션이 있으면 그대로, 없으면 익명 계정으로 (로그인 없이도 게임은 늘 돈다)
     let session = null;
     try {
       const got = await client.auth.getSession();
@@ -66,15 +200,39 @@
         return false;
       }
     }
-    const uid = session && session.user && session.user.id;
-    if (!uid) {
+    const user = session && session.user;
+    if (!user || !user.id) {
       SB.error = "no-user";
       SB.client = null;
       return false;
     }
-    SB.userId = uid;
+    applyUser(user);
     SB.enabled = true;
+
+    // 3) 떠나기 전에 남긴 의도와 맞춰 무슨 일이 있었는지 정리
+    const intent = readIntent();
+    if (returned || intent) {
+      SB.authEvent = describeEvent(intent, cbError, user);
+      clearIntent();
+    }
     return true;
+  }
+
+  function describeEvent(intent, error, user) {
+    const linked = hasKakao(user);
+    if (error) {
+      const code = errCode(error);
+      if (code === "identity_already_exists") return { type: "link_conflict", code };
+      return { type: "error", code, message: errText(error) };
+    }
+    if (!linked) {
+      return { type: "error", code: "no-kakao", message: "카카오 연결을 확인하지 못했어요" };
+    }
+    // 연결(link)은 같은 계정에 붙으므로 uuid가 그대로다. uuid가 바뀌었으면 다른 계정으로 로그인된 것
+    if (intent && intent.fromId && user.id === intent.fromId) {
+      return { type: "linked", nickname: metaName(user).slice(0, 12) };
+    }
+    return { type: "switched", fromId: (intent && intent.fromId) || null, nickname: metaName(user).slice(0, 12) };
   }
 
   SB.ready = connect().catch((e) => {
@@ -95,6 +253,78 @@
       }
     };
     return SB.ready.then(run);
+  };
+
+  // ---------- 선택 카카오 로그인 ----------
+  //  mode "link"    : 지금 익명 계정에 카카오를 붙인다 (이 기기의 RP·전적이 그대로 저장됨)
+  //  mode "restore" : 이미 저장해 둔 카카오 계정으로 로그인해 그 기록을 불러온다
+  SB.linkOrSignInWithKakao = async (opts) => {
+    const mode = opts && opts.mode === "restore" ? "restore" : "link";
+    const redirectTo = (opts && opts.redirectTo) || location.origin + location.pathname;
+    const client = SB.client;
+    if (!client || !SB.enabled) return { ok: false, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
+    if (SB.kakaoLinked) return { ok: true, already: true };
+
+    lsSet(INTENT_KEY, JSON.stringify({ mode, fromId: SB.userId || null, at: Date.now() }));
+
+    if (mode === "link" && SB.userId) {
+      try {
+        const { data, error } = await client.auth.linkIdentity({
+          provider: "kakao",
+          options: { redirectTo, skipBrowserRedirect: true },
+        });
+        if (!error && data && data.url) {
+          location.assign(data.url);
+          return { ok: true, redirecting: true };
+        }
+        const code = errCode(error);
+        if (code === "identity_already_exists") return { ok: false, error: code, needRestore: true };
+        // 연결이 막혀 있으면(수동 연결 꺼짐 등) 로그인 방식으로 한 번 더 시도할 수 있게 알린다
+        return { ok: false, error: code || "link-failed", message: errText(error), needRestore: true };
+      } catch (e) {
+        return { ok: false, error: errCode(e) || "link-failed", message: errText(e), needRestore: true };
+      }
+    }
+
+    try {
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: "kakao",
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
+      if (!error && data && data.url) {
+        location.assign(data.url);
+        return { ok: true, redirecting: true };
+      }
+      clearIntent();
+      return { ok: false, error: errCode(error) || "oauth-failed", message: errText(error) };
+    } catch (e) {
+      clearIntent();
+      return { ok: false, error: errCode(e) || "oauth-failed", message: errText(e) };
+    }
+  };
+
+  // 로그아웃: 카카오 계정의 기록은 서버에 그대로 두고, 이 기기는 새 익명 계정으로 돌아간다
+  SB.kakaoSignOut = async () => {
+    const client = SB.client;
+    if (!client) return { ok: false };
+    try {
+      await client.auth.signOut();
+    } catch (e) {
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } catch (e2) {}
+    }
+    let session = null;
+    try {
+      const { data, error } = await client.auth.signInAnonymously();
+      if (error) throw error;
+      session = (data && data.session) || null;
+    } catch (e) {
+      session = null;
+    }
+    applyUser((session && session.user) || null);
+    SB.enabled = !!SB.userId;
+    return { ok: !!SB.userId };
   };
 
   // 내 프로필 한 줄 (없으면 null)
