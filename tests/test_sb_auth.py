@@ -175,6 +175,19 @@ def check_true(name, cond, detail=""):
         FAILED.append(name)
 
 
+def check_event(name, got, want):
+    """이벤트는 want 에 적은 항목만 비교한다 (suggestNickname 은 랜덤일 수 있어 따로 본다)."""
+    ev = got.get("event") or {}
+    bad = {k: (v, ev.get(k)) for k, v in want.items() if ev.get(k) != v}
+    CHECKS[0] += 1
+    print(("PASS " if not bad else "FAIL ") + name)
+    if bad:
+        FAILED.append(name)
+        for k, (exp, act) in bad.items():
+            print("    ", k, "expected", repr(exp), "got", repr(act))
+    return not bad
+
+
 HOME = "https://battle-crossword.pages.dev/"
 KAKAO_USER = {
     "id": "anon-1",
@@ -213,7 +226,9 @@ def main():
     #    이름은 Google 표시 이름(김상훈), 공개 닉네임 후보도 이메일이 아닌 그 이름
     ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": GOOGLE_USER})
     s = state(ctx)
-    check("Google 돌아와 연결 완료 = linked(google)", s, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "김상훈", "event": {"type": "linked", "provider": "google", "nickname": "김상훈", "suggestNickname": "김상훈"}})
+    check("Google 돌아와 연결 완료 = linked(google)", {k: s[k] for k in ("ready", "enabled", "userId", "linked", "providers", "name")}, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "김상훈"})
+    check_event("Google 연결 이벤트", s, {"type": "linked", "provider": "google", "nickname": "김상훈"})
+    check_true("Google 자동 닉네임은 실명이 아니라 도전자XXXX", bool(re.match(r"^도전자\d{4}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
     check_true("콜백 주소 정리 + 의도 삭제", "code=" not in s["url"] and "bcw_auth_intent" not in s["store"], (s["url"], list(s["store"].keys())))
     check_true("연결 이벤트에 이메일이 없다", "@" not in json.dumps(s["event"], ensure_ascii=False), s["event"])
 
@@ -258,7 +273,9 @@ def main():
     other_google = {"id": "google-user-7", "is_anonymous": False, "identities": [{"provider": "google"}], "user_metadata": {"email": "sanghuk7@gmail.com", "name": "김상훈"}}
     ctx = run(store_restore_google, HOME + "?code=RESTORE", {"exchangeUser": other_google})
     s = state(ctx)
-    check("Google 기록 불러오기 = switched(google)", s, {"userId": "google-user-7", "providers": ["google"], "name": "김상훈", "event": {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "김상훈", "suggestNickname": "김상훈"}})
+    check("Google 기록 불러오기 = switched(google)", {k: s[k] for k in ("userId", "providers", "name")}, {"userId": "google-user-7", "providers": ["google"], "name": "김상훈"})
+    check_event("Google 복원 이벤트", s, {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "김상훈"})
+    check_true("Google 복원 닉네임 후보도 도전자XXXX", bool(re.match(r"^도전자\d{4}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
 
     # 10) 카카오·Google 둘 다 붙은 계정 — 배지에 둘 다
     ctx = run({}, HOME, {"session": BOTH_USER})
