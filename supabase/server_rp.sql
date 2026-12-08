@@ -14,7 +14,10 @@
 --        (3분짜리 판을 1~2분 만에 끝내고 바로 다음 판을 해도 점수가 남도록 150초 → 45초로 줄였다)
 --      - 하루(한국 시간) RP 상한 15,000
 --      - 막히면 오류 대신 RP 0으로 기록하고 이유(flag)를 남긴다 (너무 빨리 낸 판은 승패·최고 점수에도 안 넣는다)
---   4) 정책(RLS): 이 두 표의 기존 정책을 지우고 아래 것만 둔다
+--      - 같은 판을 다시 보내도 한 번만 적립된다: 클라이언트가 만든 고유값 client_match_id 로 구분한다
+--        (재시도·중복 호출이면 처음 값을 그대로 돌려준다)
+--   4) delete_my_data(): 이용자가 앱에서 직접 자기 서버 기록(profiles·matches)을 지운다
+--   5) 정책(RLS): 이 두 표의 기존 정책을 지우고 아래 것만 둔다
 --      profiles  읽기 모두 · 쓰기 본인 줄만(닉네임·캐릭터)
 --      matches   읽기 본인 것만 · 쓰기 없음(함수만)
 -- ============================================================
@@ -39,8 +42,14 @@ alter table public.matches add column if not exists created_at timestamptz not n
 alter table public.matches add column if not exists clears integer not null default 0;
 alter table public.matches add column if not exists game_id text;
 alter table public.matches add column if not exists flag text; -- RP를 깎거나 0으로 만든 이유
+-- 한 판을 구분하는 클라이언트 고유값(uuid). 같은 판이 두 번 들어와도 아래 유니크 인덱스가 막는다
+alter table public.matches add column if not exists client_match_id text;
 
 create index if not exists matches_player_time_idx on public.matches (player_id, created_at desc);
+-- 같은 사람의 같은 판은 한 번만 (client_match_id 가 없는 예전 행은 검사하지 않는다)
+create unique index if not exists matches_client_match_uidx
+  on public.matches (player_id, client_match_id)
+  where client_match_id is not null;
 
 -- ---------- 권한: RP 관련 열과 matches는 함수만 ----------
 alter table public.profiles enable row level security;
@@ -57,7 +66,8 @@ grant select on public.matches to authenticated;
 
 -- 기존 정책을 모두 지우고 새로 만든다 (어떤 정책이 있었든 결과가 같게)
 do $$
-declare r record;
+declare
+  r record;
 begin
   for r in
     select policyname, tablename from pg_policies
@@ -77,15 +87,18 @@ create policy matches_read_own on public.matches
   for select to authenticated using (player_id = auth.uid());
 
 -- ---------- 경기 결과 제출 ----------
+-- 예전 6인자 함수는 지우고, 같은 이름의 7인자 함수 하나만 둔다.
+-- p_game_id·p_client_match_id 는 기본값이 있어 예전처럼 6개(또는 그 이하)만 보내도 그대로 동작한다.
 drop function if exists public.submit_match(text, text, integer, integer, text, text);
 
 create function public.submit_match(
   p_mode text,
-  p_topic text,
-  p_score integer,
-  p_clears integer,
-  p_result text,
-  p_game_id text default null
+  p_topic text default 'random',
+  p_score integer default 0,
+  p_clears integer default 0,
+  p_result text default null,
+  p_game_id text default null,
+  p_client_match_id text default null
 )
 returns table (rp integer, rp_delta integer, wins integer, losses integer, draws integer, best_score integer, flag text)
 language plpgsql
@@ -99,13 +112,17 @@ declare
   is_battle boolean := p_mode in ('ai-duel', 'ai-team22', 'ai-ffa4', 'duel', 'ffa', 'team22');
   sc integer := greatest(0, least(coalesce(p_score, 0), 5000));
   cl integer := greatest(0, least(coalesce(p_clears, 0), 10));
-  res text := coalesce(p_result, '');
+  res text := nullif(btrim(coalesce(p_result, '')), '');
+  cid text := nullif(btrim(coalesce(p_client_match_id, '')), '');
   delta integer := 0;
   why text := null;
   counts boolean := true; -- 승패 수에 넣을지 (너무 빨리 낸 판은 승패도 안 센다)
   last_at timestamptz;
   today_sum integer;
   day_start timestamptz := (date_trunc('day', now() at time zone 'Asia/Seoul')) at time zone 'Asia/Seoul';
+  prev_delta integer;
+  prev_flag text;
+  inserted integer := 0;
 begin
   if uid is null then
     raise exception 'login required' using errcode = '28000';
@@ -120,10 +137,28 @@ begin
     raise exception 'bad result %', res using errcode = '22023';
   end if;
 
+  -- 판 식별자는 uuid(또는 짧은 영숫자) 모양만 받는다. 이상한 값이면 멱등성 없이 기록만 한다
+  if cid is not null and (length(cid) < 8 or length(cid) > 64 or cid !~ '^[0-9A-Za-z_-]+$') then
+    cid := null;
+  end if;
+
   -- 내 줄이 없으면 만든다 (닉네임은 앱이 나중에 채운다)
   insert into profiles (id, nickname) values (uid, '플레이어') on conflict (id) do nothing;
   -- 같은 사람이 동시에 두 번 내도 한 번씩 차례로 계산되게 잠근다
   perform 1 from profiles where id = uid for update;
+
+  -- 이미 받은 판이면 처음 결과를 그대로 돌려준다 (RP·승패를 다시 더하지 않는다)
+  if cid is not null then
+    select m.rp_delta, m.flag into prev_delta, prev_flag
+    from matches m
+    where m.player_id = uid and m.client_match_id = cid;
+    if found then
+      return query
+        select p.rp, prev_delta, p.wins, p.losses, p.draws, p.best_score, prev_flag
+        from profiles p where p.id = uid;
+      return;
+    end if;
+  end if;
 
   -- RP = 점수 + CLEAR × 100 + 승리 × 300 (앱의 계급 계산과 같은 식, 상한 적용)
   if is_free then
@@ -157,8 +192,22 @@ begin
     why := coalesce(why, 'capped');
   end if;
 
-  insert into matches (player_id, mode, topic, score, clears, result, rp_delta, game_id, flag)
-  values (uid, left(p_mode, 24), left(coalesce(p_topic, 'random'), 32), sc, cl, res, delta, left(p_game_id, 40), why);
+  insert into matches (player_id, mode, topic, score, clears, result, rp_delta, game_id, flag, client_match_id)
+  values (uid, left(p_mode, 24), left(coalesce(p_topic, 'random'), 32), sc, cl, coalesce(res, '-'), delta,
+          left(p_game_id, 40), why, cid)
+  on conflict (player_id, client_match_id) where client_match_id is not null do nothing;
+  get diagnostics inserted = row_count;
+
+  -- 같은 판이 동시에 두 번 들어온 경우: 먼저 들어간 결과를 그대로 돌려준다
+  if inserted = 0 then
+    select m.rp_delta, m.flag into prev_delta, prev_flag
+    from matches m
+    where m.player_id = uid and m.client_match_id = cid;
+    return query
+      select p.rp, prev_delta, p.wins, p.losses, p.draws, p.best_score, prev_flag
+      from profiles p where p.id = uid;
+    return;
+  end if;
 
   return query
   update profiles p set
@@ -173,5 +222,39 @@ begin
 end;
 $$;
 
-revoke all on function public.submit_match(text, text, integer, integer, text, text) from public, anon;
-grant execute on function public.submit_match(text, text, integer, integer, text, text) to authenticated;
+revoke all on function public.submit_match(text, text, integer, integer, text, text, text) from public, anon;
+grant execute on function public.submit_match(text, text, integer, integer, text, text, text) to authenticated;
+
+-- ---------- 내 서버 기록 삭제 (이용자 직접) ----------
+-- 앱 홈 맨 아래 '서버 기록 삭제' 버튼이 부른다. auth.uid() 본인의 줄만 지운다.
+-- anonymous/social 어느 계정이든 로그인된 본인 것이고, 계정(auth.users) 자체는 지우지 않는다
+-- (지우면 세션이 끊기고 다음에 열 때 새 익명 계정이 만들어지는데, 그건 앱의 로그아웃·기록 삭제로도 같은 결과다).
+drop function if exists public.delete_my_data();
+
+create function public.delete_my_data()
+returns table (deleted_matches integer, deleted_profile integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid();
+  n_matches integer := 0;
+  n_profile integer := 0;
+begin
+  if uid is null then
+    raise exception 'login required' using errcode = '28000';
+  end if;
+  delete from public.matches where player_id = uid;
+  get diagnostics n_matches = row_count;
+  delete from public.profiles where id = uid;
+  get diagnostics n_profile = row_count;
+  return query select n_matches, n_profile;
+end;
+$$;
+
+revoke all on function public.delete_my_data() from public, anon;
+grant execute on function public.delete_my_data() to authenticated;
+
+-- 함수·열이 바뀌었으니 PostgREST 스키마 캐시를 바로 새로 읽게 한다 (몇 초 뒤 적용)
+notify pgrst, 'reload schema';

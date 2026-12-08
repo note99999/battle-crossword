@@ -17,6 +17,7 @@
 """
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -85,15 +86,32 @@ def drain(ctx, n=2000):
             return
 
 
-def submit(ctx, mode="ai-duel"):
-    ctx.eval("SB.__done = null; SB.submitMatch(" + json.dumps({
-        "mode": mode, "topic": "sports", "score": 1200, "clears": 2, "result": "win", "gameId": "g-1",
-    }) + ").then(function(r){ SB.__done = r; })")
+def drain_until(ctx, expr, n=2000):
+    for _ in range(n):
+        ctx.execute_pending_job()
+        if ctx.eval(expr):
+            return
+
+
+def submit(ctx, mode="ai-duel", extra=None):
+    payload = {"mode": mode, "topic": "sports", "score": 1200, "clears": 2, "result": "win", "gameId": "g-1"}
+    if extra:
+        payload.update(extra)
+    ctx.eval("SB.__done = null; SB.submitMatch(" + json.dumps(payload) + ").then(function(r){ SB.__done = r; })")
     for _ in range(2000):
         ctx.execute_pending_job()
         if ctx.eval("!!SB.__done"):
             break
     return json.loads(ctx.eval("JSON.stringify({ result: SB.__done, calls: __rpcCalls, inserts: __inserts, serverRp: SB.serverRp })"))
+
+
+def delete_my_data(ctx):
+    ctx.eval("SB.__done = null; SB.deleteMyData().then(function(r){ SB.__done = r; })")
+    for _ in range(2000):
+        ctx.execute_pending_job()
+        if ctx.eval("!!SB.__done"):
+            break
+    return json.loads(ctx.eval("JSON.stringify({ result: SB.__done, calls: __rpcCalls })"))
 
 
 FAILED = []
@@ -107,6 +125,10 @@ def check(name, cond, detail=""):
         FAILED.append(name)
 
 
+def check_true(name, cond, detail=""):
+    return check(name, bool(cond), detail)
+
+
 ROW = {"rp": 1500, "rp_delta": 1000, "wins": 3, "losses": 1, "draws": 0, "best_score": 1200, "flag": None}
 
 
@@ -118,12 +140,23 @@ def main():
     check("성공 = rpc 한 번", len(s["calls"]) == 1, s["calls"])
     check("rpc 이름·인자", s["calls"][0]["fn"] == "submit_match" and s["calls"][0]["args"]["p_mode"] == "ai-duel" and s["calls"][0]["args"]["p_result"] == "win" and s["calls"][0]["args"]["p_game_id"] == "g-1", s["calls"][0])
     check("성공 = serverRp true", s["serverRp"] is True, s["serverRp"])
+    cid = s["calls"][0]["args"].get("p_client_match_id")
+    check_true("client_match_id = uuid", bool(re.match(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", cid or "")), cid)
+
+    # 1-b) 클라이언트가 만든 client_match_id 는 그대로 쓴다 (한 판 = 한 id)
+    s = submit(run([{"data": [ROW], "error": None}]), extra={"clientMatchId": "0b6f7c1e-1111-4222-8333-444455556666"})
+    check("넘긴 client_match_id 그대로", s["calls"][0]["args"].get("p_client_match_id") == "0b6f7c1e-1111-4222-8333-444455556666", s["calls"][0]["args"])
+    # 허용 문자만 남긴다 (이상한 값이 SQL 유니크 인덱스로 들어가지 않게)
+    s = submit(run([{"data": [ROW], "error": None}]), extra={"clientMatchId": "a b@c/12345678"})
+    check("client_match_id 문자 정리", s["calls"][0]["args"].get("p_client_match_id") == "abc12345678", s["calls"][0]["args"])
 
     # 2) 네트워크 실패 한 번 → 500ms 뒤 재시도해서 성공
     s = submit(run([{"throw": "TypeError: Failed to fetch"}, {"data": [ROW], "error": None}]))
     res = s["result"]
     check("네트워크 실패 후 재시도 성공", bool(res and res.get("ok") is True and res.get("row", {}).get("rp") == 1500), res)
     check("재시도 = rpc 두 번", len(s["calls"]) == 2, len(s["calls"]))
+    ids = [c["args"].get("p_client_match_id") for c in s["calls"]]
+    check_true("재시도에도 같은 client_match_id (이중 적립 방지)", bool(ids[0]) and ids[0] == ids[1], ids)
 
     # 3) 두 번 다 네트워크 실패 → 실패를 구분해 돌려준다
     s = submit(run([{"throw": "TypeError: Failed to fetch"}, {"throw": "TypeError: Failed to fetch"}]))
@@ -142,10 +175,27 @@ def main():
     check("함수 없음 = no_function", bool(res and res.get("ok") is False and res.get("reason") == "no_function"), res)
     check("함수 없음 = matches 직접 쓰기", len(s["inserts"]) == 1 and s["inserts"][0]["table"] == "matches", s["inserts"])
     check("함수 없음 = serverRp false", s["serverRp"] is False, s["serverRp"])
+    inserted = s["inserts"][0]["row"] if s["inserts"] else {}
+    check_true("예전 방식에도 client_match_id 를 남긴다", bool(inserted.get("client_match_id")) and inserted.get("client_match_id") == s["calls"][0]["args"].get("p_client_match_id"), inserted.get("client_match_id"))
 
     # 6) 잘못된 모드 같은 4xx 는 재시도하지 않는다 (code 22023 과 같은 규칙)
     s = submit(run([{"data": None, "error": {"code": "42501", "message": "permission denied"}}]))
     check("권한 오류 = 재시도 없음", len(s["calls"]) == 1, len(s["calls"]))
+
+    # 7) 서버 기록 삭제 — delete_my_data RPC
+    ctx = run([{"data": [{"deleted_matches": 7, "deleted_profile": 1}], "error": None}])
+    d = delete_my_data(ctx)
+    res = d["result"]
+    check("삭제 성공 = ok + 건수", bool(res and res.get("ok") is True and res.get("matches") == 7 and res.get("profile") == 1), res)
+    check("삭제 = rpc delete_my_data", d["calls"][0]["fn"] == "delete_my_data", d["calls"])
+
+    # 8) 아직 delete_my_data 함수를 안 깐 DB — no_function 으로 알린다
+    d = delete_my_data(run([{"data": None, "error": {"code": "PGRST202", "message": "Could not find the function"}}]))
+    check("삭제 함수 없음 = no_function", bool(d["result"] and d["result"].get("ok") is False and d["result"].get("reason") == "no_function"), d["result"])
+
+    # 9) 서버 오류 — error 로 알리고 성공이라고 하지 않는다
+    d = delete_my_data(run([{"data": None, "error": {"code": "28000", "message": "login required"}}]))
+    check("삭제 실패 = error", bool(d["result"] and d["result"].get("ok") is False and d["result"].get("reason") == "error"), d["result"])
 
     print("\n" + ("전체 통과 ({}개 항목)".format(COUNT[0]) if not FAILED else "실패 {}건: {}".format(len(FAILED), ", ".join(FAILED))))
     return 0 if not FAILED else 1

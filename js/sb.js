@@ -71,11 +71,51 @@
     const m = (user && user.user_metadata) || {};
     return String(m.email || (user && user.email) || "").trim();
   };
-  // 화면에 보여 줄 계정 이름: Google은 이메일이 가장 알아보기 쉽고, 카카오는 닉네임이다
+
+  // ---------- 이름 정리 (이메일은 공개 닉네임으로 쓰지 않는다) ----------
+  // 소셜 로그인 뒤 닉네임을 자동으로 채우면 Google은 이메일 주소가 들어오기 쉽다.
+  // 이메일·이메일 앞부분(@ 앞)은 공개 닉네임(점수판·대기실·랭킹)에 절대 쓰지 않는다.
+  const EMAIL_RE = /[^\s@]+@[^\s@]+/;
+  const cleanName = (v) =>
+    String(v == null ? "" : v)
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const emailLocalOf = (user) => {
+    const mail = cleanName(metaEmail(user));
+    const at = mail.indexOf("@");
+    return at > 0 ? mail.slice(0, at) : "";
+  };
+  // 이메일 자체이거나, 이 계정 이메일의 @ 앞부분과 같은 값인가
+  const isEmailLike = (v, user) => {
+    const s = cleanName(v);
+    if (!s) return false;
+    if (s.indexOf("@") >= 0 || EMAIL_RE.test(s)) return true;
+    const local = emailLocalOf(user);
+    return !!local && s.toLowerCase() === local.toLowerCase();
+  };
+  // 본인 화면에만 보이는 이메일은 앞 두 글자만 남기고 가린다 (예: sa***@gmail.com)
+  const maskEmail = (mail) => {
+    const m = cleanName(mail);
+    const at = m.indexOf("@");
+    if (at <= 0) return "";
+    const local = m.slice(0, at);
+    return local.slice(0, Math.min(2, local.length)) + "***" + m.slice(at);
+  };
+  // 화면에 보여 줄 계정 이름: 카카오는 닉네임, Google은 가린 이메일 (본인 화면 전용)
   const displayName = (user) => {
-    const mail = metaEmail(user);
-    if (mail && hasProvider(user, "google")) return mail.slice(0, 40);
-    return metaName(user).slice(0, 12);
+    const name = cleanName(metaName(user));
+    if (name && !isEmailLike(name, user)) return name.slice(0, 12);
+    const masked = maskEmail(metaEmail(user));
+    if (masked) return masked.slice(0, 40);
+    return cleanName(metaName(user)).slice(0, 12);
+  };
+  // 자동으로 채울 공개 닉네임 후보. 이메일·이메일 앞부분은 절대 쓰지 않고, 없으면 기본 랜덤 닉네임
+  const randomNickname = () => "도전자" + String(1000 + Math.floor(Math.random() * 9000));
+  const suggestNicknameFor = (user) => {
+    const name = cleanName(metaName(user));
+    if (name && !isEmailLike(name, user)) return name.slice(0, 8);
+    return randomNickname();
   };
 
   // 인증 에러에서 코드만 뽑는다 (supabase-js는 error.code / error.details.code 둘 다 쓴다)
@@ -156,6 +196,15 @@
   SB.getLinkedName = () => SB.linkedName || "";
   SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
+  // 이름 도우미 (js/app.js 가 닉네임 입력·자동 설정에 함께 쓴다)
+  SB.isEmailLike = (v) => isEmailLike(v, SB.authUser);
+  SB.randomNickname = () => randomNickname();
+  SB.suggestNickname = () => suggestNicknameFor(SB.authUser);
+  // 서버에 저장해도 되는 닉네임인가 — 이메일이면 '플레이어'로 바꿔 공개판에 남기지 않는다
+  SB.cleanNickname = (v) => {
+    const s = cleanName(v).slice(0, 12);
+    return !s || isEmailLike(s, SB.authUser) ? "플레이어" : s;
+  };
   // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
   SB.takeAuthEvent = () => {
     const ev = SB.authEvent;
@@ -267,11 +316,13 @@
       return { type: "error", code: "no-" + provider, provider, message: label + " 연결을 확인하지 못했어요" };
     }
     // 연결(link)은 같은 계정에 붙으므로 uuid가 그대로다. uuid가 바뀌었으면 다른 계정으로 로그인된 것
+    // nickname = 계정 표시용(가린 이메일·카카오 닉네임), suggestNickname = 공개 닉네임 후보(이메일 제외)
     const nickname = displayName(user).slice(0, 40);
+    const suggested = suggestNicknameFor(user);
     if (intent && intent.fromId && user.id === intent.fromId) {
-      return { type: "linked", provider, nickname };
+      return { type: "linked", provider, nickname, suggestNickname: suggested };
     }
-    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname };
+    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname, suggestNickname: suggested };
   }
 
   SB.ready = connect().catch((e) => {
@@ -372,16 +423,57 @@
   };
   SB.kakaoSignOut = SB.authSignOut; // (예전 이름)
 
-  // 내 프로필 한 줄 (없으면 null)
-  SB.fetchProfile = async () => {
-    if (!SB.enabled) return null;
-    try {
-      const { data, error } = await SB.client.from(T_PROFILE).select(PROFILE_COLS).eq("id", SB.userId).maybeSingle();
-      if (error) return null;
-      return data || null;
-    } catch (e) {
-      return null;
+  // 네트워크가 잠깐 끊긴 경우를 한 번 더 시도하기 위한 도우미 (submit_match 재시도와 같은 규칙)
+  const RETRY_MS = 500;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const transientError = (e) => {
+    if (!e) return false;
+    const code = String(e.code || "");
+    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
+    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  };
+
+  // 내 프로필 조회 — 성공/실패를 구분해서 돌려준다.
+  //   { ok: true,  row }     서버가 답했다 (row 가 null 이면 이 계정은 아직 기록이 없다)
+  //   { ok: false, error }   서버가 답하지 못했다 (네트워크·권한·SDK)
+  // 실패를 "기록 없음"으로 뭉뚱그리면 이 기기 전적을 지우고 새 계정으로 덮어쓰게 되므로,
+  // 부르는 쪽(js/app.js)이 둘을 구분해 판단할 수 있게 한다.
+  SB.fetchProfileResult = async (opts) => {
+    if (!SB.enabled || !SB.client) return { ok: false, error: { code: "not-ready", message: "not-ready" } };
+    const tries = opts && opts.retry === false ? 1 : 2;
+    let lastError = null;
+    for (let attempt = 0; attempt < tries; attempt++) {
+      try {
+        const { data, error } = await SB.client.from(T_PROFILE).select(PROFILE_COLS).eq("id", SB.userId).maybeSingle();
+        if (!error) return { ok: true, row: data || null };
+        lastError = error;
+        if (!transientError(error)) return { ok: false, error };
+      } catch (e) {
+        lastError = e;
+      }
+      if (attempt + 1 < tries) await sleep(RETRY_MS);
     }
+    return { ok: false, error: lastError };
+  };
+  // 내 프로필 한 줄 (없거나 못 읽으면 null) — 랭킹 조회처럼 "없으면 없는 대로" 쓰는 곳용
+  SB.fetchProfile = async () => {
+    const res = await SB.fetchProfileResult({ retry: false });
+    return res.ok ? res.row : null;
+  };
+
+  // 서버 조회 결과로 이 기기 기록을 어떻게 할지 정한다 (js/app.js bootCloud 가 쓴다)
+  //  "error"  서버 조회 실패 — 로컬 기록을 그대로 두고 "복원 성공" 안내도 하지 않는다
+  //  "reset"  다른 계정으로 바뀌었고 그 계정에 기록이 없다 — 앞 계정 기록을 비우고 이 기기 기록을 올린다
+  //  "switch" 다른 계정으로 바뀌었고 그 계정에 기록이 있다 — 그 기록으로 바꾼다
+  //  "adopt"  이 기기가 새 기기(로컬이 비어 있음) — 서버에 쌓인 기록을 받아 온다
+  //  "upload" 이 기기 기록을 그대로 올린다
+  SB.syncPlan = (state) => {
+    const s = state || {};
+    if (!s.ok) return "error";
+    if (!s.row) return s.switched ? "reset" : "upload";
+    if (s.switched) return "switch";
+    if (s.localEmpty && (Number(s.row.rp) > 0 || Number(s.row.wins) > 0)) return "adopt";
+    return "upload";
   };
 
   // 서버(supabase/server_rp.sql)가 RP를 계산하는지. 함수가 아직 없으면 예전 방식으로 쓴다
@@ -394,7 +486,8 @@
     if (!SB.enabled) return false;
     const row = {
       id: SB.userId,
-      nickname: String((p && p.nickname) || "").trim().slice(0, 12) || "플레이어",
+      // 이메일은 공개 닉네임으로 올리지 않는다 (SB.cleanNickname → '플레이어')
+      nickname: SB.cleanNickname((p && p.nickname) || ""),
       avatar_id: String((p && p.avatarId) || "").slice(0, 24) || "baechu",
       updated_at: new Date().toISOString(),
     };
@@ -421,18 +514,32 @@
   //   성공  { ok: true,  row: { rp, rp_delta, wins, losses, draws, best_score, flag } }
   //   실패  { ok: false, reason: 'offline' | 'error' | 'no_function', row: null }
   //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 예전 DB(직접 쓰기로 대신함)
-  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
-  // (같은 판이 두 번 들어가도 서버 쪽 시간 제한이 두 번째를 RP 0으로 막아 이중 집계되지 않는다)
-  const RETRY_MS = 500;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const transientError = (e) => {
-    if (!e) return false;
-    const code = String(e.code || "");
-    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
-    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  // 한 판을 구분하는 고유 식별자(uuid). 같은 판을 다시 보내도 서버가 두 번 적립하지 않게 한다.
+  // 재시도·중복 호출에서도 같은 값을 쓰도록 submitMatch 안에서 한 번만 만든다.
+  const newMatchId = () => {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) {}
+    // 폴백(구형 WebView): uuid v4 모양
+    const hex = "0123456789abcdef";
+    let s = "";
+    for (let i = 0; i < 36; i++) {
+      if (i === 8 || i === 13 || i === 18 || i === 23) s += "-";
+      else if (i === 14) s += "4";
+      else if (i === 19) s += hex[(Math.floor(Math.random() * 4) + 8) & 15];
+      else s += hex[Math.floor(Math.random() * 16)];
+    }
+    return s;
   };
+  SB.newMatchId = newMatchId;
+  // 서버(matches.client_match_id)에 넣을 수 있는 모양으로만 남긴다 (uuid·짧은 영숫자)
+  const cleanMatchId = (v) => String(v == null ? "" : v).replace(/[^0-9a-zA-Z-]/g, "").slice(0, 64);
+
+  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
+  // 같은 판이 두 번 들어가도 client_match_id로 서버가 한 번만 적립한다.
   SB.submitMatch = async (m) => {
     if (!SB.enabled) return { ok: false, reason: "offline", row: null };
+    const clientMatchId = cleanMatchId(m && (m.clientMatchId || m.client_match_id)) || newMatchId();
     const args = {
       p_mode: String((m && m.mode) || "duel").slice(0, 24),
       p_topic: String((m && m.topic) || "random").slice(0, 32),
@@ -440,6 +547,7 @@
       p_clears: toInt(m && m.clears),
       p_result: String((m && m.result) || "").slice(0, 12),
       p_game_id: m && m.gameId ? String(m.gameId).slice(0, 40) : null,
+      p_client_match_id: clientMatchId,
     };
     let lastError = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -447,7 +555,7 @@
         const { data, error } = await SB.client.rpc("submit_match", args);
         if (noFunction(error)) {
           SB.serverRp = false;
-          await legacyAddMatch(m);
+          await legacyAddMatch(m, clientMatchId);
           return { ok: false, reason: "no_function", row: null };
         }
         if (!error) {
@@ -465,8 +573,9 @@
   };
 
   // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)
-  async function legacyAddMatch(m) {
-    const row = {
+  const missingColumn = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /client_match_id/i.test(String(e.message || "")));
+  async function legacyAddMatch(m, clientMatchId) {
+    const base = {
       player_id: SB.userId,
       mode: String((m && m.mode) || "duel").slice(0, 24),
       topic: String((m && m.topic) || "random").slice(0, 32),
@@ -475,12 +584,32 @@
       rp_delta: Math.max(-99999, Math.min(99999, Math.floor(Number((m && m.rpDelta) || 0)))),
     };
     try {
-      const { error } = await SB.client.from(T_MATCH).insert(row);
-      return !error;
+      const { error } = await SB.client.from(T_MATCH).insert(Object.assign({}, base, { client_match_id: clientMatchId }));
+      if (!error) return true;
+      // 아직 client_match_id 열이 없는 DB면 그 열 없이 한 번 더
+      if (!missingColumn(error)) return false;
+      const retry = await SB.client.from(T_MATCH).insert(base);
+      return !retry.error;
     } catch (e) {
       return false;
     }
   }
+
+  // 내 서버 기록 삭제 — supabase/server_rp.sql 의 delete_my_data()
+  //   성공 { ok: true, matches, profile }
+  //   실패 { ok: false, reason: 'offline' | 'no_function' | 'error' }
+  SB.deleteMyData = async () => {
+    if (!SB.enabled || !SB.client) return { ok: false, reason: "offline" };
+    try {
+      const { data, error } = await SB.client.rpc("delete_my_data");
+      if (noFunction(error)) return { ok: false, reason: "no_function", error };
+      if (error) return { ok: false, reason: "error", error };
+      const row = (Array.isArray(data) ? data[0] : data) || {};
+      return { ok: true, matches: toInt(row.deleted_matches), profile: toInt(row.deleted_profile) };
+    } catch (e) {
+      return { ok: false, reason: "error", error: e };
+    }
+  };
 
   // 랭킹: RP 높은 순 상위 n명 + 내 기록 + 내 순위 + 참가자 수
   SB.leaderboard = async (n = 20) => {
