@@ -164,7 +164,7 @@ js/generator.js   랜덤 판 생성기 (같은 seed + 같은 최근 단어 목�
 js/board.js       게임 규칙 (화면과 무관). 온라인 대전을 붙여도 그대로 재사용
 js/bots.js        CPU 상대 (난이도별 속도)
 js/sound.js       효과음(Web Audio 합성 + 승패 보이스 mp3) + 상황별 배경음악 3트랙(lobby·play·fever) 제어
-assets/sfx-win/lose/draw.mp3   승패 아나운서 보이스("You win!"·"You lose."·"Draw!") + 짧은 팡파레. 각 10~12KB
+assets/sfx-win/lose/draw.mp3   승패 아기·미니미 보이스("You win!"·"You lose."·"Draw!") + 짧은 팡파레. 각 10~12KB
 tools/make_sfx.py  승패 보이스 생성기 (Piper TTS + numpy 팡파레 + ffmpeg 믹싱)
 assets/bgm-lobby/play/fever.mp3  상황별 배경음악 (OpenGameArt CC0 1.0 원음, -16.4 LUFS·1.2초 크로스페이드 루프)
 tools/make_bgm.py  배경음악 3곡 만드는 스크립트 (구간 자르기·루프 이음매·음량 정리·MP3 인코딩)
@@ -411,7 +411,7 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
 - 2026-12-08 **버튼 클릭음 + 승패 보이스**:
   - 문서 전체 클릭 위임(`TAP_SELECTOR`) 하나로 버튼·주제 칩·캐릭터·열쇠 줄·판 칸마다 "톡"이 울린다. 같은 클릭으로 정답·오답·아이템 효과음이 나면 그 소리만 난다(중복 방지).
   - `tap`/`select`를 0.05초 팝(노이즈 클릭 + 520→300Hz 몸통)으로 다듬었다.
-  - 승패는 `assets/sfx-win/lose/draw.mp3`(아나운서 보이스 + 팡파레)를 재생하고, 실패하면 기존 Web Audio 합성음으로 폴백. 음소거면 재생하지 않는다.
+  - 승패는 `assets/sfx-win/lose/draw.mp3`(아기·미니미 보이스 + 팡파레)를 재생하고, 실패하면 기존 Web Audio 합성음으로 폴백. 음소거면 재생하지 않는다.
   - 싱글 타임어택 종료는 최고 기록이면 승리 보이스, 아니면 CLEAR 팡파레(무승부 보이스는 공동 1위일 때만).
 - 2026-12-08 **정답 차임 + 진동**:
   - 정답 소리를 C6→E6→G6로 올라가는 맑은 벨("딩동!", 사인 기본음 + 2·3배 배음)로 바꿨다. 예전 소리는 BGM보다 0.5dB 큰 수준이라 사실상 묻혀 있었다 → 지금은 BGM보다 약 8dB 크고,

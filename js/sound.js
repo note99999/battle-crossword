@@ -213,7 +213,8 @@ const Sound = (() => {
   };
 
   // ---------- 승패 보이스 (mp3) ----------
-  //  "You win!" / "You lose." / "Draw!" 아나운서 보이스에 짧은 팡파레를 미리 섞어 둔 초경량 파일
+  //  "You win!" / "You lose." / "Draw!" 아기·미니미 캐릭터 보이스(ffmpeg rubberband +7반음·포먼트 상향)에
+  //  짧은 팡파레를 미리 섞어 둔 초경량 파일
   //  (tools/make_sfx.py 로 만든다). 음원을 못 받으면 위의 합성 팡파레로 대신한다.
   const VOICE_V = "20261208i";
   const VOICE_TRACK = {
@@ -531,7 +532,7 @@ const Sound = (() => {
         if (name === "correct") duckBgm(210, 0.5);
         else if (name === "combo") duckBgm(150, 0.6);
         else if (name === "clear") duckBgm(520, 0.5);
-        // 승패는 아나운서 보이스 파일이 먼저, 실패하면 합성 팡파레
+        // 승패는 보이스 파일(아기·미니미 톤)이 먼저, 실패하면 합성 팡파레
         if (VOICE_TRACK[name] && playVoice(name)) return;
         SFX[name]();
       } catch (e) {}
