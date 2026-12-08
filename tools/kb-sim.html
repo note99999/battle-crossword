@@ -55,6 +55,8 @@
     f.srcdoc = html;
     await new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 5000); });
     await wait(600);
+    // 게임 화면은 어두운 테마로 보는 것이 실제와 같다 (시뮬레이터만 라이트일 때)
+    d().documentElement.setAttribute('data-theme', 'dark');
     patchViewport();
     log('ready');
   }
@@ -84,12 +86,17 @@
       kbEl.style.cssText = [
         'position:fixed', 'left:0', 'right:0', 'bottom:0', 'z-index:9999',
         'background:#d1d5db', 'border-top:1px solid #9ca3af', 'pointer-events:none',
-        'display:grid', 'grid-template-columns:repeat(10,1fr)', 'gap:4px', 'padding:6px',
-        'font:11px/1.4 system-ui,sans-serif', 'color:#111827', 'text-align:center',
+        'display:flex', 'flex-direction:column', 'gap:5px', 'padding:5px 3px',
+        'font:13px/1 system-ui,sans-serif', 'color:#111827', 'text-align:center', 'box-sizing:border-box',
       ].join(';');
-      const keys = ['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ', 'ㅅ', 'ㅛ', 'ㅕ', 'ㅑ', 'ㅐ', 'ㅔ',
-        'ㅁ', 'ㄴ', 'ㅇ', 'ㄹ', 'ㅎ', 'ㅗ', 'ㅓ', 'ㅏ', 'ㅣ', ''];
-      kbEl.innerHTML = keys.map((k) => '<div style="background:#f9fafb;border-radius:4px;padding:6px 0">' + k + '</div>').join('');
+      const row = (keys, h) => '<div style="display:flex;gap:5px;flex:1 1 0;height:' + h + 'px">'
+        + keys.map((k) => '<div style="flex:1 1 0;background:#f9fafb;border-radius:5px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 #9ca3af">' + k + '</div>').join('')
+        + '</div>';
+      kbEl.innerHTML = row(['‹', '›', '⌄', '완료'], 34)
+        + row(['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ', 'ㅅ', 'ㅛ', 'ㅕ', 'ㅑ', 'ㅐ', 'ㅔ'], 0)
+        + row(['ㅁ', 'ㄴ', 'ㅇ', 'ㄹ', 'ㅎ', 'ㅗ', 'ㅓ', 'ㅏ', 'ㅣ'], 0)
+        + row(['⇧', 'ㅋ', 'ㅌ', 'ㅊ', 'ㅍ', '⌫'], 0)
+        + row(['123', '🌐', ' ', '↵'], 0);
       doc.body.appendChild(kbEl);
     }
     kbEl.style.height = px + 'px';
