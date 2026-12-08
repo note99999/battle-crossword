@@ -252,6 +252,13 @@ node tools/check_puzzles.js
 - 썸네일을 다시 만들려면 `python3 tools/gen_og_thumb.py` (Python Pillow 필요).
 - JavaScript 키는 브라우저에 공개되는 값이라 저장소에 올라가도 된다. REST API 키·Admin 키는 넣지 않는다.
 
+### 선택 카카오 로그인 (`js/sb.js` · Supabase) — 콘솔 설정이 먼저다
+- 게임 안에는 로그인 없이 도는 익명 계정이 이미 있고, 카카오 로그인은 그 계정에 카카오를 붙이는 **선택** 기능이다.
+- Supabase: `Authentication > Providers > Kakao` Enabled, REST API 키 + Client Secret, **Allow users without an email ON**, `Authentication > Sign In / Providers`에서 **Manual linking ON**, Redirect URL에 `https://battle-crossword.pages.dev/**`.
+- 카카오 콘솔: 카카오 로그인 ON, Redirect URI `https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/callback`, Client Secret 사용.
+- ⚠️ **Supabase는 카카오에 `account_email profile_image profile_nickname` 세 가지를 항상 같이 요청한다** (`internal/api/provider/kakao.go`에 고정, `scopes` 옵션은 뒤에 덧붙이기만 한다). 카카오 앱 동의항목에 이 셋이 없으면 로그인 화면 대신 **KOE205(설정하지 않은 동의 항목)** 오류가 난다. → 카카오 콘솔 > 카카오 로그인 > 동의항목에서 **프로필 사진**, **카카오계정(이메일)**을 켜야 한다(이메일은 비즈 앱 전환 필요).
+- 브라우저 쪽: `linkIdentity`(지금 기기 기록을 카카오에 붙임) → 실패로 `identity_already_exists`가 오면 `signInWithOAuth`(다른 폰 기록 불러오기). 돌아온 `?code=`는 `exchangeCodeForSession()`으로 직접 처리한다(`detectSessionInUrl: false`, `flowType: 'pkce'`).
+
 ### CPU 속도 (`js/bots.js`의 `BOT_LEVELS`)
 - `secPerLetter: [최소, 최대]` 모르는 글자 하나당 걸리는 시간(초). 숫자를 키우면 느려진다.
 
