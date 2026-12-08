@@ -15,6 +15,7 @@
   python3 tests/test_share_card_ui.py
 """
 import pathlib
+import re
 import struct
 import sys
 
@@ -99,7 +100,7 @@ def main():
     check("온라인 승리 설명", "방금 ${n}명 대결 이겼음 ㅋㅋ 한 판 붙자" in APP)
     check("공동 1위 문구", "🤝 ${score}점 공동 1위" in APP and "방금 아깝게 비겼음 ㅋㅋ 들어와 봐" in APP)
     check("패배 문구", "😤 ${score}점 · ${rank}위" in APP and "이 점수 깰 수 있냐?" in APP)
-    check("AI·싱글 문구", "🏆 ${score}점 찍음" in APP and "1분 낱말 대결 한 판 할 사람?" in APP)
+    check("AI·싱글 문구", "🏆 ${score}점 찍음" in APP and "3분 낱말 대결 한 판 할 사람?" in APP)
     check("방 초대 버튼 = 지금 바로 붙기", '"지금 바로 붙기"' in APP)
     check("일반 공유 버튼 = 나도 해보기", APP.count("나도 해보기") >= 2, APP.count("나도 해보기"))
     for old in ["이 방에서 나와 대결", "너라면 이길 수 있어", "친구 ${n - 1}명 제치고", "나도 도전하기", "플레이하기"]:
@@ -128,8 +129,9 @@ def main():
     check("버튼 글자 잠깐 바꾸기", "function flashButtonLabel(" in APP and "1500" in APP)
     check("복사 완료 문구", "✅ 복사 완료!" in APP)
     check("복사 성공 때만 버튼 글자를 바꾼다", "if (ok) flashButtonLabel(btn" in APP)
-    check("복사 버튼 세 곳 모두 버튼을 넘긴다", APP.count("copyResultShare(copyText,") == 3 and APP.count("e.currentTarget") >= 3,
-          APP.count("e.currentTarget"))
+    # 배틀·싱글은 서버 RP를 붙인 글(withServerRp)을, 타임어택은 copyText 를 그대로 넘긴다
+    copy_calls = re.findall(r"copyResultShare\([^\n]*e\.currentTarget\)", APP)
+    check("복사 버튼 세 곳 모두 버튼을 넘긴다", len(copy_calls) == 3, copy_calls)
 
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")

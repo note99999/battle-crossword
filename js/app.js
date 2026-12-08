@@ -520,13 +520,16 @@
     }
     return id;
   }
+  // 돌려주는 ticket.rp = 서버가 이 판에 준 RP (응답 전·실패면 null). 결과 자랑 복사가 이 값만 쓴다
   function recordCloudMatch(info) {
-    if (!window.SB) return;
+    const ticket = { rp: null };
+    if (!window.SB) return ticket;
     const clientMatchId = clientMatchIdFor(info);
     window.SB.whenReady(async (api) => {
       const res = await api.submitMatch(Object.assign({}, info, { clientMatchId }));
       if (res && res.ok) {
         const row = res.row || {};
+        if (Number.isFinite(Number(row.rp_delta))) ticket.rp = Math.max(0, Math.floor(Number(row.rp_delta)));
         if (row.flag === "too_fast") {
           toast("너무 빨리 끝나 이 판은 랭킹 점수에 안 들어갔어요");
         } else if (row.flag === "daily_cap") {
@@ -540,6 +543,7 @@
       }
       await api.saveProfile(cloudSnapshot());
     });
+    return ticket;
   }
   // 서버가 계산한 RP·승패·최고 점수를 이 기기 기록의 정본으로 삼는다.
   // addProfile 로 이미 더해 둔 로컬 값에 다시 더하지 않고 '덮어쓰기'만 한다 (이중 합산 방지)
@@ -1667,13 +1671,13 @@
   }
 
   // 배틀(CPU·AI·친구와 대전) 결과 자랑 글
-  function battleShareText(res, rpDelta) {
+  // RP는 여기서 넣지 않는다 — 복사 버튼을 누를 때 서버가 확인해 준 값만 Share.withRp 로 붙인다
+  function battleShareText(res) {
     if (!Share) return "";
     const score = (S.me && S.me.score) || 0;
     const clears = (S.me && S.me.roundClears) || 0;
     const round = S.race ? S.race.round : 0;
-    const rp = Math.max(0, Number(rpDelta) || 0);
-    const title = `배틀 가로세로 · ${battleModeLabel()} ${OUTCOME_KO[res.outcome] || "결과"}${rp ? ` (+${rp} RP)` : ""}`;
+    const title = `배틀 가로세로 · ${battleModeLabel()} ${OUTCOME_KO[res.outcome] || "결과"}`;
     const summary = `${Share.num(score)}점` + (round > 1 ? ` · ROUND ${round}` : "") + (clears ? ` · 클리어 ${clears}번` : "");
     return Share.shareText({ title, summary, rows: resultRows() });
   }
@@ -1687,11 +1691,10 @@
   }
 
   // 싱글 자유 모드 퍼즐 완성
-  function singleShareText(clearTotal, rpDelta) {
+  function singleShareText(clearTotal) {
     if (!Share) return "";
     const words = (S.board && S.board.words.length) || 0;
-    const rp = Math.max(0, Number(rpDelta) || 0);
-    const title = `배틀 가로세로 · 싱글 자유 퍼즐 완성${rp ? ` (+${rp} RP)` : ""}`;
+    const title = "배틀 가로세로 · 싱글 자유 퍼즐 완성";
     const summary = `단어 ${words}개 모두 맞힘 · 누적 ${Share.num(clearTotal)}개 클리어`;
     return Share.shareText({ title, summary, rows: resultRows() });
   }
@@ -1733,6 +1736,11 @@
       btn.textContent = btn.dataset.origLabel;
       delete btn.dataset.origLabel;
     }, ms);
+  }
+
+  // 서버가 확인해 준 RP만 제목 끝에 붙인다 (응답 전·실패·0이면 RP 없이)
+  function withServerRp(text, ticket) {
+    return Share && ticket ? Share.withRp(text, ticket.rp) : text;
   }
 
   // 결과 자랑 복사 버튼 → 복사하고 토스트·버튼 글자로 알린다
@@ -1822,6 +1830,7 @@
     const res = computeResult();
     const race = S.race;
     let rpDelta = 0;
+    let ticket = null; // 서버가 이 판에 준 RP (복사 글에 쓴다)
     Sound.setBgmScene("lobby"); // 결과 화면부터는 로비 음악
     if (record) {
       const rpBefore = rankInfo(readProfile()).pts;
@@ -1835,7 +1844,7 @@
       const hasBot = S.players.some((p) => p.isBot);
       const mode = online ? (hasBot ? aiMode(ON.rmode) : ON.rmode) : aiMode(S.mode);
       rpDelta = rankInfo(readProfile()).pts - rpBefore;
-      recordCloudMatch({
+      ticket = recordCloudMatch({
         mode,
         topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || raceTheme(),
         score: myScore,
@@ -1876,9 +1885,10 @@
         : { label: "홈으로", onClick: goHome },
       secondary2: online ? { label: "방 나가기", onClick: goHome } : null,
     });
-    const copyText = battleShareText(res, rpDelta);
+    // 글은 지금 판으로 미리 만들어 두고, RP는 누르는 순간 서버 응답이 와 있으면 붙인다
+    const copyText = battleShareText(res);
     $("resShareBtn").onclick = () => shareResult(res);
-    $("resCopyBtn").onclick = (e) => copyResultShare(copyText, online ? "battle_online" : "battle_ai", e.currentTarget);
+    $("resCopyBtn").onclick = (e) => copyResultShare(withServerRp(copyText, ticket), online ? "battle_online" : "battle_ai", e.currentTarget);
     if (online) ON.againIds = new Set();
   }
 
@@ -1927,7 +1937,7 @@
         : "방금 한 판 했는데 이 점수 깰 수 있냐?";
     } else {
       title = win ? `🏆 ${score}점 찍음` : `${draw ? "🤝" : "😤"} ${score}점 나옴`;
-      desc = "1분 낱말 대결 한 판 할 사람?";
+      desc = "3분 낱말 대결 한 판 할 사람?";
     }
     shareToKakao({
       url: inRoom ? inviteUrl() : sharePageUrl(),
@@ -2021,11 +2031,12 @@
     const hintsUsed = S.board.hinted.size;
     const counted = hintsUsed <= hintLimit;
     let rpDelta = 0;
+    let ticket = null;
     if (counted) {
       const rpBefore = rankInfo(readProfile()).pts;
       addProfile({ clears: 1 });
       rpDelta = rankInfo(readProfile()).pts - rpBefore;
-      recordCloudMatch({
+      ticket = recordCloudMatch({
         mode: "single",
         topic: puzzle.themeId,
         score: 0,
@@ -2048,8 +2059,8 @@
       primary: { label: "🎲 새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
-    const copyText = singleShareText(clears.total, rpDelta);
-    $("resCopyBtn").onclick = (e) => copyResultShare(copyText, "single", e.currentTarget);
+    const copyText = singleShareText(clears.total);
+    $("resCopyBtn").onclick = (e) => copyResultShare(withServerRp(copyText, ticket), "single", e.currentTarget);
   }
 
   // 지금 퍼즐을 버리고 새로 짤 때, 풀던 게 있으면 먼저 물어본다
@@ -3610,9 +3621,9 @@
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
   const SHARE_TITLE = "배틀 가로세로";
-  const SHARE_DESC = "1분 낱말 대결 한 판. 친구랑 붙어보자";
+  const SHARE_DESC = "3분 낱말 대결 한 판. 친구랑 붙어보자";
   // 새 파일명(og-card-v4)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
-  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ab";
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ac";
   const SHARE_IMG_W = 1200;
   const SHARE_IMG_H = 630;
 
