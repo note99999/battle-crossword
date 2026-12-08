@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>키보드 화면 시뮬레이터 (개발용)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; padding: 8px; background: #0b0f16; color: #cbd5e1; font: 12px/1.4 system-ui, sans-serif; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  button { padding: 6px 10px; border-radius: 8px; border: 1px solid #334; background: #1a2230; color: #e2e8f0; font: inherit; }
+  iframe { border: 1px solid #445; display: block; background: #000; }
+  pre { white-space: pre-wrap; margin: 8px 0 0; font: 11px/1.45 ui-monospace, monospace; color: #93c5fd; }
+</style>
+</head>
+<body>
+<!-- 폰 키보드가 올라온 화면을 390×430 으로 재현하는 개발용 페이지.
+     게임을 390×874 로 띄운 뒤(입력창이 포커스된 상태) 프레임 높이를 430 으로 줄이면
+     js/viewport.js 가 실제와 같은 조건으로 body.kb-open 을 켠다. -->
+<div class="row">
+  <button id="single" type="button">1. 싱글 타임어택 시작</button>
+  <button id="battle" type="button">1b. AI 1:1 배틀 시작</button>
+  <button id="open" type="button">2. 키보드 올림 (390×430)</button>
+  <button id="open520" type="button">2b. 키보드 올림 (390×520)</button>
+  <button id="close" type="button">3. 키보드 내림 (390×874)</button>
+  <button id="measure" type="button">4. 측정</button>
+</div>
+<div><iframe id="sim" width="390" height="874" title="게임 화면"></iframe></div>
+<pre id="out">준비 중…</pre>
+<script>
+(function () {
+  const W = 390, H = 874, KB = 430;
+  const KB2 = 520;
+  const f = document.getElementById('sim');
+  const out = document.getElementById('out');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const d = () => f.contentDocument;
+  const w = () => f.contentWindow;
+
+  function log(t) { out.textContent = t; }
+
+  async function boot() {
+    const res = await fetch('/index.html', { cache: 'no-store' });
+    let html = await res.text();
+    // 레이아웃만 볼 것이라 서버(익명 로그인) 쪽은 끈다
+    html = html.replace(/<script[^>]*supabase-js[^>]*>\s*<\/script>/i, '');
+    html = html.replace('<head>', '<head><base href="/">');
+    f.srcdoc = html;
+    await new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 5000); });
+    await wait(600);
+    log('ready');
+  }
+
+  async function start(mode) {
+    const doc = d();
+    doc.querySelector('[data-home="single"]').click();
+    await wait(350);
+    doc.querySelector('[data-smode="' + mode + '"]').click();
+    await wait(4500);
+    log('started ' + mode + ' · body=' + doc.body.className);
+  }
+
+  document.getElementById('single').onclick = () => start('race');
+  document.getElementById('battle').onclick = () => start('duel');
+
+  document.getElementById('open').onclick = async () => {
+    const doc = d();
+    f.height = KB; f.style.height = KB + 'px';
+    await wait(150);
+    // 폰에서는 입력창이 포커스된 채로 키보드가 올라온다 (이 페이지 버튼을 누르면 포커스가 빠지므로 다시 넣어 준다)
+    doc.getElementById('answerInput').focus();
+    await wait(900);
+    log('kb open · body=' + doc.body.className + ' · vv=' + Math.round(w().visualViewport.height));
+  };
+
+  document.getElementById('open520').onclick = async () => {
+    const doc = d();
+    f.height = KB2; f.style.height = KB2 + 'px';
+    await wait(150);
+    doc.getElementById('answerInput').focus();
+    await wait(900);
+    log('kb open · body=' + doc.body.className + ' · vv=' + Math.round(w().visualViewport.height));
+  };
+
+  document.getElementById('close').onclick = async () => {
+    const doc = d();
+    doc.getElementById('answerInput').blur();
+    f.height = H; f.style.height = H + 'px';
+    await wait(1000);
+    log('kb closed · body=' + doc.body.className);
+  };
+
+  document.getElementById('measure').onclick = async () => {
+    const doc = d(), win = w();
+    // 이 페이지 버튼을 누르면 포커스가 빠져 키보드 상태가 풀린다. 다시 입력창으로 넣고 잰다
+    doc.getElementById('answerInput').focus();
+    await wait(350);
+    const box = (sel) => {
+      const el = doc.querySelector(sel);
+      if (!el) return '×';
+      const r = el.getBoundingClientRect();
+      const cs = win.getComputedStyle(el);
+      return Math.round(r.width) + '×' + Math.round(r.height) + (cs.display === 'none' ? ' none' : '');
+    };
+    const grid = doc.getElementById('grid').getBoundingClientRect();
+    const rows = ['.bar', '.race-hud', '.battle-top', '.scoreboard', '.item-bar', '.clue-banner', '.answer-section', '.answer-tools', '.grid-wrapper'];
+    const lines = rows.map((s) => s + ' ' + box('#screenGame ' + s));
+    lines.push('grid ' + Math.round(grid.width) + '×' + Math.round(grid.height));
+    lines.push('cell ' + box('#grid .grid-cell'));
+    lines.push('screen scrollH ' + doc.getElementById('screenGame').scrollHeight + ' clientH ' + doc.getElementById('screenGame').clientHeight);
+    lines.push('body ' + doc.body.className + ' · vv ' + Math.round(win.visualViewport.height));
+    out.textContent = lines.join('\n');
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>

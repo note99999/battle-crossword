@@ -2623,6 +2623,25 @@ html {
   border-bottom-color: var(--accent);
 }
 
+/* 풋터 안의 버튼(서버 기록 삭제) — 링크와 같은 모양·같은 탭 크기 */
+.home-footer .footer-link {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  margin: 0;
+  padding: 4px 2px;
+  font: inherit;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.home-footer .footer-link:hover,
+.home-footer .footer-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
 .home-footer .dot {
   color: var(--card-border);
 }
@@ -3016,9 +3035,19 @@ html {
 
 /* ================= 가상 키보드가 올라왔을 때 (body.kb-open) =================
    js/viewport.js 가 visualViewport 높이를 --vv-h 에 넣고 body.kb-open 을 켠다.
-   화면을 키보드 위 실제 가용 영역에 고정하고, 남는 만큼 7×7 판을 줄여
-   상단 HUD · 뜻풀이 · 입력창 · 판 전체가 한 화면에 다 보이게 한다.
-   키보드가 닫히면 이 규칙은 하나도 적용되지 않는다 (평상시 UI 그대로). */
+   폰에서는 판을 푸는 동안 입력창이 계속 포커스를 잡고 있어서 키보드가 거의 늘 떠 있다.
+   그래서 "키보드가 올라온 상태"가 곧 게임 화면이고, 그 높이(보통 360~520px) 안에서
+   [뜻풀이 + 입력창(확인) + 7×7 판] 이 최대한 크게 보여야 한다.
+
+   화면을 6줄 grid 로 다시 짠다 (키보드가 올라온 동안만):
+     ① 미니바  : 뒤로가기 + 모드명 + 남은시간·라운드·점수 (BGM·소리·모드전환·주제칩은 숨김)
+     ② 뜻풀이  : 지금 단어의 뜻 (최대 2줄)
+     ③ 점수판  : 배틀일 때만. 미니보드를 빼고 이름+점수 한 줄
+     ④ 아이템  : 배틀일 때만. 아이콘만 (이름 숨김)
+     ⑤ 입력    : 정답 입력 + 확인, 오른쪽에 '힌트 / 다음 단어'를 붙여 한 줄로
+     ⑥ 판      : 남는 높이 전부 (js 가 --grid-px 계산)
+   키보드를 내리면 이 규칙은 하나도 적용되지 않는다 (평상시 UI 그대로). */
+
 body.kb-open {
   position: fixed;
   top: var(--vv-top, 0px);
@@ -3026,160 +3055,196 @@ body.kb-open {
   right: 0;
   height: var(--vv-h, 100%);
   min-height: 0;
-  padding: 5px 8px;
+  padding: 4px 6px;
   overflow: hidden;
   justify-content: flex-start;
 }
 
 body.kb-open #screenGame {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-rows: 26px auto auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "back title hud"
+    "clue clue clue"
+    "score score score"
+    "items items items"
+    "ans ans ans"
+    "board board board";
+  gap: 3px;
   height: 100%;
-  gap: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-/* ---- 상단 바 · HUD ---- */
-body.kb-open #screenGame .bar {
-  grid-template-columns: 30px minmax(0, 1fr) auto;
-  gap: 6px;
+/* 상단 바·머리 묶음은 겉포장을 없애 자식들이 위 grid 칸에 바로 앉게 한다 */
+body.kb-open #screenGame .bar,
+body.kb-open #singleHeader,
+body.kb-open #battleHeader {
+  display: contents;
 }
 
-body.kb-open #screenGame .bar .icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 14px;
+/* ---- ① 미니바 ---- */
+body.kb-open #screenGame .bar #gameBack {
+  grid-area: back;
+  align-self: center;
+  justify-self: start;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 13px;
 }
 
 body.kb-open #screenGame .bar h2 {
-  font-size: 12.5px;
+  grid-area: title;
+  align-self: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: left;
+  color: var(--text-muted);
 }
 
-body.kb-open #screenGame .header-stack {
-  gap: 4px;
-}
-
-body.kb-open #screenGame .single-mode-seg {
+/* BGM·소리 버튼은 키보드가 올라온 동안 숨긴다 */
+body.kb-open #screenGame .bar .sound-group {
   display: none;
 }
 
-body.kb-open #screenGame .stats-row {
-  gap: 4px;
-}
-
-body.kb-open #screenGame .stat-pill {
-  padding: 2px 8px;
-  font-size: 11px;
-}
-
+/* 모드 전환·푼 퍼즐 수·주제칩은 판을 푸는 동안 필요 없다 */
+body.kb-open #screenGame .single-mode-seg,
+body.kb-open #screenGame .stats-row,
 body.kb-open #screenGame .theme-chips {
-  gap: 4px;
-  padding: 0 0 2px;
+  display: none;
 }
 
-body.kb-open #screenGame .theme-chip {
-  padding: 3px 8px;
-  font-size: 10.5px;
-}
-
+body.kb-open .race-hud,
 body.kb-open .battle-top {
-  gap: 4px;
+  grid-area: hud;
+  align-self: center;
+  justify-self: end;
+  gap: 3px;
+  flex-wrap: nowrap;
 }
 
 body.kb-open .timer {
-  padding: 1px 8px;
-  border-radius: 9px;
-  font-size: 16px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 14px;
 }
 
-body.kb-open .hint-left {
-  font-size: 11px;
-}
-
-body.kb-open .battle-rounds .race-pill {
-  padding: 2px 6px;
-  font-size: 9px;
-}
-
-body.kb-open .battle-rounds .race-pill b {
-  font-size: 11px;
-}
-
-body.kb-open .race-hud {
-  gap: 4px;
-}
-
-body.kb-open .race-hud .timer {
-  padding: 1px 8px;
-  font-size: 15px;
+body.kb-open .battle-rounds {
+  gap: 3px;
 }
 
 body.kb-open .race-pill {
-  padding: 2px 6px;
-  font-size: 9px;
+  padding: 1px 5px;
+  gap: 2px;
+  font-size: 8.5px;
 }
 
 body.kb-open .race-pill b {
-  font-size: 11px;
+  font-size: 10px;
+}
+
+/* 배틀 힌트 개수는 아래 입력줄의 '💡 힌트 (2)' 버튼에 이미 있어서 미니바에서는 뺀다
+   (좁은 폭에서 '힌트 2번'이 잘려 나가는 것도 막는다) */
+body.kb-open .hint-left {
+  display: none;
 }
 
 body.kb-open .emote-toggle {
-  width: 26px;
-  height: 26px;
-  font-size: 13px;
-}
-
-/* 점수판: 미니보드·글자를 줄여 한 줄 높이를 30px 안쪽으로 */
-body.kb-open .scoreboard {
-  gap: 4px;
-}
-
-body.kb-open .score-chip {
-  column-gap: 4px;
-  padding: 2px 4px;
-  border-radius: 9px;
-}
-
-body.kb-open .score-chip .sc-mid {
   width: 24px;
-  max-width: 24px;
+  height: 24px;
+  font-size: 12px;
 }
 
-body.kb-open .score-chip .sc-score {
-  font-size: 13px;
+/* ---- ② 뜻풀이 ---- */
+body.kb-open .clue-banner {
+  grid-area: clue;
+  min-height: 0;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 10px;
 }
 
-body.kb-open .score-chip .sc-name {
-  font-size: 9px;
+body.kb-open .clue-header {
+  padding: 1px 7px;
+  font-size: 9.5px;
 }
 
+body.kb-open .clue-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+body.kb-open .dir-toggle-btn {
+  padding: 3px 7px;
+  border-radius: 8px;
+  font-size: 9.5px;
+}
+
+/* ---- ③ 점수판 (배틀): 미니보드 없이 이름+점수 한 줄 ---- */
+body.kb-open .scoreboard {
+  grid-area: score;
+  align-self: stretch;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 기본은 grid(미니보드+이름+점수 2줄)라, 키보드 위에서는 flex 한 줄로 바꿔야 한다 */
+body.kb-open .score-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 7px;
+  border-radius: 8px;
+}
+
+body.kb-open .score-chip .sc-mid,
 body.kb-open .score-chip .avatar-badge,
 body.kb-open .score-chip .avatar-emoji,
 body.kb-open .score-chip .rank-badge {
   display: none;
 }
 
-body.kb-open .score-chip .sc-score .pclear,
-body.kb-open .score-chip .sc-score .combo {
-  font-size: 8px;
+body.kb-open .score-chip .sc-name {
+  font-size: 9.5px;
+}
+
+body.kb-open .score-chip .sc-score {
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 body.kb-open .team-total-box {
-  padding: 3px 8px;
-  font-size: 10.5px;
+  padding: 2px 6px;
+  font-size: 10px;
 }
 
 body.kb-open .team-total-box b {
-  font-size: 13px;
+  font-size: 12px;
 }
 
+/* ---- ④ 아이템 (배틀): 아이콘만 ---- */
 body.kb-open .item-bar {
-  gap: 4px;
+  grid-area: items;
+  align-self: stretch;
+  gap: 3px;
 }
 
 body.kb-open .item-slot {
-  padding: 2px;
+  padding: 1px 3px;
   border-radius: 7px;
 }
 
@@ -3191,73 +3256,68 @@ body.kb-open .item-slot .it-name {
   display: none;
 }
 
-/* ---- 뜻풀이 배너 ---- */
-body.kb-open .clue-banner {
-  min-height: 0;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: 12px;
-}
-
-body.kb-open .clue-header {
-  padding: 2px 7px;
-  font-size: 10px;
-}
-
-body.kb-open .clue-desc {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 1.25;
-}
-
-body.kb-open .dir-toggle-btn {
-  padding: 4px 8px;
-  font-size: 10px;
-}
-
-/* ---- 정답 입력 ---- */
+/* ---- ⑤ 입력: 입력칸 + 확인, 오른쪽에 힌트 / 다음 단어 ---- */
 body.kb-open .answer-section {
+  grid-area: ans;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 4px;
+}
+
+body.kb-open .answer-row {
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 4px;
 }
 
 body.kb-open #answerInput {
-  padding: 7px 10px;
-  border-width: 1.5px;
-  border-radius: 10px;
+  padding: 5px 8px;
+  border-width: 2px;
+  border-radius: 9px;
   font-size: 16px;
+  letter-spacing: 1px;
 }
 
 body.kb-open .submit-btn {
-  padding: 0 14px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
 }
 
 body.kb-open .answer-tools {
-  gap: 4px;
+  flex: 0 0 auto;
+  gap: 3px;
 }
 
 body.kb-open .answer-tools .action-btn {
-  padding: 4px 3px;
-  font-size: 11px;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font-size: 10.5px;
+  border-radius: 7px;
 }
 
-/* ---- 퍼즐판: 남는 세로 공간에 맞춘 정사각형 (js 가 --grid-px 계산) ---- */
+/* 새 퍼즐은 키보드 위에서 급하지 않다 */
+body.kb-open .answer-tools #resetBtn {
+  display: none;
+}
+
+/* ---- ⑥ 판: 남는 높이 전부 (js 가 --grid-px 계산) ---- */
 body.kb-open .grid-wrapper {
-  flex: 1 1 0;
-  min-height: 140px;
-  padding: 4px;
-  border-radius: 12px;
+  grid-area: board;
+  min-height: 0;
+  padding: 3px;
+  border-radius: 10px;
 }
 
+/* 판 크기는 높이로 정하고 aspect-ratio 로 정사각형을 보장한다.
+   js 가 --grid-px 를 잠깐 예전 값으로 두어도(레이아웃이 아직 확정되기 전)
+   판이 가로로 늘어나지 않는다. --grid-px 는 '지금 판 크기'로 계속 갱신된다. */
 body.kb-open .crossword-grid {
-  width: var(--grid-px, 100%);
-  height: var(--grid-px, 100%);
+  width: auto;
+  height: min(var(--grid-px, 100%), 100%);
   max-width: 100%;
   max-height: 100%;
+  aspect-ratio: 1;
   gap: 3px;
 }
 
@@ -3277,41 +3337,11 @@ body.kb-open .clues-drawer {
   display: none;
 }
 
-/* 아주 낮은 화면(작은 폰 + 큰 키보드): 판이 우선이라 아이템 줄·모드 전환은 접는다.
+/* 아주 낮은 화면(작은 폰 + 큰 키보드)에서는 점수판·아이템 줄까지 접어 판에 자리를 준다.
    키보드를 내리면 바로 돌아온다. */
-body.kb-open.kb-tight #screenGame .item-bar {
+body.kb-open.kb-tight .scoreboard,
+body.kb-open.kb-tight .item-bar {
   display: none;
-}
-
-body.kb-open.kb-tight .clue-banner {
-  padding: 3px 8px;
-}
-
-body.kb-open.kb-tight .clue-desc {
-  font-size: 11.5px;
-}
-
-body.kb-open.kb-tight #screenGame .stats-row {
-  display: none;
-}
-
-/* 아주 낮은 화면에서는 점수판의 미니보드까지 접고 이름·점수만 한 줄로 (판 자리를 더 준다) */
-body.kb-open.kb-tight .score-chip {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "name score";
-  padding: 1px 5px;
-}
-
-body.kb-open.kb-tight .score-chip .sc-mid {
-  display: none;
-}
-
-body.kb-open.kb-tight .score-chip .sc-name {
-  font-size: 9.5px;
-}
-
-body.kb-open.kb-tight .score-chip .sc-score {
-  font-size: 12px;
 }
 
   </style>
@@ -3381,6 +3411,8 @@ body.kb-open.kb-tight .score-chip .sc-score {
       <a href="https://battle-crossword.pages.dev/guide">게임 가이드</a>
       <span class="dot" aria-hidden="true">·</span>
       <a href="https://battle-crossword.pages.dev/privacy">개인정보처리방침</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <button class="footer-link" id="deleteServerDataBtn" type="button">서버 기록 삭제</button>
     </footer>
   </section>
 
@@ -3817,11 +3849,56 @@ window.BCW_CONFIG = {
     const m = (user && user.user_metadata) || {};
     return String(m.email || (user && user.email) || "").trim();
   };
-  // 화면에 보여 줄 계정 이름: Google은 이메일이 가장 알아보기 쉽고, 카카오는 닉네임이다
+
+  // ---------- 이름 정리 (이메일은 공개 닉네임으로 쓰지 않는다) ----------
+  // 소셜 로그인 뒤 닉네임을 자동으로 채우면 Google은 이메일 주소가 들어오기 쉽다.
+  // 이메일·이메일 앞부분(@ 앞)은 공개 닉네임(점수판·대기실·랭킹)에 절대 쓰지 않는다.
+  const EMAIL_RE = /[^\s@]+@[^\s@]+/;
+  const cleanName = (v) =>
+    String(v == null ? "" : v)
+      .replace(/[\u0000-\u001f\u007f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const emailLocalOf = (user) => {
+    const mail = cleanName(metaEmail(user));
+    const at = mail.indexOf("@");
+    return at > 0 ? mail.slice(0, at) : "";
+  };
+  // 이메일 자체이거나, 이 계정 이메일의 @ 앞부분과 같은 값인가
+  const isEmailLike = (v, user) => {
+    const s = cleanName(v);
+    if (!s) return false;
+    if (s.indexOf("@") >= 0 || EMAIL_RE.test(s)) return true;
+    const local = emailLocalOf(user);
+    return !!local && s.toLowerCase() === local.toLowerCase();
+  };
+  // 본인 화면에만 보이는 이메일은 앞 두 글자만 남기고 가린다 (예: sa***@gmail.com)
+  const maskEmail = (mail) => {
+    const m = cleanName(mail);
+    const at = m.indexOf("@");
+    if (at <= 0) return "";
+    const local = m.slice(0, at);
+    return local.slice(0, Math.min(2, local.length)) + "***" + m.slice(at);
+  };
+  // 화면에 보여 줄 계정 이름: 카카오는 닉네임, Google은 가린 이메일 (본인 화면 전용)
   const displayName = (user) => {
-    const mail = metaEmail(user);
-    if (mail && hasProvider(user, "google")) return mail.slice(0, 40);
-    return metaName(user).slice(0, 12);
+    const name = cleanName(metaName(user));
+    if (name && !isEmailLike(name, user)) return name.slice(0, 12);
+    const masked = maskEmail(metaEmail(user));
+    if (masked) return masked.slice(0, 40);
+    return cleanName(metaName(user)).slice(0, 12);
+  };
+  // 자동으로 채울 공개 닉네임 후보.
+  //  · 카카오 닉네임처럼 공개용으로 스스로 정해 둔 이름만 쓴다 (카카오 닉네임은 원래 공개되는 이름이다)
+  //  · Google 이름은 계정 주인의 실명일 수 있어 공개 점수판·랭킹에 자동으로 올리지 않는다
+  //  · 이메일·이메일 앞부분은 절대 쓰지 않고, 쓸 이름이 없으면 기본 랜덤 닉네임(도전자0000)
+  const randomNickname = () => "도전자" + String(1000 + Math.floor(Math.random() * 9000));
+  const suggestNicknameFor = (user) => {
+    if (hasProvider(user, "kakao")) {
+      const name = cleanName(metaName(user));
+      if (name && !isEmailLike(name, user)) return name.slice(0, 8);
+    }
+    return randomNickname();
   };
 
   // 인증 에러에서 코드만 뽑는다 (supabase-js는 error.code / error.details.code 둘 다 쓴다)
@@ -3902,6 +3979,15 @@ window.BCW_CONFIG = {
   SB.getLinkedName = () => SB.linkedName || "";
   SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
+  // 이름 도우미 (js/app.js 가 닉네임 입력·자동 설정에 함께 쓴다)
+  SB.isEmailLike = (v) => isEmailLike(v, SB.authUser);
+  SB.randomNickname = () => randomNickname();
+  SB.suggestNickname = () => suggestNicknameFor(SB.authUser);
+  // 서버에 저장해도 되는 닉네임인가 — 이메일이면 '플레이어'로 바꿔 공개판에 남기지 않는다
+  SB.cleanNickname = (v) => {
+    const s = cleanName(v).slice(0, 12);
+    return !s || isEmailLike(s, SB.authUser) ? "플레이어" : s;
+  };
   // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
   SB.takeAuthEvent = () => {
     const ev = SB.authEvent;
@@ -4013,11 +4099,13 @@ window.BCW_CONFIG = {
       return { type: "error", code: "no-" + provider, provider, message: label + " 연결을 확인하지 못했어요" };
     }
     // 연결(link)은 같은 계정에 붙으므로 uuid가 그대로다. uuid가 바뀌었으면 다른 계정으로 로그인된 것
+    // nickname = 계정 표시용(가린 이메일·카카오 닉네임), suggestNickname = 공개 닉네임 후보(이메일 제외)
     const nickname = displayName(user).slice(0, 40);
+    const suggested = suggestNicknameFor(user);
     if (intent && intent.fromId && user.id === intent.fromId) {
-      return { type: "linked", provider, nickname };
+      return { type: "linked", provider, nickname, suggestNickname: suggested };
     }
-    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname };
+    return { type: "switched", provider, fromId: (intent && intent.fromId) || null, nickname, suggestNickname: suggested };
   }
 
   SB.ready = connect().catch((e) => {
@@ -4118,16 +4206,57 @@ window.BCW_CONFIG = {
   };
   SB.kakaoSignOut = SB.authSignOut; // (예전 이름)
 
-  // 내 프로필 한 줄 (없으면 null)
-  SB.fetchProfile = async () => {
-    if (!SB.enabled) return null;
-    try {
-      const { data, error } = await SB.client.from(T_PROFILE).select(PROFILE_COLS).eq("id", SB.userId).maybeSingle();
-      if (error) return null;
-      return data || null;
-    } catch (e) {
-      return null;
+  // 네트워크가 잠깐 끊긴 경우를 한 번 더 시도하기 위한 도우미 (submit_match 재시도와 같은 규칙)
+  const RETRY_MS = 500;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const transientError = (e) => {
+    if (!e) return false;
+    const code = String(e.code || "");
+    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
+    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  };
+
+  // 내 프로필 조회 — 성공/실패를 구분해서 돌려준다.
+  //   { ok: true,  row }     서버가 답했다 (row 가 null 이면 이 계정은 아직 기록이 없다)
+  //   { ok: false, error }   서버가 답하지 못했다 (네트워크·권한·SDK)
+  // 실패를 "기록 없음"으로 뭉뚱그리면 이 기기 전적을 지우고 새 계정으로 덮어쓰게 되므로,
+  // 부르는 쪽(js/app.js)이 둘을 구분해 판단할 수 있게 한다.
+  SB.fetchProfileResult = async (opts) => {
+    if (!SB.enabled || !SB.client) return { ok: false, error: { code: "not-ready", message: "not-ready" } };
+    const tries = opts && opts.retry === false ? 1 : 2;
+    let lastError = null;
+    for (let attempt = 0; attempt < tries; attempt++) {
+      try {
+        const { data, error } = await SB.client.from(T_PROFILE).select(PROFILE_COLS).eq("id", SB.userId).maybeSingle();
+        if (!error) return { ok: true, row: data || null };
+        lastError = error;
+        if (!transientError(error)) return { ok: false, error };
+      } catch (e) {
+        lastError = e;
+      }
+      if (attempt + 1 < tries) await sleep(RETRY_MS);
     }
+    return { ok: false, error: lastError };
+  };
+  // 내 프로필 한 줄 (없거나 못 읽으면 null) — 랭킹 조회처럼 "없으면 없는 대로" 쓰는 곳용
+  SB.fetchProfile = async () => {
+    const res = await SB.fetchProfileResult({ retry: false });
+    return res.ok ? res.row : null;
+  };
+
+  // 서버 조회 결과로 이 기기 기록을 어떻게 할지 정한다 (js/app.js bootCloud 가 쓴다)
+  //  "error"  서버 조회 실패 — 로컬 기록을 그대로 두고 "복원 성공" 안내도 하지 않는다
+  //  "reset"  다른 계정으로 바뀌었고 그 계정에 기록이 없다 — 앞 계정 기록을 비우고 이 기기 기록을 올린다
+  //  "switch" 다른 계정으로 바뀌었고 그 계정에 기록이 있다 — 그 기록으로 바꾼다
+  //  "adopt"  이 기기가 새 기기(로컬이 비어 있음) — 서버에 쌓인 기록을 받아 온다
+  //  "upload" 이 기기 기록을 그대로 올린다
+  SB.syncPlan = (state) => {
+    const s = state || {};
+    if (!s.ok) return "error";
+    if (!s.row) return s.switched ? "reset" : "upload";
+    if (s.switched) return "switch";
+    if (s.localEmpty && (Number(s.row.rp) > 0 || Number(s.row.wins) > 0)) return "adopt";
+    return "upload";
   };
 
   // 서버(supabase/server_rp.sql)가 RP를 계산하는지. 함수가 아직 없으면 예전 방식으로 쓴다
@@ -4140,7 +4269,8 @@ window.BCW_CONFIG = {
     if (!SB.enabled) return false;
     const row = {
       id: SB.userId,
-      nickname: String((p && p.nickname) || "").trim().slice(0, 12) || "플레이어",
+      // 이메일은 공개 닉네임으로 올리지 않는다 (SB.cleanNickname → '플레이어')
+      nickname: SB.cleanNickname((p && p.nickname) || ""),
       avatar_id: String((p && p.avatarId) || "").slice(0, 24) || "baechu",
       updated_at: new Date().toISOString(),
     };
@@ -4167,18 +4297,32 @@ window.BCW_CONFIG = {
   //   성공  { ok: true,  row: { rp, rp_delta, wins, losses, draws, best_score, flag } }
   //   실패  { ok: false, reason: 'offline' | 'error' | 'no_function', row: null }
   //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 예전 DB(직접 쓰기로 대신함)
-  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
-  // (같은 판이 두 번 들어가도 서버 쪽 시간 제한이 두 번째를 RP 0으로 막아 이중 집계되지 않는다)
-  const RETRY_MS = 500;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const transientError = (e) => {
-    if (!e) return false;
-    const code = String(e.code || "");
-    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
-    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  // 한 판을 구분하는 고유 식별자(uuid). 같은 판을 다시 보내도 서버가 두 번 적립하지 않게 한다.
+  // 재시도·중복 호출에서도 같은 값을 쓰도록 submitMatch 안에서 한 번만 만든다.
+  const newMatchId = () => {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (e) {}
+    // 폴백(구형 WebView): uuid v4 모양
+    const hex = "0123456789abcdef";
+    let s = "";
+    for (let i = 0; i < 36; i++) {
+      if (i === 8 || i === 13 || i === 18 || i === 23) s += "-";
+      else if (i === 14) s += "4";
+      else if (i === 19) s += hex[(Math.floor(Math.random() * 4) + 8) & 15];
+      else s += hex[Math.floor(Math.random() * 16)];
+    }
+    return s;
   };
+  SB.newMatchId = newMatchId;
+  // 서버(matches.client_match_id)에 넣을 수 있는 모양으로만 남긴다 (uuid·짧은 영숫자)
+  const cleanMatchId = (v) => String(v == null ? "" : v).replace(/[^0-9a-zA-Z-]/g, "").slice(0, 64);
+
+  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
+  // 같은 판이 두 번 들어가도 client_match_id로 서버가 한 번만 적립한다.
   SB.submitMatch = async (m) => {
     if (!SB.enabled) return { ok: false, reason: "offline", row: null };
+    const clientMatchId = cleanMatchId(m && (m.clientMatchId || m.client_match_id)) || newMatchId();
     const args = {
       p_mode: String((m && m.mode) || "duel").slice(0, 24),
       p_topic: String((m && m.topic) || "random").slice(0, 32),
@@ -4186,6 +4330,7 @@ window.BCW_CONFIG = {
       p_clears: toInt(m && m.clears),
       p_result: String((m && m.result) || "").slice(0, 12),
       p_game_id: m && m.gameId ? String(m.gameId).slice(0, 40) : null,
+      p_client_match_id: clientMatchId,
     };
     let lastError = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -4193,7 +4338,7 @@ window.BCW_CONFIG = {
         const { data, error } = await SB.client.rpc("submit_match", args);
         if (noFunction(error)) {
           SB.serverRp = false;
-          await legacyAddMatch(m);
+          await legacyAddMatch(m, clientMatchId);
           return { ok: false, reason: "no_function", row: null };
         }
         if (!error) {
@@ -4211,8 +4356,9 @@ window.BCW_CONFIG = {
   };
 
   // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)
-  async function legacyAddMatch(m) {
-    const row = {
+  const missingColumn = (e) => !!e && (e.code === "42703" || e.code === "PGRST204" || /client_match_id/i.test(String(e.message || "")));
+  async function legacyAddMatch(m, clientMatchId) {
+    const base = {
       player_id: SB.userId,
       mode: String((m && m.mode) || "duel").slice(0, 24),
       topic: String((m && m.topic) || "random").slice(0, 32),
@@ -4221,12 +4367,32 @@ window.BCW_CONFIG = {
       rp_delta: Math.max(-99999, Math.min(99999, Math.floor(Number((m && m.rpDelta) || 0)))),
     };
     try {
-      const { error } = await SB.client.from(T_MATCH).insert(row);
-      return !error;
+      const { error } = await SB.client.from(T_MATCH).insert(Object.assign({}, base, { client_match_id: clientMatchId }));
+      if (!error) return true;
+      // 아직 client_match_id 열이 없는 DB면 그 열 없이 한 번 더
+      if (!missingColumn(error)) return false;
+      const retry = await SB.client.from(T_MATCH).insert(base);
+      return !retry.error;
     } catch (e) {
       return false;
     }
   }
+
+  // 내 서버 기록 삭제 — supabase/server_rp.sql 의 delete_my_data()
+  //   성공 { ok: true, matches, profile }
+  //   실패 { ok: false, reason: 'offline' | 'no_function' | 'error' }
+  SB.deleteMyData = async () => {
+    if (!SB.enabled || !SB.client) return { ok: false, reason: "offline" };
+    try {
+      const { data, error } = await SB.client.rpc("delete_my_data");
+      if (noFunction(error)) return { ok: false, reason: "no_function", error };
+      if (error) return { ok: false, reason: "error", error };
+      const row = (Array.isArray(data) ? data[0] : data) || {};
+      return { ok: true, matches: toInt(row.deleted_matches), profile: toInt(row.deleted_profile) };
+    } catch (e) {
+      return { ok: false, reason: "error", error: e };
+    }
+  };
 
   // 랭킹: RP 높은 순 상위 n명 + 내 기록 + 내 순위 + 참가자 수
   SB.leaderboard = async (n = 20) => {
@@ -8298,6 +8464,7 @@ class BotRunner {
   let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
   let open = false;
   let raf = 0;
+  let refitTimer = 0;
 
   function editing() {
     const el = document.activeElement;
@@ -8365,6 +8532,7 @@ class BotRunner {
         body.classList.remove("kb-tight");
         root.style.removeProperty("--vv-h");
         root.style.removeProperty("--vv-top");
+        clearTimeout(refitTimer);
         const grid = document.getElementById("grid");
         if (grid) grid.style.removeProperty("--grid-px");
         return;
@@ -8377,12 +8545,21 @@ class BotRunner {
     // 많이 줄었으면(예: 3인치대 화면 + 큰 키보드) 아이템 줄처럼 덜 급한 것을 접어 판 자리를 더 준다
     body.classList.toggle("kb-tight", h < TIGHT_H);
     if (window.scrollY) window.scrollTo(0, 0);
-    fitBoard();
+    refit();
   }
 
   function schedule() {
     if (raf) return;
     raf = requestAnimationFrame(apply);
+  }
+
+  // 키보드가 막 올라와 레이아웃이 바뀐 순간에는 줄 높이가 아직 확정되지 않아
+  // fitBoard 가 예전 높이로 판을 잡는다 (그러면 판이 가로로 늘어난다).
+  // 다음 프레임과 120ms 뒤에 한 번씩 더 재서 정사각형으로 맞춘다.
+  function refit() {
+    requestAnimationFrame(fitBoard);
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(fitBoard, 120);
   }
 
   // 공개: 화면 전환·판 다시 그리기 뒤에 바로 한 번 맞출 때 쓴다
@@ -8581,6 +8758,45 @@ class BotRunner {
 
   function nickname() {
     return (Store.get("bcw_name", "") || "").trim() || "나";
+  }
+  // 공개 닉네임(점수판·대기실·랭킹)에는 이메일을 쓰지 않는다.
+  //  · 입력칸에 이메일이 들어오면 저장하지 않고 이전 이름으로 되돌린다
+  //  · 자동으로 채울 때는 SB가 정리한 표시 이름 또는 기본 랜덤 닉네임(도전자0000)을 쓴다
+  let emailNameWarned = false;
+  function nameIsEmail(v) {
+    const s = String(v || "").trim();
+    if (!s) return false;
+    if (window.SB && window.SB.isEmailLike) return window.SB.isEmailLike(s);
+    return s.indexOf("@") >= 0;
+  }
+  function applyNameInput(el, raw) {
+    const v = String(raw || "").trim();
+    if (nameIsEmail(v)) {
+      // 입력하던 값을 되돌리고 이전 닉네임을 그대로 둔다 (저장도 서버 전송도 하지 않는다)
+      const keep = Store.get("bcw_name", "") || "";
+      el.value = keep;
+      if (el.id === "nickname") $("profileName").textContent = keep || "나";
+      if (!emailNameWarned) {
+        emailNameWarned = true;
+        toast("닉네임에는 이메일 주소를 쓸 수 없어요 · 다른 이름으로 정해 주세요", "var(--danger)");
+      }
+      return;
+    }
+    const name = v.slice(0, 8);
+    Store.set("bcw_name", name);
+    if (el.id === "nickname") $("profileName").textContent = name || "나";
+    pushCloud(1200);
+  }
+  // 입력칸은 maxlength=8 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
+  // "sanghuk7"(이메일 앞부분)로 잘라 버린다. 그 전에 막아야 해서 beforeinput 에서 본다.
+  function guardNameInput(e) {
+    const data = e && typeof e.data === "string" ? e.data : "";
+    if (data.indexOf("@") < 0) return;
+    e.preventDefault();
+    if (!emailNameWarned) {
+      emailNameWarned = true;
+      toast("닉네임에는 이메일 주소를 쓸 수 없어요 · 다른 이름으로 정해 주세요", "var(--danger)");
+    }
   }
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
@@ -8853,8 +9069,10 @@ class BotRunner {
   function cloudSnapshot() {
     const prof = readProfile();
     const rec = readRecord();
+    const localName = (Store.get("bcw_name", "") || "").trim();
     return {
-      nickname: (Store.get("bcw_name", "") || "").trim() || "플레이어",
+      // 이메일은 공개 닉네임으로 올리지 않는다 (SB.cleanNickname → '플레이어')
+      nickname: window.SB && window.SB.cleanNickname ? window.SB.cleanNickname(localName) : localName || "플레이어",
       avatarId: prof.avatar,
       rp: rankInfo(prof).pts,
       wins: rec.w,
@@ -8873,10 +9091,24 @@ class BotRunner {
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
   // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
   // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
+  // 경기 한 판 = client_match_id 하나. 재시도·중복 호출에서도 같은 값을 써서 서버가 두 번 적립하지 않게 한다.
+  // (온라인은 판마다 gameId가 새로 생기므로, 같은 판을 다시 보낼 때만 같은 id를 쓴다)
+  const matchIds = new Map();
+  function clientMatchIdFor(info) {
+    const key = info && info.gameId ? "g:" + String(info.gameId) : "";
+    if (key && matchIds.has(key)) return matchIds.get(key);
+    const id = window.SB && window.SB.newMatchId ? window.SB.newMatchId() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
+    if (key) {
+      if (matchIds.size >= 50) matchIds.clear();
+      matchIds.set(key, id);
+    }
+    return id;
+  }
   function recordCloudMatch(info) {
     if (!window.SB) return;
+    const clientMatchId = clientMatchIdFor(info);
     window.SB.whenReady(async (api) => {
-      const res = await api.submitMatch(info);
+      const res = await api.submitMatch(Object.assign({}, info, { clientMatchId }));
       if (res && res.ok) {
         const row = res.row || {};
         if (row.flag === "too_fast") {
@@ -8919,7 +9151,10 @@ class BotRunner {
     const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
     saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins, rp: Math.max(0, Math.floor(Number(row.rp) || 0)) });
     Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
-    if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
+    const localName = (Store.get("bcw_name", "") || "").trim();
+    // 서버에 남아 있는 예전 닉네임이 이메일이면 그대로 받아 오지 않는다 (공개판에서 곧 '플레이어'로 바뀐다)
+    const rowName = nameIsEmail(row.nickname) ? "" : String(row.nickname || "").trim().slice(0, 8);
+    if (!localName && rowName) Store.set("bcw_name", rowName);
     noteBestScore(row.best_score);
     $("nickname").value = Store.get("bcw_name", "");
     renderProfile();
@@ -8936,46 +9171,63 @@ class BotRunner {
     renderHomeRecord();
   }
 
+  // 계정 전환 직후 서버 조회가 실패하면 '전환 대기'를 남겨 두고 다음에 열 때 다시 판단한다.
+  // (그냥 두면 다음 실행에서 이 기기의 앞 계정 기록을 새 계정 기록으로 올려 버린다)
+  const SWITCH_PENDING_KEY = "bcw_auth_switch_pending";
+  const SWITCH_PENDING_TTL = 7 * 24 * 60 * 60 * 1000;
+  function markSwitchPending() {
+    Store.setJSON(SWITCH_PENDING_KEY, { id: (window.SB && window.SB.userId) || "", at: Date.now() });
+  }
+  function readSwitchPending() {
+    const v = Store.getJSON(SWITCH_PENDING_KEY, null);
+    if (!v || typeof v !== "object" || !v.id) return null;
+    if (Date.now() - Number(v.at || 0) > SWITCH_PENDING_TTL) return null;
+    return v;
+  }
+  function clearSwitchPending() {
+    Store.remove(SWITCH_PENDING_KEY);
+  }
+
   // 앱을 열었을 때 한 번
+  // 서버 조회가 실패했을 때는 이 기기 기록을 절대 지우거나 덮어쓰지 않는다 (js/sb.js SB.syncPlan)
   function bootCloud() {
     if (!window.SB) return;
     renderAuth();
     window.SB.whenReady(async (api) => {
       const ev = api.takeAuthEvent ? api.takeAuthEvent() : null;
-      const switched = !!ev && ev.type === "switched";
-      const row = await api.fetchProfile();
-      if (!row) {
-        // 처음 보는 계정(카카오 새 계정 포함) — 지금 기록을 올린다.
-        // 다른 계정에서 넘어온 것이라면 앞 계정의 기록을 복사하지 않도록 먼저 비운다
-        if (switched) resetLocalProgress();
-        await api.saveProfile(cloudSnapshot());
-        renderAuth();
-        if (ev) afterAuthEvent(ev);
-        return;
-      }
+      const pending = readSwitchPending();
+      const switched = (!!ev && ev.type === "switched") || (!!pending && pending.id === (window.SB.userId || ""));
+      const got = api.fetchProfileResult
+        ? await api.fetchProfileResult()
+        : { ok: true, row: await api.fetchProfile() };
       const prof = readProfile();
       const rec = readRecord();
       const localEmpty = !prof.score && !prof.clears && !prof.wins && !rec.w && !rec.l && !rec.d;
-      if (switched) {
-        // 카카오 계정의 기록으로 이 기기 화면을 바꾼다
-        adoptCloudProfile(row);
-        await api.saveProfile(cloudSnapshot());
+      const plan = api.syncPlan
+        ? api.syncPlan({ ok: got.ok, row: got.row, switched, localEmpty })
+        : got.ok
+        ? "upload"
+        : "error";
+      if (plan === "error") {
+        // 서버가 답하지 못했다: 로컬 기록 보존 + 복원 성공 안내 금지
+        if (switched) markSwitchPending();
+        toast("☁️ 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--accent)");
         renderAuth();
-        afterAuthEvent(ev);
+        if (ev) afterAuthEvent(ev, { cloudOk: false });
         return;
       }
-      if (localEmpty && (Number(row.rp) > 0 || Number(row.wins) > 0)) {
-        // 새 기기: DB에 쌓인 기록을 받아 온다
-        adoptCloudProfile(row);
-        toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
-        await api.saveProfile(cloudSnapshot());
-        renderAuth();
-        if (ev) afterAuthEvent(ev);
-        return;
-      }
-      await api.saveProfile(cloudSnapshot());
+      clearSwitchPending();
+      // 다른 계정으로 바뀌었을 때만 앞 계정 기록을 비운다 (조회 실패와는 다르다)
+      if (plan === "reset") resetLocalProgress();
+      if (plan === "switch" || plan === "adopt") adoptCloudProfile(got.row);
+      // 올릴 기록이 아무것도 없으면 빈 프로필 줄을 새로 만들지 않는다
+      // (서버 기록을 지운 직후 앱을 다시 열어도 빈 줄이 되살아나지 않게)
+      const snap = cloudSnapshot();
+      const nothingToSave = !snap.rp && !snap.wins && !snap.losses && !snap.draws && !snap.bestScore;
+      if (!nothingToSave) await api.saveProfile(snap);
       renderAuth();
-      if (ev) afterAuthEvent(ev);
+      if (plan === "adopt") toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
+      if (ev) afterAuthEvent(ev, { cloudOk: true });
     });
   }
 
@@ -9127,22 +9379,69 @@ class BotRunner {
       secondary: { label: "취소", onClick: closeModal },
     });
   }
+
+  // 서버에 저장된 내 기록 삭제 (privacy.html · supabase/server_rp.sql delete_my_data())
+  // 서버의 profiles·matches 를 지우고, 이 기기의 점수·전적도 0부터 시작한다 (닉네임·캐릭터는 유지)
+  function askDeleteServerData() {
+    if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+    Sound.play("select");
+    openModal({
+      icon: "🗑️",
+      title: "서버 기록을 지울까요?",
+      desc:
+        `<b>서버(Supabase)에 저장된 내 프로필과 경기 기록</b>을 지워요. 랭킹판에서도 사라지고, 이 기기의 점수·전적도 0부터 시작해요 (닉네임과 캐릭터는 그대로).<br><br>` +
+        `다음 판부터 새 기록으로 다시 쌓이고, <b>되돌릴 수 없어요.</b>`,
+      primary: {
+        label: "지우기",
+        onClick: async () => {
+          closeModal();
+          if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
+          const res = await window.SB.deleteMyData();
+          if (res && res.ok) {
+            resetLocalProgress();
+            Store.remove("bcw_clears");
+            Store.remove("bcw_single");
+            renderProfile();
+            renderHomeRecord();
+            renderAll();
+            toast(`서버 기록을 지웠어요 · 프로필 ${res.profile}건 · 경기 ${res.matches}건`, "var(--primary)");
+            return;
+          }
+          if (res && res.reason === "no_function") {
+            toast("서버가 아직 삭제 기능을 준비하지 못했어요 · 개인정보처리방침의 문의처로 알려 주세요", "var(--danger)");
+            return;
+          }
+          toast("서버 기록을 지우지 못했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요", "var(--danger)");
+        },
+      },
+      secondary: { label: "취소", onClick: closeModal },
+    });
+  }
+
   // 로그인에서 돌아온 결과 처리 (연결됨 · 다른 계정 기록 · 이미 연결된 계정 · 실패)
-  function afterAuthEvent(ev) {
+  // cloud = { cloudOk } : 서버 profiles 조회까지 성공했는지. 실패면 "복원 성공" 안내를 하지 않는다
+  function afterAuthEvent(ev, cloud) {
     renderAuth();
     const label = authLabel(ev.provider);
+    const cloudOk = !cloud || cloud.cloudOk !== false;
     if (ev.type === "linked") {
-      if (!Store.get("bcw_name", "").trim() && ev.nickname) {
-        // Google은 이메일이 오므로 닉네임 칸에는 @ 앞부분만 넣는다
-        Store.set("bcw_name", String(ev.nickname).split("@")[0].slice(0, 8));
-        $("nickname").value = Store.get("bcw_name");
-        $("onlineName").value = Store.get("bcw_name");
-        renderProfile();
-        pushCloud(200);
+      if (!Store.get("bcw_name", "").trim()) {
+        // 이메일은 공개 닉네임으로 쓰지 않는다: 정리된 표시 이름 또는 기본 랜덤 닉네임(도전자0000)
+        const name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, 8);
+        if (name) {
+          Store.set("bcw_name", name);
+          $("nickname").value = name;
+          $("onlineName").value = name;
+          renderProfile();
+          pushCloud(200);
+        }
       }
       toast(`${label}에 연결했어요 · 폰을 바꿔도 기록이 남아요`, "var(--primary)");
     } else if (ev.type === "switched") {
-      toast(`☁️ ${label} 계정의 기록을 불러왔어요`, "var(--primary)");
+      toast(
+        cloudOk ? `☁️ ${label} 계정의 기록을 불러왔어요` : `${label} 계정으로 바뀌었지만 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요`,
+        cloudOk ? "var(--primary)" : "var(--accent)"
+      );
     } else if (ev.type === "link_conflict") {
       askRestoreConfirm(ev.provider, "conflict");
     } else if (ev.type === "error") {
@@ -12351,11 +12650,8 @@ class BotRunner {
   );
   $("singleBack").addEventListener("click", goHome);
 
-  $("nickname").addEventListener("input", (e) => {
-    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
-    $("profileName").textContent = e.target.value.trim() || "나";
-    pushCloud(1200);
-  });
+  $("nickname").addEventListener("beforeinput", guardNameInput);
+  $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -12417,10 +12713,11 @@ class BotRunner {
     if (e.target === $("rankModal")) closeRanking();
   });
   $("roomStart").addEventListener("click", hostStart);
-  $("onlineName").addEventListener("input", (e) => {
-    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
-    pushCloud(1200);
-  });
+  $("onlineName").addEventListener("beforeinput", guardNameInput);
+  $("onlineName").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
+  // 서버 기록 삭제 (홈 풋터) — 개인정보처리방침 6·7항과 같은 기능
+  const deleteServerBtn = $("deleteServerDataBtn");
+  if (deleteServerBtn) deleteServerBtn.addEventListener("click", askDeleteServerData);
   document.querySelectorAll("#roomModeSeg button").forEach((btn) =>
     btn.addEventListener("click", () => setRoomMode(btn.dataset.rmode))
   );
@@ -12599,6 +12896,11 @@ class BotRunner {
     Store.remove("bcw_cleared_" + id);
   });
   Store.remove("bcw_stage");
+  // 예전 버전에서 이메일이 닉네임으로 저장돼 있으면 지운다 (공개 점수판·랭킹에 이메일이 남지 않게)
+  if (nameIsEmail(Store.get("bcw_name", ""))) {
+    Store.remove("bcw_name");
+    $("nickname").value = "";
+  }
   refreshSoundButtons();
   refreshBgmButtons();
   renderProfile();

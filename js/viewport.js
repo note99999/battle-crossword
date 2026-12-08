@@ -26,6 +26,7 @@
   let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
   let open = false;
   let raf = 0;
+  let refitTimer = 0;
 
   function editing() {
     const el = document.activeElement;
@@ -93,6 +94,7 @@
         body.classList.remove("kb-tight");
         root.style.removeProperty("--vv-h");
         root.style.removeProperty("--vv-top");
+        clearTimeout(refitTimer);
         const grid = document.getElementById("grid");
         if (grid) grid.style.removeProperty("--grid-px");
         return;
@@ -105,12 +107,21 @@
     // 많이 줄었으면(예: 3인치대 화면 + 큰 키보드) 아이템 줄처럼 덜 급한 것을 접어 판 자리를 더 준다
     body.classList.toggle("kb-tight", h < TIGHT_H);
     if (window.scrollY) window.scrollTo(0, 0);
-    fitBoard();
+    refit();
   }
 
   function schedule() {
     if (raf) return;
     raf = requestAnimationFrame(apply);
+  }
+
+  // 키보드가 막 올라와 레이아웃이 바뀐 순간에는 줄 높이가 아직 확정되지 않아
+  // fitBoard 가 예전 높이로 판을 잡는다 (그러면 판이 가로로 늘어난다).
+  // 다음 프레임과 120ms 뒤에 한 번씩 더 재서 정사각형으로 맞춘다.
+  function refit() {
+    requestAnimationFrame(fitBoard);
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(fitBoard, 120);
   }
 
   // 공개: 화면 전환·판 다시 그리기 뒤에 바로 한 번 맞출 때 쓴다
