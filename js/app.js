@@ -414,12 +414,13 @@
     clearTimeout(cloudTimer);
     cloudTimer = setTimeout(() => window.SB.whenReady((api) => api.saveProfile(cloudSnapshot())), delay);
   }
-  // 경기 한 판 기록 (matches insert + profiles 갱신)
+  // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
+  // 서버 함수가 아직 없으면(예전 DB) sb.js가 예전 방식(직접 쓰기)으로 대신한다
   function recordCloudMatch(info) {
     if (!window.SB) return;
     const snap = cloudSnapshot();
     window.SB.whenReady(async (api) => {
-      await api.addMatch(info);
+      await api.submitMatch(info);
       await api.saveProfile(snap);
     });
   }
@@ -1302,7 +1303,9 @@
         mode: online ? ON.rmode : aiMode,
         topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || raceTheme(),
         score: myScore,
+        clears: (S.me && S.me.roundClears) || 0,
         result: res.outcome,
+        gameId: online ? ON.gameId : null,
         rpDelta: rankInfo(readProfile()).pts - rpBefore,
       });
     }
@@ -1485,6 +1488,7 @@
         mode: "single",
         topic: puzzle.themeId,
         score: 0,
+        clears: 1,
         result: "clear",
         rpDelta: rankInfo(readProfile()).pts - rpBefore,
       });
@@ -1637,6 +1641,7 @@
       mode: "race",
       topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || S.singleTheme,
       score: total,
+      clears: rounds,
       result: total > 0 ? "clear" : "time",
       rpDelta: rankInfo(readProfile()).pts - rpBefore,
     });
@@ -2748,8 +2753,19 @@
           S.mode = pend.mode || "online";
           try {
             const res = computeResult();
+            const rpBefore = rankInfo(readProfile()).pts;
             addRecord(res.outcome);
             addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+            noteBestScore((S.me && S.me.score) || 0);
+            recordCloudMatch({
+              mode: ON.rmode,
+              topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || "random",
+              score: (S.me && S.me.score) || 0,
+              clears: (S.me && S.me.roundClears) || 0,
+              result: res.outcome,
+              gameId: m.g,
+              rpDelta: rankInfo(readProfile()).pts - rpBefore,
+            });
           } finally {
             S.mode = prevMode;
           }
