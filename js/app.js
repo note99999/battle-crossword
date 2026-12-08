@@ -234,7 +234,8 @@
     return S.players.filter((p) => p.id !== player.id && (cfg.teamMode ? p.team !== player.team : true));
   }
   function pickAttackTarget(player) {
-    return [...opponentsOf(player)].sort((a, b) => b.score - a.score)[0] || null;
+    // 나간 사람에게는 쓰지 않는다
+    return [...opponentsOf(player)].filter((p) => !p.offline).sort((a, b) => b.score - a.score)[0] || null;
   }
   function normalize(text) {
     return (text || "").normalize("NFC").replace(/\s+/g, "");
@@ -506,7 +507,7 @@
   function goHome() {
     quickToken++; // 기다리던 빠른 대전 취소
     lobbyFromSingle = false;
-    if (ON.room) closeRoom();
+    if (ON.room || ON.phase !== "idle") closeRoom(); // 연결 중이던 것도 취소
     lobbyDisconnect();
     stopBattle();
     stopSingleRace();
@@ -1114,7 +1115,7 @@
     }
     // 손님이 방장 종료 신호를 못 받아 스스로 끝낸 판: 내 화면 점수로는 기록하지 않는다
     if (reason === "unconfirmed") {
-      S.pendingResult = { g: ON.gameId };
+      S.pendingResult = { g: ON.gameId, mode: S.mode };
       showBattleResult("time", false);
       return;
     }
@@ -1744,8 +1745,9 @@
     const el = $("timer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", S.running && t <= 30);
-    // 막판 30초는 피버 트랙으로 긴장을 올린다 (끝나면 플레이 트랙으로 복귀)
-    Sound.setBgmScene(S.running && t <= 30 ? "fever" : "play");
+    // 막판 30초는 피버 트랙으로 긴장을 올린다. 경기 중일 때만 바꾼다
+    // (끝난 뒤 결과 화면에서 다시 그릴 때 로비 음악을 플레이 음악으로 되돌리지 않게)
+    if (S.running) Sound.setBgmScene(t <= 30 ? "fever" : "play");
   }
 
   // 참가자별 7×7 미니보드 (그 사람이 연 칸은 그 사람 색으로 채운다)
@@ -2005,6 +2007,7 @@
   const ONLINE_AVATARS = ["😎", "🐯", "🐰", "🐻"];
   const SHARE_BASE = "https://note99999.github.io/battle-crossword/";
   const ON = {
+    connSeq: 0, // 방 연결 시도 번호. 나가면 올려서, 늦게 끝난 연결을 버린다
     itemWait: 0, // 손님: 내가 쓴 아이템을 방장이 확인해 줄 때까지(시각) 내 아이템 칸을 방장 값으로 덮지 않는다
     room: null,
     code: null,
@@ -2111,6 +2114,7 @@
   }
 
   async function connectRoom(code, order) {
+    const seq = ++ON.connSeq;
     ON.code = code;
     ON.phase = "connecting";
     renderOnline();
@@ -2119,9 +2123,16 @@
     try {
       room = await openRoomConn(code, order);
     } catch (e) {
+      if (seq !== ON.connSeq) return false; // 기다리는 동안 나갔다
+
       ON.phase = "idle";
       renderOnline();
       setOnlineStatus("중계 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");
+      return false;
+    }
+    // 연결을 기다리는 동안 홈으로 나갔거나 다른 방으로 갔으면 이 연결은 버린다 (뒤에서 방이 생기지 않게)
+    if (seq !== ON.connSeq || ON.phase !== "connecting") {
+      room.close();
       return false;
     }
     ON.room = room;
@@ -2237,6 +2248,7 @@
 
   // 방에서 나간다 (화면은 그대로)
   function closeRoom() {
+    ON.connSeq++; // 아직 연결 중인 시도가 있으면 끝나도 버리게 한다
     if (ON.isHost && ON.isPublic && ON.code) lobbySend({ t: "room_closed", code: ON.code });
     ON.isPublic = false;
     if (ON.room) {
@@ -2427,8 +2439,12 @@
       // 손님이 쓴 아이템: 방장이 확인하고 모두에게 중계한다 (먹물·얼리기가 서로 실제로 오간다)
       if (p) p.seen = Date.now();
       if (!p || !S.running || m.g !== ON.gameId || !ITEMS[m.k]) return;
-      const to = m.to && S.players.some((x) => x.id === m.to) && m.to !== m.from ? m.to : null;
-      if (!ITEMS[m.k].self && !to) return;
+      const toP = m.to && m.to !== m.from ? S.players.find((x) => x.id === m.to && !x.offline) : null;
+      const to = toP ? toP.id : null;
+      if (!ITEMS[m.k].self && !to) {
+        sendRoom({ t: "item_no", to: m.from, g: ON.gameId, ...scoreSnap() }); // 대상이 나갔다 → 아이템을 되돌린다
+        return;
+      }
       // 그 사람이 방장 기록에 실제로 그 아이템을 갖고 있을 때만 인정하고, 하나를 뺀다
       const user = playerById(m.from);
       const idx = user && Array.isArray(user.items) ? user.items.indexOf(m.k) : -1;
@@ -2479,6 +2495,13 @@
       ON.theme = typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME;
       ON.isPublicRoom = !!m.pub;
       ON.hostPhase = m.phase === "game" ? "game" : "lobby";
+      // 게임 중에 자리에서 빠진 사람은 나간 것으로 표시한다 (공격 대상에서 빠진다)
+      if (isOnline() && S.running && Array.isArray(m.seats)) {
+        const here = new Set(ON.seats.filter(Boolean).map((x) => x.id));
+        S.players.forEach((x) => {
+          if (!isMe(x)) x.offline = !here.has(x.id);
+        });
+      }
       const inList = ON.players.some((x) => x.id === ON.myId);
       if (ON.phase === "joining") {
         if (!inList) return; // 방장이 아직 내 hello를 못 받았다
@@ -2562,22 +2585,32 @@
       return;
     }
     if (m.t === "end") {
-      if (m.g !== ON.gameId || !isOnline()) return;
+      if (m.g !== ON.gameId) return;
       // 내가 먼저 끝낸(기록 안 한) 판에 방장 결과가 늦게 왔다 → 방장 점수로 맞춰서 기록
+      // (결과를 기다리다 "대기실로"를 눌러 게임 화면을 떠났어도 기록한다)
       if (!S.running && S.pendingResult && S.pendingResult.g === m.g) {
+        const pend = S.pendingResult;
         S.pendingResult = null;
         applyScoreSnap(m);
         ON.hostPhase = "lobby";
-        if (S.modalOpen) {
+        if (S.modalOpen && isOnline()) {
           showBattleResult(m.reason === "all" ? "all" : "time", true);
         } else {
-          const res = computeResult();
-          addRecord(res.outcome);
-          addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+          // "대기실로"를 눌러 게임 모드가 꺼졌어도 그 판의 모드(팀전 여부 등)로 승패를 계산한다
+          const prevMode = S.mode;
+          S.mode = pend.mode || "online";
+          try {
+            const res = computeResult();
+            addRecord(res.outcome);
+            addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+          } finally {
+            S.mode = prevMode;
+          }
         }
         toast("방장 결과가 와서 점수를 맞추고 기록했어요");
         return;
       }
+      if (!isOnline()) return;
       if (m.owners && (!S.race || m.r === undefined || m.r === S.race.round)) syncOwners(m.owners);
       applyScoreSnap(m); // 최종 점수는 방장 것으로
       ON.hostPhase = "lobby";
@@ -3005,7 +3038,11 @@
     if (Date.now() > S.endsAt + 1500) return;
     const w = S.board.words[wid];
     if (!w || S.board.isSolved(w) || normalize(answer) !== w.word) return;
-    if (!S.players.some((p) => p.id === pid)) return;
+    const solverNow = playerById(pid);
+    if (!solverNow) return;
+    // 얼어 있는 사람의 정답은 받지 않는다. 얼리기 소식이 늦게 도착한 손님을 위해 얼린 직후 0.8초는 봐준다
+    const fz = solverNow.freezeUntil || 0;
+    if (Date.now() < fz && Date.now() > fz - ITEMS.freeze.ms + 800) return;
     // 방장 화면에서 먼저 점수를 매기고, 그 결과(점수·2배 대기)를 그대로 보낸다.
     // 손님 화면은 이 값을 따르므로 점수 2배가 끼어도 모두의 점수가 같다
     const pts = applyClaim(wid, pid, { c: Number.isInteger(combo) ? combo : undefined });
@@ -3080,6 +3117,9 @@
 
     b.claim(w, by);
     let pts = addScore(player, [w]);
+    // 남이 맞힌 단어는 그 사람이 보낸 콤보(이번 정답 포함)로 보상을 계산한다.
+    // 방장은 손님의 오답을 모르므로, 예전 콤보에 1을 더하면 틀린 뒤에도 3콤보 보상이 나가 버린다
+    if (by !== S.me.id && info && Number.isInteger(info.c)) player.combo = Math.max(0, info.c - 1);
     rewardSolve(player);
     // 남의 콤보는 그 사람이 보낸 값으로 (틀린 답은 남에게 안 전해져서 내 화면에서 셀 수 없다)
     if (by !== S.me.id && info && Number.isInteger(info.c)) player.combo = info.c;
@@ -3152,11 +3192,12 @@
   // ---------- 빠른 대전 · 열린 방 목록 ----------
   // 공개 방 방장은 공용 채널(_lobby)에 3초마다 "방 코드·인원·주제"를 알린다.
   // 친구와 대전 화면을 연 사람은 그 채널을 듣고 열린 방 목록을 보여 준다
-  const LOBBY = { room: null, connecting: null, rooms: new Map(), timer: null };
+  const LOBBY = { room: null, connecting: null, rooms: new Map(), timer: null, seq: 0 };
 
   async function lobbyConnect() {
     if (LOBBY.room) return true;
     if (LOBBY.connecting) return LOBBY.connecting;
+    const seq = LOBBY.seq;
     LOBBY.connecting = (async () => {
       const r = new OnlineRoom("_lobby", ON.myId);
       r.onMessage = onLobbyMessage;
@@ -3165,9 +3206,19 @@
       };
       try {
         await r.open();
+        // 기다리는 동안 홈으로 나갔으면 목록 연결을 버린다
+        if (seq !== LOBBY.seq) {
+          r.close();
+          LOBBY.connecting = null;
+          return false;
+        }
         LOBBY.room = r;
       } catch (e) {
         LOBBY.room = null;
+      }
+      if (seq !== LOBBY.seq) {
+        LOBBY.connecting = null;
+        return false;
       }
       if (!LOBBY.timer) LOBBY.timer = setInterval(lobbyTick, 2000);
       LOBBY.connecting = null;
@@ -3176,6 +3227,8 @@
     return LOBBY.connecting;
   }
   function lobbyDisconnect() {
+    LOBBY.seq++;
+    LOBBY.connecting = null;
     if (LOBBY.room) LOBBY.room.close();
     LOBBY.room = null;
     clearInterval(LOBBY.timer);
