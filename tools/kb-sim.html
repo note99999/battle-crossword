@@ -56,7 +56,12 @@
     await new Promise((r) => { f.addEventListener('load', r, { once: true }); setTimeout(r, 5000); });
     await wait(600);
     // 게임 화면은 어두운 테마로 보는 것이 실제와 같다 (시뮬레이터만 라이트일 때)
-    d().documentElement.setAttribute('data-theme', 'dark');
+    const doc = d();
+    doc.documentElement.setAttribute('data-theme', 'dark');
+    // iOS 는 스크롤바가 화면을 차지하지 않는다(오버레이) → 데스크톱 크롬의 15px 스크롤바를 숨겨 폭을 실제와 같게
+    const st = doc.createElement('style');
+    st.textContent = 'html{scrollbar-width:none} html::-webkit-scrollbar{width:0;height:0}';
+    doc.head.appendChild(st);
     patchViewport();
     log('ready');
   }
