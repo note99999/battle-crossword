@@ -48,6 +48,7 @@ REQUIRED = [
     "js/board.js",
     "js/generator.js",
     "js/net.js",
+    "js/viewport.js",
     "js/bots.js",
     "assets/icon-192.png",
     "assets/icon-512.png",

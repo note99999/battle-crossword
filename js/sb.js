@@ -417,9 +417,22 @@
   };
 
   // 경기 한 판 제출 → 서버가 RP를 계산해 profiles·matches에 쓴다.
-  // 돌려주는 값: { rp, rp_delta, wins, losses, draws, best_score, flag } 또는 null
+  // 돌려주는 값
+  //   성공  { ok: true,  row: { rp, rp_delta, wins, losses, draws, best_score, flag } }
+  //   실패  { ok: false, reason: 'offline' | 'error' | 'no_function', row: null }
+  //          offline = 로그인 전, error = 서버 오류(재시도까지 실패), no_function = 예전 DB(직접 쓰기로 대신함)
+  // 네트워크가 잠깐 끊겨 응답을 못 받는 경우가 있어 한 번은 500ms 쉬었다가 다시 보낸다.
+  // (같은 판이 두 번 들어가도 서버 쪽 시간 제한이 두 번째를 RP 0으로 막아 이중 집계되지 않는다)
+  const RETRY_MS = 500;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const transientError = (e) => {
+    if (!e) return false;
+    const code = String(e.code || "");
+    if (!code) return true; // fetch 실패·타임아웃은 code가 없다
+    return code.startsWith("5") || code === "PGRST000" || /fetch|network|timeout|abort/i.test(String(e.message || ""));
+  };
   SB.submitMatch = async (m) => {
-    if (!SB.enabled) return null;
+    if (!SB.enabled) return { ok: false, reason: "offline", row: null };
     const args = {
       p_mode: String((m && m.mode) || "duel").slice(0, 24),
       p_topic: String((m && m.topic) || "random").slice(0, 32),
@@ -428,19 +441,27 @@
       p_result: String((m && m.result) || "").slice(0, 12),
       p_game_id: m && m.gameId ? String(m.gameId).slice(0, 40) : null,
     };
-    try {
-      const { data, error } = await SB.client.rpc("submit_match", args);
-      if (noFunction(error)) {
-        SB.serverRp = false;
-        await legacyAddMatch(m);
-        return null;
+    let lastError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { data, error } = await SB.client.rpc("submit_match", args);
+        if (noFunction(error)) {
+          SB.serverRp = false;
+          await legacyAddMatch(m);
+          return { ok: false, reason: "no_function", row: null };
+        }
+        if (!error) {
+          SB.serverRp = true;
+          return { ok: true, row: (Array.isArray(data) ? data[0] : data) || null };
+        }
+        lastError = error;
+        if (!transientError(error)) break; // 잘못된 인자 같은 오류는 다시 보내도 같다
+      } catch (e) {
+        lastError = e;
       }
-      if (error) return null;
-      SB.serverRp = true;
-      return (Array.isArray(data) ? data[0] : data) || null;
-    } catch (e) {
-      return null;
+      if (attempt === 0) await sleep(RETRY_MS);
     }
+    return { ok: false, reason: "error", error: lastError, row: null };
   };
 
   // 예전 방식: 경기 한 줄을 직접 넣는다 (서버 함수가 없을 때만)

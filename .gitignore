@@ -21,3 +21,7 @@ keystore.properties
 
 # 빌드할 때만 쓰는 TTS 보이스 모델 (약 64MB, 저장소에 넣지 않는다)
 models/
+
+# 파이썬 시험 실행 흔적
+tests/__pycache__/
+*.pyc
