@@ -55,10 +55,10 @@ def main():
         check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 20_000, CARD.stat().st_size)
     check("예전 파일명도 같은 카드로 맞춰 둔다",
           all(p.exists() and p.stat().st_size == CARD.stat().st_size for p in OLD), [p.name for p in OLD])
-    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in INDEX)
+    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in INDEX)
     check("index.html twitter:image = og-card-v4", INDEX.count("og-card-v4.png") >= 2, INDEX.count("og-card-v4.png"))
-    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ab" in GUIDE)
-    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ab' in APP)
+    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in GUIDE)
+    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ac' in APP)
     check("공유 카드 규격이 1200×630 으로 넘어간다", "SHARE_IMG_W = 1200" in APP and "SHARE_IMG_H = 630" in APP)
     check("생성기가 v4 파일명으로 저장한다", 'OUT_V4 = ROOT / "assets" / "og-card-v4.png"' in GEN and "LANCZOS" in GEN)
     check("생성기가 예전 파일명도 같이 갱신한다", "OUT_V3" in GEN and "OUT_V2" in GEN and "OUT_LEGACY" in GEN)

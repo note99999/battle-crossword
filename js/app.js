@@ -692,11 +692,11 @@
         </div>`;
     }
     return `<div class="auth-btns">
-        ${authProviderBtn("kakao", "login", "카카오로 저장")}
-        ${authProviderBtn("google", "login", "Google로 저장")}
+        ${authProviderBtn("kakao", "login", "카카오 로그인")}
+        ${authProviderBtn("google", "login", "Google 로그인")}
       </div>
-      <p class="auth-note">폰을 바꿔도 내 점수와 전적이 그대로 남아요</p>
-      <button class="auth-restore" type="button" data-auth="restore">이미 다른 폰에서 저장했다면 · 기록 불러오기</button>`;
+      <p class="auth-note">로그인하면 내 점수·전적이 계정에 저장돼요 (선택 · 폰을 바꿔도 그대로)</p>
+      <button class="auth-restore" type="button" data-auth="restore">다른 폰에서 로그인한 적 있다면 · 기록 불러오기</button>`;
   }
   function renderAuth() {
     // 로그인 상자는 홈에만 둔다 (🏆 랭킹은 열면 바로 내 순위·목록이 보여야 한다)
@@ -739,7 +739,7 @@
     openModal({
       icon: "☁️",
       title: "기록 불러오기",
-      desc: "다른 폰에서 <b>어떤 계정으로</b> 저장했나요?" + warn,
+      desc: "다른 폰에서 <b>어떤 계정으로</b> 로그인했나요?" + warn,
       bodyHtml: `<div class="auth-btns">${authProviderBtn("kakao", "restore", "카카오로 불러오기")}${authProviderBtn(
         "google",
         "restore",
@@ -1862,7 +1862,7 @@
         // 자랑 두 개는 한 줄에 나란히 둔다 (세로로 길어지면 모바일에서 결과가 안 보인다)
         `<div class="res-actions two">
           <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 카톡 자랑</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 복사</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 복사</button>
         </div>`,
       // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
       primary: online
@@ -3612,7 +3612,7 @@
   const SHARE_TITLE = "배틀 가로세로";
   const SHARE_DESC = "1분 낱말 대결 한 판. 친구랑 붙어보자";
   // 새 파일명(og-card-v4)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
-  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ab";
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ac";
   const SHARE_IMG_W = 1200;
   const SHARE_IMG_H = 630;
 

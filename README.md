@@ -571,3 +571,8 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **2배 렌더(2400×1260) → LANCZOS 축소**는 그대로. 파일명을 `og-card-v4.png`로 올리고 `og-card-v3.png`·`og-card-v2.png`·`og-thumb.png`도 같은 그림으로 갱신해 예전에 뿌린 링크도 새 카드가 보인다. `index.html`·`guide.html`의 `og:image`/`twitter:image`, `js/app.js`의 `SHARE_IMG` 모두 `og-card-v4.png?v=20261208ab`.
   - **검수용 크롭**: `.tmp/og-card-v4-square.png`(1:1)·`.tmp/og-card-v4-4x3.png`(4:3)를 같이 만든다. 400px 폭 미리보기(카톡 목록)에서도 제목·부제가 읽히는 것을 확인했다.
   - 시험: `tests/test_share_card_ui.py`에 카드 색 검사를 붙였다 — 바탕 `#F2F4F6` 한 색, 토스 블루·연한 블루 칸 존재, 흰 카드 존재, 빨강/노랑 원색 액센트 없음, 어두운 픽셀 6% 미만(남색 배경 아님), 생성기가 v4로 저장하는지까지 45개 항목 통과. 나머지 7개 시험(총 262항목)도 전부 통과, `www/`·`standalone/battle-crossword.html` 재생성.
+- 2026-12-08 **답이 보이는 뜻풀이 정리 · 배틀 화면 크기 조정 · 버튼 문구** (`?v=20261208ac`):
+  - **뜻풀이 135개 다시 씀**: "탈춤 = 탈을 쓰고 추는 춤", "세율 = 세금을 매기는 비율"처럼 정답 글자를 하나씩 풀어 쓴 뜻풀이를 고쳤다. `tools/check_puzzles.js`가 이제 정답 글자가 뜻풀이에 모두 흩어져 들어 있으면 문제로 잡는다 (같은 글자만 반복되는 단어는 제외).
+  - **배틀 점수판 미니보드 38px → 56px**(4인전 30px → 34px), 대신 **아이템 칸은 아이콘·이름을 한 줄로 눕혀 높이 약 46px → 30px**.
+  - 결과 창 `📋 복사` → `📋 결과 복사`. 홈 `카카오로 저장`·`Google로 저장` → `카카오 로그인`·`Google 로그인`, 안내 문구도 "로그인하면 내 점수·전적이 계정에 저장돼요"로 바꿨다 (`guide.html` 포함).
+  - 시험: `test_privacy_policy`·`test_server_sql`·`test_share_card_ui` 통과. quickjs가 필요한 5개 시험은 이 환경에서 quickjs 설치가 안 돼 돌리지 못했다.
