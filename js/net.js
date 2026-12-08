@@ -20,6 +20,7 @@ class MqttLite {
     this.buf = new Uint8Array(0);
     this.packetId = 1;
     this.pingTimer = null;
+    this.subWait = {}; // 구독 요청 번호 → 승인 기다리는 함수
     this.onMessage = () => {};
     this.onClose = () => {};
   }
@@ -92,6 +93,10 @@ class MqttLite {
               this.pingTimer = setInterval(() => this.raw(MqttLite.packet(0xc0, [])), (NET_KEEPALIVE / 2) * 1000);
               done();
             } else done(new Error("refused " + data[1]));
+          } else if (type === 0x90) {
+            // SUBACK: [요청 번호 2바이트, 결과 코드]
+            const id = (data[0] << 8) | data[1];
+            if (this.subWait[id]) this.subWait[id](data[2]);
           } else if ((type & 0xf0) === 0x30) {
             const tlen = (data[0] << 8) | data[1];
             const topic = new TextDecoder().decode(data.slice(2, 2 + tlen));
@@ -141,9 +146,23 @@ class MqttLite {
   raw(bytes) {
     if (this.ws && this.ws.readyState === 1) this.ws.send(bytes);
   }
-  subscribe(topic) {
+  // 구독 요청을 보내고 서버의 승인(SUBACK)을 기다린다. 거절(0x80)이나 시간 초과면 실패
+  subscribe(topic, timeoutMs = 5000) {
     const id = this.packetId++ & 0xffff || 1;
-    this.raw(MqttLite.packet(0x82, [id >> 8, id & 255, ...MqttLite.str(topic), 0]));
+    this.packetId = id + 1;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        delete this.subWait[id];
+        reject(new Error("subscribe timeout"));
+      }, timeoutMs);
+      this.subWait[id] = (code) => {
+        clearTimeout(timer);
+        delete this.subWait[id];
+        if (code === 0x80) reject(new Error("subscribe refused"));
+        else resolve();
+      };
+      this.raw(MqttLite.packet(0x82, [id >> 8, id & 255, ...MqttLite.str(topic), 0]));
+    });
   }
   publish(topic, obj) {
     this.raw(MqttLite.packet(0x30, [...MqttLite.str(topic), ...MqttLite.utf8(JSON.stringify(obj))]));
@@ -166,32 +185,48 @@ class OnlineRoom {
     this.myId = myId;
     this.topic = `${NET_TOPIC_ROOT}/${code}`;
     this.client = null;
+    this.broker = -1; // 붙은 중계 서버 번호 (NET_BROKERS 순서)
     this.closed = false;
     this.onMessage = () => {};
     this.onStatus = () => {}; // "connected" | "lost"
   }
 
-  async open() {
+  // order: 시도할 중계 서버 번호 순서 (기본은 0번부터). 붙은 서버 번호는 this.broker에 남는다
+  async open(order) {
+    const list = (Array.isArray(order) && order.length ? order : NET_BROKERS.map((_, i) => i)).filter(
+      (i) => Number.isInteger(i) && i >= 0 && i < NET_BROKERS.length
+    );
     let lastErr = null;
-    for (const url of NET_BROKERS) {
-      const c = new MqttLite(url, `bcw_${this.myId}_${Math.random().toString(36).slice(2, 6)}`, {
+    for (const i of list) {
+      const c = new MqttLite(NET_BROKERS[i], `bcw_${this.myId}_${Math.random().toString(36).slice(2, 6)}`, {
         topic: this.topic,
         payload: JSON.stringify({ t: "bye", from: this.myId }),
       });
       try {
         await c.connect();
-        this.client = c;
         c.onMessage = (topic, msg) => {
           if (topic === this.topic && msg.from !== this.myId) this.onMessage(msg);
         };
+        // 구독이 승인돼야 메시지를 받을 수 있다. 승인 전에 "연결됨"으로 표시하지 않는다
+        await c.subscribe(this.topic);
+        if (this.closed) {
+          c.close();
+          throw new Error("closed");
+        }
+        this.client = c;
+        this.broker = i;
         c.onClose = () => {
           if (!this.closed) this.onStatus("lost");
         };
-        c.subscribe(this.topic);
         this.onStatus("connected");
         return;
       } catch (e) {
         lastErr = e;
+        c.onClose = () => {};
+        try {
+          c.close();
+        } catch (err) {}
+        if (this.closed) break;
       }
     }
     throw lastErr || new Error("연결 실패");
