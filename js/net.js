@@ -67,8 +67,9 @@ class OnlineRoom {
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
-        reject(new Error("timeout"));
+        reject(new Error(firstErr || "timeout"));
       }, 12000);
+      let firstErr = "";
       ch.subscribe((status) => {
         if (!settled) {
           if (status === "SUBSCRIBED") {
@@ -76,9 +77,9 @@ class OnlineRoom {
             clearTimeout(timer);
             resolve();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            settled = true;
-            clearTimeout(timer);
-            reject(new Error(status));
+            // 페이지를 막 열었을 때(초대 링크로 바로 들어올 때) SDK가 첫 연결을 한 번 끊고 다시 붙는다.
+            // 그 첫 오류에서 포기하면 초대 링크 입장이 매번 실패하므로, SDK가 다시 붙을 때까지(최대 12초) 기다린다
+            firstErr = status;
           }
           return;
         }
