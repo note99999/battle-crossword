@@ -1604,6 +1604,45 @@ html {
   padding: 8px 0;
 }
 
+/* ---------- 빠른 대전 15초 대기 · 빈자리 AI 채우기 ---------- */
+.ai-fill {
+  display: grid;
+  gap: 8px;
+  padding: 12px 13px;
+  border: 1px dashed var(--cell-active);
+  border-radius: 14px;
+  background: var(--cell-highlight);
+  text-align: center;
+}
+
+.ai-fill-note {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.ai-fill-btn {
+  margin-top: 2px;
+}
+
+/* 결과 자랑 복사 (워들식 7×7 이모지 그리드) */
+.copy-share-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.copy-share-btn:active {
+  transform: scale(0.985);
+}
+
 .slot.offline {
   opacity: 0.45;
 }

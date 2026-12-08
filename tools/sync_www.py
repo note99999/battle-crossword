@@ -50,6 +50,8 @@ REQUIRED = [
     "js/net.js",
     "js/viewport.js",
     "js/bots.js",
+    "js/share.js",
+    "js/quickwait.js",
     "assets/icon-192.png",
     "assets/icon-512.png",
     "assets/apple-touch-icon.png",
