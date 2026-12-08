@@ -512,15 +512,21 @@
     '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
     "</svg>";
 
+  // 카카오 버튼 안의 노란 말풍선 (15px) — 두 버튼 모두 흰 바탕이라 아이콘으로만 브랜드를 보여 준다
+  const K_MARK =
+    '<svg class="k-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<path fill="#FEE500" stroke="#3C1E1E" stroke-width="1.4" stroke-linejoin="round" d="M12 3.2c-5.4 0-9.7 3.3-9.7 7.4 0 2.7 1.8 5 4.5 6.4-.2.8-.8 2.7-.9 3.1-.1.5.2.6.5.4.3-.2 2.8-1.9 3.9-2.6.5.1 1.1.1 1.7.1 5.4 0 9.7-3.3 9.7-7.4S17.4 3.2 12 3.2z"/>' +
+    "</svg>";
+
   function authReady() {
     return !!(window.SB && window.SB.enabled && window.SB.userId);
   }
-  // provider 한 칸짜리 버튼 — 홈 · 🏆 랭킹 · 불러오기 선택 창이 같은 마크업을 쓴다
+  // provider 한 칸짜리 버튼 — 홈 · 불러오기 선택 창이 같은 마크업을 쓴다 (두 버튼 모두 흰 바탕 + 1px 테두리로 1:1 대칭)
   function authProviderBtn(provider, act, text) {
     if (provider === "google") {
       return `<button class="auth-btn auth-google" type="button" data-auth="${act}:google">${G_MARK}${text}</button>`;
     }
-    return `<button class="auth-btn auth-kakao" type="button" data-auth="${act}:kakao"><span class="auth-ico" aria-hidden="true">💬</span>${text}</button>`;
+    return `<button class="auth-btn auth-kakao" type="button" data-auth="${act}:kakao">${K_MARK}${text}</button>`;
   }
   function authHtml() {
     if (!authReady()) return "";
@@ -544,12 +550,12 @@
       <button class="auth-restore" type="button" data-auth="restore">이미 다른 폰에서 저장했다면 · 기록 불러오기</button>`;
   }
   function renderAuth() {
+    // 로그인 상자는 홈에만 둔다 (🏆 랭킹은 열면 바로 내 순위·목록이 보여야 한다)
+    const el = $("kakaoAuthHome");
+    if (!el) return;
     const html = authHtml();
-    [$("kakaoAuthHome"), $("rankKakao")].forEach((el) => {
-      if (!el) return;
-      el.innerHTML = html;
-      el.classList.toggle("hidden", !html);
-    });
+    el.innerHTML = html;
+    el.classList.toggle("hidden", !html);
   }
   function authFailText(res) {
     const code = (res && res.error) || "";
@@ -3909,7 +3915,7 @@
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
-  // 선택 로그인 버튼(카카오 · Google): 홈 · 🏆 랭킹 모달 · 불러오기 선택 창이 같은 마크업을 쓴다
+  // 선택 로그인 버튼(카카오 · Google): 홈 · 불러오기 선택 창이 같은 마크업을 쓴다
   //  data-auth = login:kakao / login:google / restore / restore:kakao / restore:google / logout
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-auth]");
