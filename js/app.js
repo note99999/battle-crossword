@@ -341,22 +341,26 @@
   function saveProfile(p) {
     Store.setJSON(PROFILE_KEY, p);
   }
-  // 명성 = 누적 점수 + 클리어×100 + 배틀 승×300
-  function rankInfo(p) {
-    const pts = (Number(p && p.score) || 0) + (Number(p && p.clears) || 0) * 100 + (Number(p && p.wins) || 0) * 300;
+  // RP(명성) 숫자 하나로 계급·진행도 계산. 랭킹판에서도 같은 표를 쓴다
+  function rankFromPts(pts) {
+    const v = Math.max(0, Math.floor(Number(pts) || 0));
     let idx = 0;
-    while (idx + 1 < RANKS.length && pts >= RANK_MIN[idx + 1]) idx++;
+    while (idx + 1 < RANKS.length && v >= RANK_MIN[idx + 1]) idx++;
     const next = idx + 1 < RANKS.length ? RANK_MIN[idx + 1] : null;
     const prev = RANK_MIN[idx];
     return {
       rank: RANKS[idx],
       idx,
-      pts,
+      pts: v,
       prev,
       next,
-      need: next === null ? 0 : Math.max(0, next - pts),
-      pct: next === null ? 100 : Math.max(0, Math.min(100, Math.round(((pts - prev) / (next - prev)) * 100))),
+      need: next === null ? 0 : Math.max(0, next - v),
+      pct: next === null ? 100 : Math.max(0, Math.min(100, Math.round(((v - prev) / (next - prev)) * 100))),
     };
+  }
+  // 명성 = 누적 점수 + 클리어×100 + 배틀 승×300
+  function rankInfo(p) {
+    return rankFromPts((Number(p && p.score) || 0) + (Number(p && p.clears) || 0) * 100 + (Number(p && p.wins) || 0) * 300);
   }
   function addProfile(delta) {
     const before = readProfile();
@@ -374,6 +378,163 @@
     return info;
   }
   const avatarById = (id) => AVATARS.find((a) => a.id === id) || null;
+
+  // ---------- Supabase(js/sb.js) 동기화 ----------
+  // 이 기기의 기록(localStorage)이 원본이고 DB profiles·matches는 사본이자 모두가 보는 랭킹판이다.
+  // 앱을 열 때 DB에 내 줄이 없으면 지금 기록을 올리고, 이 기기가 새 기기(기록이 텅 빔)면 DB 기록을 받아 온다.
+  const BEST_KEY = "bcw_best_score";
+  function readBestScore() {
+    const a = Number(Store.get(BEST_KEY, "0")) || 0;
+    const b = Number(Store.get("bcw_race_best", "0")) || 0;
+    return Math.max(a, b, 0);
+  }
+  function noteBestScore(score) {
+    const v = Math.max(0, Math.floor(Number(score) || 0));
+    if (v > readBestScore()) Store.set(BEST_KEY, String(v));
+  }
+  // 지금 이 기기 기록 → DB에 올릴 모양
+  function cloudSnapshot() {
+    const prof = readProfile();
+    const rec = readRecord();
+    return {
+      nickname: (Store.get("bcw_name", "") || "").trim() || "플레이어",
+      avatarId: prof.avatar,
+      rp: rankInfo(prof).pts,
+      wins: rec.w,
+      losses: rec.l,
+      draws: rec.d,
+      bestScore: readBestScore(),
+    };
+  }
+  // 닉네임·아바타 변경처럼 잦은 변화는 잠깐 모아서 한 번만 올린다
+  let cloudTimer = null;
+  function pushCloud(delay = 700) {
+    if (!window.SB) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(() => window.SB.whenReady((api) => api.saveProfile(cloudSnapshot())), delay);
+  }
+  // 경기 한 판 기록 (matches insert + profiles 갱신)
+  function recordCloudMatch(info) {
+    if (!window.SB) return;
+    const snap = cloudSnapshot();
+    window.SB.whenReady(async (api) => {
+      await api.addMatch(info);
+      await api.saveProfile(snap);
+    });
+  }
+  // 앱을 열었을 때 한 번
+  function bootCloud() {
+    if (!window.SB) return;
+    window.SB.whenReady(async (api) => {
+      const row = await api.fetchProfile();
+      if (!row) {
+        await api.saveProfile(cloudSnapshot());
+        return;
+      }
+      const prof = readProfile();
+      const rec = readRecord();
+      const localEmpty = !prof.score && !prof.clears && !prof.wins && !rec.w && !rec.l && !rec.d;
+      if (localEmpty && (Number(row.rp) > 0 || Number(row.wins) > 0)) {
+        // 새 기기: DB에 쌓인 기록을 받아 온다
+        const wins = Math.max(0, Math.floor(Number(row.wins) || 0));
+        const losses = Math.max(0, Math.floor(Number(row.losses) || 0));
+        const draws = Math.max(0, Math.floor(Number(row.draws) || 0));
+        saveProfile({ avatar: avatarById(row.avatar_id) ? row.avatar_id : prof.avatar, score: Math.max(0, Math.floor(Number(row.rp) || 0)), clears: 0, wins });
+        Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
+        if (!Store.get("bcw_name", "") && row.nickname) Store.set("bcw_name", String(row.nickname).slice(0, 8));
+        noteBestScore(row.best_score);
+        renderProfile();
+        renderHomeRecord();
+        toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
+        await api.saveProfile(cloudSnapshot());
+        return;
+      }
+      await api.saveProfile(cloudSnapshot());
+    });
+  }
+
+  // ---------- 🏆 랭킹 ----------
+  // profiles에서 RP 높은 순 20명 + 내 순위를 보여 준다 (js/sb.js)
+  let rankLoading = false;
+  async function openRanking() {
+    renderRanking({ loading: true });
+    $("rankModal").classList.add("open");
+    Sound.play("select");
+    if (rankLoading) return;
+    if (!window.SB || !window.SB.ready) {
+      return renderRanking({ error: "랭킹을 불러올 수 없어요" });
+    }
+    rankLoading = true;
+    const data = await window.SB.whenReady((api) => api.leaderboard(20)).catch(() => null);
+    rankLoading = false;
+    if (!window.SB.enabled) return renderRanking({ error: "온라인 랭킹에 연결하지 못했어요. 인터넷 연결을 확인해 주세요" });
+    renderRanking(data ? { data } : { error: "랭킹을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요" });
+  }
+  function closeRanking() {
+    $("rankModal").classList.remove("open");
+  }
+  function rankPlayerHtml(row) {
+    const name = String(row.nickname || "플레이어").slice(0, 12);
+    const av = avatarById(row.avatar_id);
+    const info = rankFromPts(row.rp);
+    const w = Number(row.wins) || 0;
+    const l = Number(row.losses) || 0;
+    const d = Number(row.draws) || 0;
+    const best = Number(row.best_score) || 0;
+    const isMine = !!window.SB && row.id === window.SB.userId;
+    return `<span class="rank-av">${av ? av.svg : "🙂"}</span>
+      <div class="rank-info">
+        <div class="rank-line"><b class="rank-name">${esc(name)}</b>${isMine ? '<i class="rank-me-tag">나</i>' : ""}${rankBadge(info.rank, "sm")}</div>
+        <div class="rank-sub">${w}승 ${l}패${d ? ` ${d}무` : ""} · 최고 ${best.toLocaleString()}점</div>
+      </div>
+      <span class="rank-rp"><b>${info.pts.toLocaleString()}</b><i>RP</i></span>`;
+  }
+  function renderRanking(state) {
+    const meEl = $("rankMe");
+    const listEl = $("rankList");
+    const noteEl = $("rankNote");
+    if (!meEl || !listEl) return;
+    if (state.loading) {
+      meEl.innerHTML = `<div class="rank-me-loading">☁️ 내 기록을 확인하는 중…</div>`;
+      listEl.innerHTML = `<div class="rank-loading">랭킹을 불러오는 중…</div>`;
+      noteEl.textContent = "";
+      return;
+    }
+    if (state.error) {
+      meEl.innerHTML = `<div class="rank-me-loading">🏆 랭킹</div>`;
+      listEl.innerHTML = `<div class="rank-loading">${esc(state.error)}</div>`;
+      noteEl.textContent = "";
+      return;
+    }
+    const { top, me, rank, total } = state.data;
+    const myInfo = me ? rankFromPts(me.rp) : rankFromPts(rankInfo(readProfile()).pts);
+    const myName = me ? String(me.nickname || nickname()) : nickname();
+    const myAv = avatarById(me ? me.avatar_id : readProfile().avatar);
+    const myW = me ? Number(me.wins) || 0 : readRecord().w;
+    const myL = me ? Number(me.losses) || 0 : readRecord().l;
+    const myD = me ? Number(me.draws) || 0 : readRecord().d;
+    meEl.innerHTML = `<div class="rank-me-label">내 순위</div>
+      <div class="rank-me-row">
+        <span class="rank-me-pos">${rank ? rank + "위" : "—"}</span>
+        <span class="rank-av">${myAv ? myAv.svg : "🙂"}</span>
+        <div class="rank-info">
+          <div class="rank-line"><b class="rank-name">${esc(myName)}</b>${rankBadge(myInfo.rank, "sm")}</div>
+          <div class="rank-sub">${myW}승 ${myL}패${myD ? ` ${myD}무` : ""} · 최고 ${Number(me ? me.best_score : readBestScore()).toLocaleString()}점</div>
+        </div>
+        <span class="rank-rp"><b>${myInfo.pts.toLocaleString()}</b><i>RP</i></span>
+      </div>`;
+    if (!top.length) {
+      listEl.innerHTML = `<div class="rank-loading">아직 기록이 없어요. 첫 판을 하면 여기에 올라갑니다!</div>`;
+    } else {
+      listEl.innerHTML = top
+        .map((row, i) => `<div class="rank-row${window.SB && row.id === window.SB.userId ? " me" : ""}">
+          <span class="rank-no${i < 3 ? " top" : ""}">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span>
+          ${rankPlayerHtml(row)}
+        </div>`)
+        .join("");
+    }
+    noteEl.textContent = `RP = 누적 점수 + 클리어×100 + 배틀 승×300${total ? ` · 참가자 ${total.toLocaleString()}명` : ""}`;
+  }
   // 내 아바타는 SVG, CPU·예전 온라인 참가자는 이모지 그대로 보여준다
   function avatarHtml(p, cls = "") {
     const a = avatarById(p && p.avatar);
@@ -415,6 +576,7 @@
         renderProfile();
         renderAvatarStrip();
         updateMyAvatar();
+        pushCloud(300);
       };
       el.appendChild(b);
     });
@@ -1128,9 +1290,20 @@
     const race = S.race;
     Sound.setBgmScene("lobby"); // 결과 화면부터는 로비 음악
     if (record) {
+      const rpBefore = rankInfo(readProfile()).pts;
       addRecord(res.outcome);
       // 계급용 누적 기록 (내 점수·라운드 CLEAR·배틀 승)
       addProfile({ score: (S.me && S.me.score) || 0, wins: res.outcome === "win" ? 1 : 0, clears: (S.me && S.me.roundClears) || 0 });
+      const myScore = (S.me && S.me.score) || 0;
+      noteBestScore(myScore);
+      const aiMode = S.mode === "team22" ? "ai-team22" : S.mode === "ffa4" ? "ai-ffa4" : "ai-duel";
+      recordCloudMatch({
+        mode: online ? ON.rmode : aiMode,
+        topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || raceTheme(),
+        score: myScore,
+        result: res.outcome,
+        rpDelta: rankInfo(readProfile()).pts - rpBefore,
+      });
     }
     Sound.play(res.outcome);
     if (res.outcome === "win") vibrate("win"); // 이겼을 때만 짧게 한 번 더
@@ -1304,7 +1477,17 @@
     const hintLimit = Math.floor(letters / 4);
     const hintsUsed = S.board.hinted.size;
     const counted = hintsUsed <= hintLimit;
-    if (counted) addProfile({ clears: 1 });
+    if (counted) {
+      const rpBefore = rankInfo(readProfile()).pts;
+      addProfile({ clears: 1 });
+      recordCloudMatch({
+        mode: "single",
+        topic: puzzle.themeId,
+        score: 0,
+        result: "clear",
+        rpDelta: rankInfo(readProfile()).pts - rpBefore,
+      });
+    }
     Sound.play("win");
     vibrate("win");
     openModal({
@@ -1446,7 +1629,16 @@
     const isBest = total > prevBest;
     const best = Math.max(prevBest, total);
     Store.set("bcw_race_best", best);
+    const rpBefore = rankInfo(readProfile()).pts;
     const info = addProfile({ score: total, clears: rounds });
+    noteBestScore(total);
+    recordCloudMatch({
+      mode: "race",
+      topic: (S.board && S.board.puzzle && S.board.puzzle.themeId) || S.singleTheme,
+      score: total,
+      result: total > 0 ? "clear" : "time",
+      rpDelta: rankInfo(readProfile()).pts - rpBefore,
+    });
     // 싱글 타임어택: 최고 기록이면 승리 팡파레, 아니면 "잘 달렸다"는 CLEAR 팡파레
     // (혼자 하는 판에 "Draw!" 보이스는 어울리지 않는다)
     Sound.play(isBest && total > 0 ? "win" : total > 0 ? "clear" : "draw");
@@ -2057,7 +2249,7 @@
   // (예전에는 { id: 주인 } 객체였는데, 객체는 숫자 순으로 돌아서 겹치는 칸 색이 방장과 달라졌다)
   const ownersMap = () => (S.board ? S.board.order.map((id) => [id, S.board.owner[id]]) : []);
   function setOnlineStatus(text) {
-    $("onlineStatus").textContent = text || "무료 공개 중계 서버로 연결돼요. 닉네임과 게임 진행만 오가요.";
+    $("onlineStatus").textContent = text || "Supabase 실시간 서버로 연결돼요. 닉네임과 게임 진행만 오가요.";
   }
   // 앱(Capacitor) 안에서 도는지. 앱 안의 화면 주소는 https://localhost 라서 그대로 공유하면 친구가 못 연다
   const isNativeApp = () =>
@@ -2066,10 +2258,8 @@
   function shareBaseUrl() {
     return /^https?:$/.test(location.protocol) && !isNativeApp() ? location.origin + location.pathname : SHARE_BASE;
   }
-  // 방장이 0번이 아닌 중계 서버에 붙어 있으면 링크에 서버 번호(b)를 붙여 손님이 바로 같은 곳으로 간다
-  const brokerParam = () => (ON.room && ON.room.broker > 0 ? `&b=${ON.room.broker}` : "");
   function inviteUrl() {
-    return `${shareBaseUrl()}?room=${ON.code}${brokerParam()}`;
+    return `${shareBaseUrl()}?room=${ON.code}`;
   }
 
   function openOnline(prefillCode) {
@@ -2099,29 +2289,27 @@
     return v;
   }
 
-  // 방 하나에 붙는다. order: 시도할 중계 서버 번호 순서 (없으면 0번부터)
-  async function openRoomConn(code, order) {
+  async function connectRoom(code) {
+    ON.code = code;
+    ON.phase = "connecting";
+    renderOnline();
+    setOnlineStatus("연결하는 중…");
     const room = new OnlineRoom(code, ON.myId);
     room.onMessage = onRoomMessage;
     room.onStatus = (st) => {
       if (st === "lost" && ON.room === room) onConnectionLost();
     };
-    await room.open(order);
-    return room;
-  }
-
-  async function connectRoom(code, order) {
-    ON.code = code;
-    ON.phase = "connecting";
-    renderOnline();
-    setOnlineStatus("연결하는 중…");
-    let room;
+    // Presence: 같이 있던 사람이 끊기면 방장이 바로 그 자리를 비운다 (30초 기다리지 않는다)
+    room.onLeave = (id) => {
+      if (ON.room !== room || !ON.isHost) return;
+      hostReceive({ t: "bye", from: id });
+    };
     try {
-      room = await openRoomConn(code, order);
+      await room.open();
     } catch (e) {
       ON.phase = "idle";
       renderOnline();
-      setOnlineStatus("중계 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");
+      setOnlineStatus("실시간 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.");
       return false;
     }
     ON.room = room;
@@ -2150,23 +2338,13 @@
     ON.isPublic = isPublic;
     if (isPublic) lobbyAnnounce();
     ON.timers.push(setInterval(hostTick, 3000));
-    history.replaceState(null, "", "?room=" + ON.code + brokerParam());
+    history.replaceState(null, "", "?room=" + ON.code);
     Sound.play("select");
     renderOnline();
   }
 
-  // 손님이 시도할 중계 서버 순서: 알려 준 번호(b)가 있으면 그것부터, 나머지는 0번부터
-  function brokerOrder(hint) {
-    const all = NET_BROKERS.map((_, i) => i);
-    const h = Number(hint);
-    return Number.isInteger(h) && h >= 0 && h < all.length ? [h, ...all.filter((i) => i !== h)] : all;
-  }
-
-  // hint: 방장이 붙은 중계 서버 번호 (초대 링크의 b, 빠른 대전 목록의 b). 모르면 비워 둔다
-  let linkHint = null; // 초대 링크로 들어왔을 때 { code, b }
-  async function joinRoom(code, hint) {
+  async function joinRoom(code) {
     code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (hint === undefined && linkHint && linkHint.code === code) hint = linkHint.b;
     const name = onlineName();
     if (!name) {
       toast("닉네임을 먼저 적어 주세요");
@@ -2177,8 +2355,7 @@
       toast("방 코드 5자리를 넣어 주세요");
       return;
     }
-    const order = brokerOrder(hint);
-    if (!(await connectRoom(code, order))) return;
+    if (!(await connectRoom(code))) return;
     ON.isHost = false;
     ON.hostId = null;
     ON.phase = "joining";
@@ -2190,38 +2367,9 @@
     };
     hello();
     let tries = 0;
-    let moving = false;
-    const tried = new Set([ON.room.broker]);
-    ON.joinTimer = setInterval(async () => {
+    ON.joinTimer = setInterval(() => {
       if (ON.phase !== "joining") return clearInterval(ON.joinTimer);
-      if (moving) return;
-      ++tries;
-      // 중계 서버가 둘이라, 방장이 다른 서버에 붙어 있으면 여기서는 답이 없다 → 다른 서버로 옮겨 다시 찾는다
-      const next = order.find((i) => !tried.has(i));
-      if (tries % 3 === 0 && next !== undefined) {
-        moving = true;
-        tried.add(next);
-        setOnlineStatus("다른 중계 서버에서 방을 찾는 중…");
-        const old = ON.room;
-        let room = null;
-        try {
-          room = await openRoomConn(code, [next]);
-        } catch (e) {}
-        moving = false;
-        // 기다리는 동안 사용자가 나갔으면 새 연결은 버린다
-        if (ON.phase !== "joining" || ON.room !== old) {
-          if (room) room.close();
-          return;
-        }
-        if (room) {
-          ON.room = room;
-          if (old) old.close(); // 조용히 닫는다 (방장을 못 만난 서버라 bye를 보낼 필요 없음)
-          history.replaceState(null, "", "?room=" + code + brokerParam());
-        }
-        hello();
-        return;
-      }
-      if (tries >= 3 * order.length) {
+      if (++tries >= 6) {
         clearInterval(ON.joinTimer);
         closeRoom();
         renderOnline();
@@ -2232,7 +2380,7 @@
     }, 1500);
     ON.timers.push(setInterval(() => sendRoom({ t: "ping" }), 4000));
     ON.timers.push(setInterval(clientWatch, 2000));
-    history.replaceState(null, "", "?room=" + code + brokerParam());
+    history.replaceState(null, "", "?room=" + code);
   }
 
   // 방에서 나간다 (화면은 그대로)
@@ -3150,8 +3298,8 @@
   }
 
   // ---------- 빠른 대전 · 열린 방 목록 ----------
-  // 공개 방 방장은 공용 채널(_lobby)에 3초마다 "방 코드·인원·주제"를 알린다.
-  // 친구와 대전 화면을 연 사람은 그 채널을 듣고 열린 방 목록을 보여 준다
+  // 공개 방 방장은 대기열 채널(bcw:lobby:quick)의 Presence에 방 정보를 실어 둔다.
+  // 친구와 대전 화면을 연 사람은 그 Presence를 읽어 열린 방 목록을 보여 준다.
   const LOBBY = { room: null, connecting: null, rooms: new Map(), timer: null };
 
   async function lobbyConnect() {
@@ -3160,6 +3308,7 @@
     LOBBY.connecting = (async () => {
       const r = new OnlineRoom("_lobby", ON.myId);
       r.onMessage = onLobbyMessage;
+      r.onPresence = onLobbyPresence;
       r.onStatus = (st) => {
         if (st === "lost" && LOBBY.room === r) LOBBY.room = null;
       };
@@ -3183,9 +3332,15 @@
     LOBBY.rooms.clear();
   }
   function lobbySend(msg) {
-    if (LOBBY.room) LOBBY.room.send(msg);
+    if (!LOBBY.room) return;
+    // 방을 닫으면 내 Presence에서 방 정보를 내린다 (목록에서 바로 사라진다)
+    if (msg && msg.t === "room_closed") {
+      LOBBY.room.setPresence({ room: null });
+      return;
+    }
+    LOBBY.room.send(msg);
   }
-  // 공개 방 방장: 내 방을 알린다 (연결이 없으면 먼저 붙는다)
+  // 공개 방 방장: 내 방을 Presence에 올린다 (연결이 없으면 먼저 붙는다)
   function lobbyAnnounce() {
     if (!ON.isHost || !ON.isPublic || !ON.code) return;
     if (!LOBBY.room) {
@@ -3193,35 +3348,45 @@
       return;
     }
     const host = ON.players.find((p) => p.id === ON.myId);
-    lobbySend({
-      t: "room",
-      code: ON.code,
-      name: host ? host.name : "",
-      n: participantCount(),
-      max: roomCapacity(),
-      rmode: ON.rmode,
-      theme: ON.theme,
-      b: ON.room ? ON.room.broker : 0, // 이 방이 붙은 중계 서버 번호
-      phase: ON.phase === "game" ? "game" : "lobby",
+    LOBBY.room.setPresence({
+      room: {
+        code: ON.code,
+        name: host ? host.name : "",
+        n: participantCount(),
+        max: roomCapacity(),
+        rmode: ON.rmode,
+        theme: ON.theme,
+        phase: ON.phase === "game" ? "game" : "lobby",
+      },
     });
   }
-  function onLobbyMessage(m) {
-    if (m.t === "room" && typeof m.code === "string" && /^[A-Z0-9]{5}$/.test(m.code)) {
-      LOBBY.rooms.set(m.code, {
-        code: m.code,
-        from: m.from,
-        host: String(m.name || "").slice(0, 8) || "방장",
-        n: Math.max(1, Math.min(ONLINE_MAX, Number(m.n) || 1)),
-        max: Number(m.max) === 2 ? 2 : ONLINE_MAX,
-        rmode: ROOM_MODES.includes(m.rmode) ? m.rmode : "ffa",
-        theme: typeof m.theme === "string" && (m.theme === RANDOM_THEME || themeById(m.theme)) ? m.theme : RANDOM_THEME,
-        phase: m.phase === "game" ? "game" : "lobby",
-        b: Number.isInteger(m.b) && m.b >= 0 && m.b < NET_BROKERS.length ? m.b : undefined,
-        seen: Date.now(),
+  // 대기열 Presence: 방장들이 실어 둔 방 정보가 곧 열린 방 목록이다
+  function onLobbyPresence(state) {
+    const now = Date.now();
+    for (const [code, r] of LOBBY.rooms) if (r.src === "presence") LOBBY.rooms.delete(code);
+    Object.keys(state || {}).forEach((key) => {
+      (state[key] || []).forEach((meta) => {
+        const r = meta && meta.room;
+        if (!r || typeof r.code !== "string" || !/^[A-Z0-9]{5}$/.test(r.code)) return;
+        LOBBY.rooms.set(r.code, {
+          code: r.code,
+          from: key,
+          host: String(r.name || "").slice(0, 8) || "방장",
+          n: Math.max(1, Math.min(ONLINE_MAX, Number(r.n) || 1)),
+          max: Number(r.max) === 2 ? 2 : ONLINE_MAX,
+          rmode: ROOM_MODES.includes(r.rmode) ? r.rmode : "ffa",
+          theme: typeof r.theme === "string" && (r.theme === RANDOM_THEME || themeById(r.theme)) ? r.theme : RANDOM_THEME,
+          phase: r.phase === "game" ? "game" : "lobby",
+          seen: now,
+          src: "presence",
+        });
       });
-    } else if (m.t === "room_closed" || m.t === "bye") {
-      for (const [code, r] of LOBBY.rooms) if (r.from === m.from || code === m.code) LOBBY.rooms.delete(code);
-    } else return;
+    });
+    renderOpenRooms();
+  }
+  function onLobbyMessage(m) {
+    if (!m || m.t !== "room_closed") return;
+    for (const [code, r] of LOBBY.rooms) if (r.from === m.from || code === m.code) LOBBY.rooms.delete(code);
     renderOpenRooms();
   }
   // 들어갈 수 있는 방 (최근 12초 안에 소식이 있고, 대기 중이고, 자리가 있는 방). 사람 많은 방 먼저
@@ -3251,7 +3416,7 @@
       btn.type = "button";
       btn.className = "join-btn";
       btn.textContent = "들어가기";
-      btn.addEventListener("click", () => joinRoom(r.code, r.b));
+      btn.addEventListener("click", () => joinRoom(r.code));
       row.appendChild(btn);
       el.appendChild(row);
     });
@@ -3279,7 +3444,7 @@
       const r = openRoomList()[0];
       if (r) {
         toast(`⚡ ${r.host} 님 방으로 들어가요`);
-        await joinRoom(r.code, r.b);
+        await joinRoom(r.code);
       } else {
         await createRoom({ public: true });
         if (ON.isHost) toast("열린 방이 없어서 공개 방을 만들었어요. 누가 들어오면 시작하세요!");
@@ -3371,6 +3536,7 @@
   $("nickname").addEventListener("input", (e) => {
     Store.set("bcw_name", e.target.value.trim().slice(0, 8));
     $("profileName").textContent = e.target.value.trim() || "나";
+    pushCloud(1200);
   });
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
@@ -3410,8 +3576,17 @@
   $("kakaoInviteBtn").addEventListener("click", inviteKakao);
   $("homeShareBtn").addEventListener("click", shareHome);
   $("entryShareBtn").addEventListener("click", shareHome);
+  // 🏆 랭킹
+  $("rankBtn").addEventListener("click", openRanking);
+  $("rankClose").addEventListener("click", closeRanking);
+  $("rankModal").addEventListener("click", (e) => {
+    if (e.target === $("rankModal")) closeRanking();
+  });
   $("roomStart").addEventListener("click", hostStart);
-  $("onlineName").addEventListener("input", (e) => Store.set("bcw_name", e.target.value.trim().slice(0, 8)));
+  $("onlineName").addEventListener("input", (e) => {
+    Store.set("bcw_name", e.target.value.trim().slice(0, 8));
+    pushCloud(1200);
+  });
   document.querySelectorAll("#roomModeSeg button").forEach((btn) =>
     btn.addEventListener("click", () => setRoomMode(btn.dataset.rmode))
   );
@@ -3554,6 +3729,14 @@
     const tag = e.target && e.target.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     const onButton = tag === "BUTTON" || tag === "A" || tag === "SELECT";
+    // 랭킹판은 ESC로 닫는다
+    if ($("rankModal").classList.contains("open")) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRanking();
+      }
+      return;
+    }
     if (S.modalOpen) {
       // 팝업 안의 버튼(취소 등)에 포커스가 있으면 그 버튼이 눌리게 둔다
       if (onButton && $("modal").contains(e.target)) return;
@@ -3588,12 +3771,11 @@
   renderAvatarStrip();
   goHome();
   settleAbandoned();
+  // 익명 로그인 + 내 기록을 DB와 맞춘다 (js/sb.js) — 실패해도 게임은 그대로 돈다
+  bootCloud();
   // 초대 링크(?room=코드)로 들어왔으면 바로 그 방으로
-  const linkParams = new URLSearchParams(location.search);
-  const linkCode = (linkParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const linkCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (linkCode.length === 5) {
-    // 초대 링크의 b(방장이 붙은 중계 서버 번호)는 나중에 '입장'을 눌러도 쓰이게 기억해 둔다
-    if (linkParams.has("b")) linkHint = { code: linkCode, b: Number(linkParams.get("b")) };
     openOnline(linkCode);
     if (Store.get("bcw_name", "").trim()) joinRoom(linkCode);
     else {
