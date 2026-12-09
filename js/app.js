@@ -4590,6 +4590,55 @@
   // 다른 탭에 갔다 돌아오면 남은 시간을 바로 다시 계산한다
   document.addEventListener("visibilitychange", tickTimer);
 
+  // Android 하드웨어 뒤로가기 버튼 처리 (모달 닫기 -> 화면 복귀 -> 홈 2회 누르면 종료)
+  let lastBackAt = 0;
+  function handleAndroidBack() {
+    if ($("rankModal").classList.contains("open")) {
+      closeRanking();
+      return;
+    }
+    if ($("modal").classList.contains("open")) {
+      closeModal();
+      return;
+    }
+    if (!$("screenGame").classList.contains("hidden")) {
+      openModal({
+        icon: "🚪",
+        title: "대전을 나갈까요?",
+        desc: "지금 나가면 진행 중인 판이 종료됩니다.",
+        primary: { label: "계속하기", onClick: closeModal },
+        secondary: {
+          label: "나가기",
+          onClick: () => {
+            closeModal();
+            goHome();
+          },
+        },
+      });
+      return;
+    }
+    if ($("screenHome").classList.contains("hidden")) {
+      goHome();
+      return;
+    }
+    const now = Date.now();
+    if (now - lastBackAt < 2000) {
+      const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (capApp && typeof capApp.exitApp === "function") capApp.exitApp();
+      return;
+    }
+    lastBackAt = now;
+    toast("한 번 더 누르면 종료됩니다");
+  }
+
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.addListener === "function") {
+    window.Capacitor.Plugins.App.addListener("backButton", handleAndroidBack);
+  }
+  document.addEventListener("backbutton", (e) => {
+    e.preventDefault();
+    handleAndroidBack();
+  });
+
   // ---------- 시작 ----------
   // 예전 버전(고정 퍼즐 3개)의 저장값은 이제 안 쓰니 지운다
   ["s1", "s2", "s3"].forEach((id) => {
