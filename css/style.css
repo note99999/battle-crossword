@@ -147,11 +147,20 @@ html {
   gap: 6px;
 }
 
-/* BGM만 꺼진 상태: 아이콘을 흐리게 + 사선 */
-.bgm-toggle.off {
-  opacity: 0.45;
+/* 사운드/BGM 켜짐·꺼짐 구분 */
+.sound-toggle.on,
+.bgm-toggle.on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border));
+  background: color-mix(in srgb, var(--accent) 14%, var(--card-bg));
+  color: var(--accent-ink);
 }
 
+.sound-toggle.off,
+.bgm-toggle.off {
+  opacity: 0.42;
+}
+
+.sound-toggle.off::after,
 .bgm-toggle.off::after {
   content: "";
   position: absolute;
@@ -1406,6 +1415,16 @@ html {
   box-shadow: none;
 }
 
+.kakao-share-btn.home-secondary {
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--card-border);
+  box-shadow: none;
+}
+
 /* ---------- 선택 로그인 (카카오 · Google 기록 저장 / 불러오기) ---------- */
 .auth-box {
   display: flex;
@@ -1710,9 +1729,19 @@ html {
   cursor: default;
 }
 
-.item-slot.empty .it-icon {
-  font-size: 13px;
+.item-bar-empty-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px dashed var(--card-border);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-muted);
+  opacity: 0.78;
 }
 
 /* 다른 주제에서 빌려 온 단어 표시 */
@@ -1920,27 +1949,33 @@ html {
   letter-spacing: -0.3px;
 }
 
-.rank-badge[data-rank="D-"],
-.rank-badge[data-rank="D+"] {
+.rank-badge[data-rank="새싹"],
+.rank-badge[data-rank="입문"] {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.rank-badge[data-rank="초보I"],
+.rank-badge[data-rank="초보II"] {
   background: #b45309;
 }
 
-.rank-badge[data-rank="C-"],
-.rank-badge[data-rank="C+"] {
+.rank-badge[data-rank="중수I"],
+.rank-badge[data-rank="중수II"] {
   background: #2563eb;
 }
 
-.rank-badge[data-rank="B-"],
-.rank-badge[data-rank="B+"] {
+.rank-badge[data-rank="고수I"],
+.rank-badge[data-rank="고수II"] {
   background: #7c3aed;
 }
 
-.rank-badge[data-rank="A-"],
-.rank-badge[data-rank="A+"] {
+.rank-badge[data-rank="달인"],
+.rank-badge[data-rank="영웅"] {
   background: #dc2626;
 }
 
-.rank-badge[data-rank="S"] {
+.rank-badge[data-rank="전설"] {
   background: #f59e0b;
   color: #3f2704;
 }
@@ -2038,16 +2073,14 @@ html {
 .race-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
   color: var(--text-muted);
-  font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
+  font-size: 11px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
