@@ -600,3 +600,13 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **`tools/patch_android.py`(신규)**: `android/`(gitignore)의 `AndroidManifest.xml` MainActivity에 딥링크 intent-filter를 넣는다. `android:add`·`cap:sync`·`android:debug`·`android:release` 스크립트가 부른다.
   - ⚠️ **Supabase Redirect URLs에 `io.github.note99999.battlecrossword://auth-callback`을 추가해야** 앱으로 돌아온다. 카카오·Google 콘솔은 그대로.
   - 시험: `tests/test_sb_auth.py`(48, 딥링크 주소 변환·웹/앱 돌아올 주소·Custom Tab·중복 처리·앱 꺼짐에서 켜짐) · `tests/test_android_patch.py`(신규 15) + 나머지 7개 통과.
+- 2026-12-09 **PR #61~#71 묶음 기록** (`?v=20261209e`~`n`, 각 PR에서 README를 안 써서 한꺼번에 적음):
+  - #61·#62 미니맵 72px로 확대(38px 고정 덮어쓰기 제거)·힌트 배너 컴팩트화·정답 타격음 / #63 정답 2연타 진동, 아이템 효과음·진동(`attack`·`hint`·`item`·`ink`)
+  - #64 UX 7종: 위쪽 힌트 횟수 칸 제거(힌트 버튼에 횟수), 빈 아이템 칸 안내, 계급을 한글(새싹·입문·초보I·II·중수I·II·고수I·II·달인·영웅·전설)로, 사운드 ON/OFF 표시, 홈 카톡 공유 버튼을 보조 버튼으로, ROUND·CLEAR → 라운드·클리어
+  - #65 키보드 열림 시 헤더 접기 → #66 렉 때문에 되돌림 / #67 키보드 열림 시 뜻풀이 배너를 맨 위로 → #69 자동 스크롤 자체를 뺌(손 스크롤만) / #68 키보드 높이를 maxH 기준으로(iOS 인앱 스크롤 막힘)
+  - #70·#71 다크모드 사운드·BGM 버튼 대비, 테두리 정리
+- 2026-12-10 **🎵 버튼 표시 고침 · viewport.js 정리** (`?v=20261210a`):
+  - #70부터 🎵 버튼은 "배경음악 켜짐 + 소리 안 꺼짐"일 때만 켜짐으로 보이는데, 🔊를 눌러도 🎵 버튼을 다시 그리지 않아 소리를 꺼도 🎵가 켜짐, 다시 켜면 음악이 나오는데 🎵는 꺼짐으로 보였다 → 🔊 클릭 때 `refreshBgmButtons()`.
+  - 소리가 꺼진 채 🎵를 누르면 설정만 몰래 바뀌고 화면은 그대로였다 → 바꾸지 않고 "소리가 꺼져 있어요 · 🔊를 먼저 켜 주세요" 안내.
+  - `js/viewport.js`: #69 뒤로 안 쓰이던 자동 스크롤 코드(`revealGameContent`·`revealSoon`·스크롤 되돌리기)와 지금 동작과 다른 머리 설명을 정리. 동작은 그대로. 안드로이드 웹뷰(앱 화면이 키보드만큼 줄어드는 경우)에서 `--kb-h` 여백만큼 아래가 비어 보일 수 있다는 점을 적어 둠 — 기기 확인 필요.
+  - `standalone/battle-crossword.html`을 #61~#71 포함해 다시 만듦. 시험: `tests/test_share_card_ui.py`(51) + 나머지 8개 통과.

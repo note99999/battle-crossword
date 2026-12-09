@@ -133,6 +133,19 @@ def main():
     copy_calls = re.findall(r"copyResultShare\([^\n]*e\.currentTarget\)", APP)
     check("복사 버튼 세 곳 모두 버튼을 넘긴다", len(copy_calls) == 3, copy_calls)
 
+    # ---------- 소리·배경음악 버튼 ----------
+    VP = (ROOT / "js" / "viewport.js").read_text(encoding="utf-8")
+    snd = APP[APP.index('document.querySelectorAll(".sound-toggle").forEach((btn) =>'):APP.index('document.querySelectorAll(".bgm-toggle").forEach((btn) =>')]
+    check("🔊 를 누르면 🎵 버튼도 다시 그린다", "Sound.toggle();" in snd and "refreshBgmButtons();" in snd)
+    bgm = APP[APP.index('document.querySelectorAll(".bgm-toggle").forEach((btn) =>'):APP.index("// 정답 입력창")]
+    check("소리가 꺼져 있으면 🎵 는 설정을 바꾸지 않고 안내", bgm.index("Sound.isMuted()") < bgm.index("Sound.toggleBgm()") and "🔊를 먼저 켜 주세요" in bgm)
+    check("🎵 켜짐 = 배경음악 켜짐 + 소리 안 꺼짐", "Sound.isBgmOn() && !Sound.isMuted()" in APP)
+
+    # ---------- 키보드 (viewport.js) ----------
+    check("키보드가 열려도 자동 스크롤 안 함", "scrollTo" not in VP and "scrollBy" not in VP and "revealGameContent" not in VP)
+    check("viewport.js 설명이 지금 동작과 같다", "스크롤 위치는 건드리지 않는다" in VP and "한 번만 \"뜻풀이 + 입력창 + 판\"이 보이도록" not in VP)
+    check("--kb-h 는 maxH 기준(iOS 인앱)", "Math.max(maxH, window.innerHeight)" in VP)
+
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
         sys.exit(1)
