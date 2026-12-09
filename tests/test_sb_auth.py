@@ -354,6 +354,25 @@ def main():
         ctx.eval("[SB.cleanNickname('a@b.com'), SB.cleanNickname('sanghuk7'), SB.cleanNickname('상훈'), SB.cleanNickname('')].join('|')"),
     )
 
+    # 18-2) 닉네임 금칙어: 멀쩡한 낱말 속 짧은 말은 통과, 금칙어 자체·변형은 막음
+    ok_names = ["토토로", "시바견", "대마왕", "한남자", "새끼고양이", "호로록", "자위대", "대마도", "장애인복지",
+                "죽어도좋아", "졸라맨", "method", "peacock", "dickens", "essex", "badminton", "weedle", "상훈", "도전자1234"]
+    bad_names = ["씨발", "시1발", "ㅋ씨.발", "병신123", "개새끼", "마약왕", "필로폰", "야동", "porn", "f.u.c.k",
+                 "시바", "대마12", "새끼", "sex", "admin", "운영자", "관리자1", "토토", "꺼져"]
+    got_ok = json.loads(ctx.eval("JSON.stringify(" + json.dumps(ok_names, ensure_ascii=False) + ".filter(function(n){return SB.isBadNickname(n);}))"))
+    got_bad = json.loads(ctx.eval("JSON.stringify(" + json.dumps(bad_names, ensure_ascii=False) + ".filter(function(n){return !SB.isBadNickname(n);}))"))
+    check_true("금칙어: 멀쩡한 닉네임은 통과", got_ok == [], got_ok)
+    check_true("금칙어: 욕설·마약·음란·사칭은 막음", got_bad == [], got_bad)
+    rules = json.loads(ctx.eval(
+        "JSON.stringify([SB.validateNickname('나').code, SB.validateNickname('아홉글자닉네임이다').code,"
+        " SB.validateNickname('상훈!').code, SB.validateNickname('시바').code, SB.validateNickname('상훈7').ok])"
+    ))
+    check_true("닉네임 규칙: 길이·글자·금칙어", rules == ["length", "length", "chars", "profanity", True], rules)
+    fits = json.loads(ctx.eval(
+        "JSON.stringify([SB.fitNickname('김 상훈'), SB.fitNickname('Kim_99'), SB.fitNickname('상훈🙂'), SB.fitNickname('나'), SB.fitNickname('씨 발')])"
+    ))
+    check_true("예전 닉네임 다듬기", fits == ["김상훈", "Kim99", "상훈", "", ""], fits)
+
     # 19) 계정 복원 후 서버 조회 결과에 따른 처리 (js/app.js bootCloud 가 쓰는 표)
     plans = ctx.eval(
         "JSON.stringify(["

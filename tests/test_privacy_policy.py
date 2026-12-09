@@ -117,8 +117,26 @@ def main():
     check("app: 두 입력칸이 같은 처리", APP.count("applyNameInput(e.target, e.target.value)") == 2)
     check("app: 자동 닉네임은 suggestNickname", "ev.suggestNickname" in APP and "split(\"@\")[0]" not in APP)
     check("sb: 이메일 형태 판별", "const isEmailLike" in SB and "SB.isEmailLike" in SB)
-    check("sb: 이메일이면 플레이어", 'SB.cleanNickname = (v)' in SB and 'isEmailLike(s, SB.authUser) ? "플레이어"' in SB)
+    # 이메일은 validateNickname 이 code 'email' 로 거르고, cleanNickname 은 규칙에 안 맞으면 '플레이어'를 쓴다
+    check(
+        "sb: 이메일이면 플레이어",
+        'SB.cleanNickname = (v)' in SB and 'if (isEmailLike(s, SB.authUser)) return { ok: false, code: "email"' in SB
+        and 'return res.ok ? res.name : "플레이어";' in SB,
+    )
     check("sb: 가린 이메일 표시", 'local.slice(0, Math.min(2, local.length)) + "***"' in SB)
+
+    # ---------- 닉네임 규칙 (2~8자·한글/영문/숫자·금칙어) ----------
+    apply_body = APP[APP.find("function applyNameInput("):APP.find("function finishNameInput(")]
+    check("app: 치는 중에는 금칙어로 입력을 되돌리지 않는다", "isBadNickname" not in apply_body and "Store.set(\"bcw_name\", name)" in apply_body)
+    check("app: 입력을 마치면(change) 이유 안내", APP.count('addEventListener("change", (e) => finishNameInput(e.target))') == 2)
+    check("app: 카카오 닉네임이 규칙에 안 맞으면 랜덤 닉네임", "if (!validateNameValue(name, false).ok) name = (window.SB.randomNickname" in APP)
+    check("app: 예전 닉네임 다듬기", "window.SB.fitNickname(saved)" in APP)
+    check("sb: 짧은 금칙어는 닉네임 전체일 때만", "BAD_NICK_WHOLE" in SB and "BAD_NICK_PARTS" in SB)
+
+    # ---------- 안드로이드 뒤로가기 ----------
+    PKG = (ROOT / "package.json").read_text(encoding="utf-8")
+    check("package.json: @capacitor/app (뒤로가기 이벤트)", '"@capacitor/app"' in PKG)
+    check("app: backButton 연결", 'App.addListener("backButton", handleAndroidBack)' in APP)
 
     # ---------- 계정 전환·복원 실패 시 로컬 보존 ----------
     check("app: 동기화 판단은 SB.syncPlan", "api.syncPlan(" in APP)

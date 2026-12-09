@@ -208,22 +208,27 @@
       return;
     }
     const name = v.slice(0, 8);
-    if (window.SB && typeof window.SB.isBadNickname === "function" && window.SB.isBadNickname(name)) {
-      const keep = Store.get("bcw_name", "") || "";
-      el.value = keep;
-      if (el.id === "nickname") $("profileName").textContent = keep || "나";
-      toast("사용할 수 없는 단어가 포함된 닉네임이에요", "var(--danger)");
-      return;
-    }
     const check = validateNameValue(name, true);
     if (!check.ok) {
-      // 한글 조합 중(1글자 또는 자모)에는 입력창을 비우지 않고 저장·서버 반영만 보류한다
+      // 치는 중에는 입력창을 되돌리지 않고 저장·서버 반영만 보류한다.
+      // ("대마왕"을 치다 "대마"에서, 한글 조합 중 자모에서 입력이 끊기지 않게) 안내는 입력을 마칠 때(change) 한다
       if (el.id === "nickname") $("profileName").textContent = name || "나";
       return;
     }
     Store.set("bcw_name", name);
     if (el.id === "nickname") $("profileName").textContent = name || "나";
     if (name) pushCloud(1200);
+  }
+  // 입력을 마쳤는데(포커스가 빠짐) 규칙에 안 맞으면 이유를 알려 주고 저장된 이름으로 되돌린다
+  function finishNameInput(el) {
+    const raw = String(el.value || "").trim();
+    if (!raw || nameIsEmail(raw)) return;
+    const check = validateNameValue(raw.slice(0, 8), true);
+    if (check.ok) return;
+    const keep = Store.get("bcw_name", "") || "";
+    el.value = keep;
+    if (el.id === "nickname") $("profileName").textContent = keep || "나";
+    toast(check.reason, "var(--danger)");
   }
   // 입력칸은 maxlength=8 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
   // "sanghuk7"(이메일 앞부분)로 잘라 버린다. 그 전에 막아야 해서 beforeinput 에서 본다.
@@ -933,7 +938,9 @@
     if (ev.type === "linked") {
       if (!Store.get("bcw_name", "").trim()) {
         // 이메일은 공개 닉네임으로 쓰지 않는다: 정리된 표시 이름 또는 기본 랜덤 닉네임(도전자0000)
-        const name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, 8);
+        let name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, 8);
+        // 닉네임 규칙(2~8자·한글/영문/숫자·금칙어)에 안 맞으면 기본 랜덤 닉네임(도전자0000)으로
+        if (!validateNameValue(name, false).ok) name = (window.SB.randomNickname && window.SB.randomNickname()) || "";
         if (name) {
           Store.set("bcw_name", name);
           $("nickname").value = name;
@@ -4376,6 +4383,7 @@
 
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
+  $("nickname").addEventListener("change", (e) => finishNameInput(e.target));
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -4440,6 +4448,7 @@
   $("roomStart").addEventListener("click", hostStart);
   $("onlineName").addEventListener("beforeinput", guardNameInput);
   $("onlineName").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
+  $("onlineName").addEventListener("change", (e) => finishNameInput(e.target));
   // 서버 기록 삭제 (홈 풋터) — 개인정보처리방침 6·7항과 같은 기능
   const deleteServerBtn = $("deleteServerDataBtn");
   if (deleteServerBtn) deleteServerBtn.addEventListener("click", askDeleteServerData);
@@ -4674,6 +4683,18 @@
   if (nameIsEmail(Store.get("bcw_name", ""))) {
     Store.remove("bcw_name");
     $("nickname").value = "";
+  }
+  // 닉네임 규칙(2~8자·한글/영문/숫자)이 생기기 전에 저장된 이름은 띄어쓰기·기호를 빼서 맞춰 준다 ("김 상훈" → "김상훈").
+  // 그래도 안 맞는 이름(1글자·금칙어)은 그대로 두고, 게임을 시작할 때 이유를 알려 바꾸게 한다
+  {
+    const saved = Store.get("bcw_name", "") || "";
+    if (saved.trim() && !validateNameValue(saved, false).ok && window.SB && typeof window.SB.fitNickname === "function") {
+      const fit = window.SB.fitNickname(saved);
+      if (fit) {
+        Store.set("bcw_name", fit);
+        $("nickname").value = fit;
+      }
+    }
   }
   refreshSoundButtons();
   refreshBgmButtons();

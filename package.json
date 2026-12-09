@@ -24,6 +24,7 @@
   "dependencies": {
     "@apps-in-toss/web-framework": "^3.12.2",
     "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.2",
