@@ -116,8 +116,12 @@
   const randomNickname = () => "도전자" + String(1000 + Math.floor(Math.random() * 9000));
   const suggestNicknameFor = (user) => {
     if (hasProvider(user, "kakao")) {
+      // 카카오 닉네임의 띄어쓰기·이모지·기호는 빼고(김 상훈 → 김상훈) 닉네임 규칙에 맞을 때만 쓴다
       const name = cleanName(metaName(user));
-      if (name && !isEmailLike(name, user)) return name.slice(0, 8);
+      if (name && !isEmailLike(name, user)) {
+        const fit = name.replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, 8);
+        if (validateNickname(fit, false).ok) return fit;
+      }
     }
     return randomNickname();
   };
@@ -205,38 +209,41 @@
   const NICK_MIN = 2;
   const NICK_MAX = 8;
   const NICK_ALLOWED_RE = /^[가-힣a-zA-Z0-9]+$/;
-  const BAD_NICK_WORDS = [
+  // 금칙어는 두 종류로 나눈다.
+  //  · BAD_NICK_PARTS : 다른 낱말 안에 거의 안 나오는 말 → 닉네임 어디에 들어 있어도 막는다
+  //  · BAD_NICK_WHOLE : 짧아서 멀쩡한 낱말 안에도 나오는 말(시바견·대마왕·토토로·졸라맨·method…)
+  //                     → 숫자를 뺀 닉네임 전체가 그 말일 때만 막는다 ("시바", "대마12", "sex" 는 막힘)
+  const BAD_NICK_PARTS = [
     // 마약·불법약물
-    "마약", "필로폰", "히로뽕", "대마초", "대마", "코카인", "헤로인", "엑스터시",
-    "펜타닐", "케타민", "메스암페타민", "야바", "작대기", "뽕쟁이", "마리화나",
-    "아편", "졸피뎀", "프로포폴", "대마흡연", "drug", "cocaine", "heroin", "meth", "weed",
+    "마약", "필로폰", "히로뽕", "대마초", "대마흡연", "코카인", "헤로인", "엑스터시", "펜타닐", "케타민",
+    "메스암페타민", "뽕쟁이", "마리화나", "졸피뎀", "프로포폴", "cocaine", "heroin",
     // 음란·성적
-    "야동", "포르노", "섹스", "음란", "자위", "보지", "자지", "꼬추", "성폭행",
-    "강간", "몰카", "야사", "섹파", "원나잇", "조건만남", "창녀", "창남", "걸레",
-    "매춘", "성매매", "유두", "porn", "sex", "fuck", "dick", "pussy", "cock",
-    "boob", "nude", "hentai", "19금",
+    "야동", "포르노", "섹스", "음란", "보지", "자지", "꼬추", "성폭행", "강간", "몰카", "섹파", "원나잇",
+    "조건만남", "창녀", "창남", "매춘", "성매매", "19금", "porn", "fuck", "pussy", "hentai",
     // 욕설·혐오·범죄
-    "시발", "씨발", "씨팔", "시팔", "씨바", "시바", "개새끼", "새끼", "병신",
-    "빙신", "지랄", "미친놈", "미친년", "미친새끼", "존나", "졸라", "좆",
-    "엿먹어", "꺼져", "죽어", "자살", "살인", "느금마", "니애미", "애미", "애비",
-    "한남", "김치녀", "틀딱", "장애인", "정신병자", "호로", "후레자식", "개년",
-    "개놈", "썅", "쌍년", "쌍놈", "shit", "bitch", "asshole", "bastard",
-    "nigger", "faggot", "retard", "slut", "whore",
+    "시발", "씨발", "씨팔", "시팔", "씨바", "개새끼", "씹새끼", "미친새끼", "병신", "빙신", "지랄", "미친놈",
+    "미친년", "존나", "좆", "엿먹어", "자살", "살인", "느금마", "니애미", "김치녀", "틀딱", "정신병자",
+    "후레자식", "개년", "개놈", "썅", "쌍년", "쌍놈", "bitch", "asshole", "bastard", "nigger", "faggot",
+    "retard", "whore",
     // 사칭·도박
-    "운영자", "관리자", "어드민", "운영진", "개발자", "admin", "카지노",
-    "바카라", "토토", "도박", "홀덤", "슬롯",
+    "운영자", "관리자", "어드민", "운영진", "개발자", "카지노", "바카라", "도박", "홀덤",
+  ];
+  const BAD_NICK_WHOLE = [
+    "대마", "야바", "작대기", "아편", "자위", "야사", "걸레", "유두", "새끼", "시바", "졸라", "꺼져", "죽어",
+    "애미", "애비", "한남", "장애인", "호로", "토토", "슬롯",
+    "drug", "meth", "weed", "sex", "dick", "cock", "boob", "nude", "slut", "shit", "admin",
   ];
   function isBadNickname(v) {
     const raw = cleanName(v).toLowerCase();
     if (!raw) return false;
-    // 공백·특수문자 제거본 + 한글 사이 영문/숫자 제거본("마1약", "시.발" 우회 차단)
+    // 공백·특수문자 제거본 + 한글만·영문만 남긴 것("마1약", "시.발", "s3x" 같은 우회 차단)
     const compact = raw.replace(/[^가-힣a-z0-9]/g, "");
     const koOnly = raw.replace(/[^가-힣]/g, "");
     const enOnly = raw.replace(/[^a-z]/g, "");
-    return BAD_NICK_WORDS.some((w) => {
-      const kw = w.toLowerCase();
-      return compact.indexOf(kw) >= 0 || (koOnly && koOnly.indexOf(kw) >= 0) || (enOnly && enOnly.indexOf(kw) >= 0);
-    });
+    const forms = [compact, koOnly, enOnly].filter(Boolean);
+    if (BAD_NICK_PARTS.some((w) => forms.some((f) => f.indexOf(w) >= 0))) return true;
+    const whole = [compact.replace(/[0-9]/g, ""), koOnly, enOnly].filter(Boolean);
+    return BAD_NICK_WHOLE.some((w) => whole.indexOf(w) >= 0);
   }
   function validateNickname(v, allowEmpty = false) {
     const s = cleanName(v);
@@ -256,6 +263,11 @@
 
   SB.isEmailLike = (v) => isEmailLike(v, SB.authUser);
   SB.isBadNickname = isBadNickname;
+  // 예전에 저장된 닉네임을 새 규칙에 맞게 다듬는다: 띄어쓰기·기호 빼고 8자까지. 그래도 안 맞으면 "" (금칙어는 다듬지 않는다)
+  SB.fitNickname = (v) => {
+    const fit = cleanName(v).replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, NICK_MAX);
+    return validateNickname(fit, false).ok ? fit : "";
+  };
   SB.validateNickname = validateNickname;
   SB.randomNickname = () => randomNickname();
   SB.suggestNickname = () => suggestNicknameFor(SB.authUser);
