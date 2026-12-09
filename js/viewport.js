@@ -78,24 +78,14 @@
     const bottom = top + viewH();
     const g = grid.getBoundingClientRect();
     const c = clue.getBoundingClientRect();
-    let delta;
 
-    if (c.top >= top + EDGE && g.bottom <= bottom - EDGE) return; // 이미 다 보인다
-    if (c.height + (g.bottom - g.top) <= viewH() - EDGE * 2) {
-      // 뜻풀이·입력창·판이 다 들어가는 화면: 뜻풀이를 맨 위에 붙인다
-      delta = c.top - (top + EDGE);
-    } else if (g.bottom > bottom - EDGE) {
-      // 다 못 들어간다: 판 아랫줄을 우선 올리고 뜻풀이는 위로 조금 넘어가게 둔다
-      delta = g.bottom - (bottom - EDGE);
-      const clueTopAfter = c.top - delta;
-      if (clueTopAfter < top + EDGE) delta = c.top - (top + EDGE);
-    } else {
-      // 판 아랫줄은 보이는데 뜻풀이가 위로 넘어갔다: 뜻풀이가 보이게 위로 올린다
-      delta = c.top - (top + EDGE);
-    }
+    // 이미 뜻풀이 상단과 판 하단이 다 보이면 움직이지 않는다
+    if (c.top >= top + EDGE && g.bottom <= bottom - EDGE) return;
 
+    // 힌트 배너(clueBanner)를 화면 맨 위(+EDGE)에 맞춰 위쪽 헤더·미니맵을 자연스럽게 위로 넘긴다
+    const delta = c.top - (top + EDGE);
     if (Math.abs(delta) < 4) return;
-    window.scrollBy(0, delta);
+    window.scrollTo(0, Math.max(0, window.scrollY + delta));
     autoScrolled = window.scrollY;
   }
 
