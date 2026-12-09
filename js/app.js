@@ -1596,6 +1596,7 @@
       if (by.id !== S.me.id) return true; // 남의 힌트 충전은 내 화면과 상관없다
       S.hintsLeft += 1;
       Sound.play("hint");
+      vibrate("hint");
       toast("💡 힌트 1번 충전!", by.color);
       renderAll();
       focusInput();
@@ -1604,8 +1605,12 @@
     if (kind === "x2") {
       by.doubleNext = true;
       Sound.play("item");
-      if (by.id === S.me.id) toast("⚡ 다음 단어는 점수 2배!", by.color);
-      else toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+      if (by.id === S.me.id) {
+        vibrate("item");
+        toast("⚡ 다음 단어는 점수 2배!", by.color);
+      } else {
+        toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+      }
       renderAll();
       return true;
     }
@@ -1616,12 +1621,16 @@
     if (to.isBot) delayBot(to, kind === "ink" ? 1800 : item.ms);
     if (to.id === S.me.id) {
       Sound.play(kind);
-      if (kind === "freeze") vibrate("freeze");
+      vibrate(kind);
       toast(
         kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
         "var(--danger)"
       );
     } else {
+      if (by.id === S.me.id) {
+        Sound.play("attack");
+        vibrate("attack");
+      }
       toast(`${item.icon} ${by.name} → ${to.name} ${item.label}!`, by.color);
     }
     renderAll();

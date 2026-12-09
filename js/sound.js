@@ -213,6 +213,10 @@ const Sound = (() => {
     },
     hint: () => tone(1046, 0.14, { vol: 0.1, slide: 1568 }),
     item: () => seq([784, 988, 1319], 0.06, { dur: 0.13, type: "triangle", vol: 0.11 }),
+    attack: () => {
+      tone(440, 0.12, { type: "triangle", vol: 0.14, slide: 980 });
+      tone(980, 0.09, { type: "sine", vol: 0.1, delay: 0.06, slide: 1320 });
+    },
     ink: () => {
       tone(240, 0.32, { type: "sawtooth", vol: 0.05, slide: 90 });
       tone(150, 0.26, { type: "sine", vol: 0.05, delay: 0.1, slide: 70 });
@@ -425,10 +429,14 @@ const Sound = (() => {
   //  웹: 안드로이드 크롬의 navigator.vibrate 만 동작한다 (iOS 사파리는 애플 정책상 막혀 있다).
   //  앱(Capacitor): @capacitor/haptics 가 있으면 아이폰 앱에서도 네이티브 햅틱이 온다.
   const HAPTIC = {
-    correct: 35,
+    correct: [40, 25, 65],
     wrong: 70,
     combo: [18, 20, 32],
     clear: [30, 25, 50],
+    hint: 28,
+    item: [25, 20, 40],
+    attack: [32, 18, 52],
+    ink: [30, 20, 55],
     freeze: 110,
     win: [28, 22, 60],
   };
