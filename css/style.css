@@ -147,18 +147,21 @@ html {
   gap: 6px;
 }
 
-/* 사운드/BGM 켜짐·꺼짐 구분 (다크·라이트 모두 확실히 보이게) */
+/* 사운드/BGM 켜짐·꺼짐 구분 (테두리는 단정하게, 아이콘 가시성만 확보) */
 .sound-toggle.on,
 .bgm-toggle.on {
-  border: 1.5px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 24%, var(--card-bg));
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
   color: var(--text-main);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 28%, transparent));
+}
+
+.bgm-toggle.on {
+  filter: brightness(1.75) contrast(1.1);
 }
 
 .sound-toggle.off,
 .bgm-toggle.off {
-  opacity: 0.6;
+  opacity: 0.42;
   background: transparent;
   color: var(--text-muted);
 }
@@ -167,10 +170,10 @@ html {
 .bgm-toggle.off::after {
   content: "";
   position: absolute;
-  width: 22px;
-  height: 2.5px;
+  width: 20px;
+  height: 1.8px;
   border-radius: 2px;
-  background: #ef4444;
+  background: var(--text-muted);
   transform: rotate(-45deg);
 }
 
