@@ -7,6 +7,10 @@
   assets/icon-maskable-512.png   Android 어댑티브 마스크용(안전 영역 안 배치, 512×512)
   assets/apple-touch-icon.png    iOS 홈 화면 아이콘 (180×180, 불투명 RGB)
   assets/splash.png              앱 시작 화면 (1280×1920)
+  resources/icon-only.png        안드로이드 앱 아이콘 원본 (1024×1024) — npm run icons 가 mipmap 으로 바꾼다
+  resources/icon-foreground.png  어댑티브 아이콘 앞면 (1024×1024, 투명 바탕, 타일은 가운데 안전 영역 안)
+  resources/icon-background.png  어댑티브 아이콘 뒷면 (1024×1024, 흰색)
+  resources/splash.png           안드로이드 스플래시 원본 (2732×2732, 가운데만 보이게 잘린다)
 """
 import pathlib
 from PIL import Image, ImageDraw, ImageFont
@@ -86,6 +90,27 @@ def render_splash(w=1280, h=1920):
     return img
 
 
+def render_foreground(size=1024):
+    """어댑티브 아이콘 앞면: 투명 바탕에 타일만. @capacitor/assets 가 16.7% 안쪽으로 한 번 더 줄이므로(안전 영역) 여백은 15%만 둔다."""
+    ss = 2
+    s = size * ss
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    pad = s * 0.15
+    draw_tiles(draw, pad, pad, s - pad * 2, ss=ss)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def render_square_splash(size=2732):
+    """정사각 스플래시: 세로 스플래시를 가운데에 놓는다 (폰에서는 CENTER_CROP 으로 양옆이 잘린다)."""
+    img = Image.new("RGB", (size, size), BG_WHITE)
+    tall = render_splash(1280, 1920)
+    scale = size / 1920 * 0.85
+    tall = tall.resize((int(1280 * scale), int(1920 * scale)), Image.Resampling.LANCZOS)
+    img.paste(tall, ((size - tall.width) // 2, (size - tall.height) // 2))
+    return img
+
+
 def main():
     assets = ROOT / "assets"
     render_icon(512).save(assets / "icon-512.png", "PNG", optimize=True)
@@ -93,7 +118,12 @@ def main():
     render_icon(512, maskable=True).save(assets / "icon-maskable-512.png", "PNG", optimize=True)
     render_icon(180).save(assets / "apple-touch-icon.png", "PNG", optimize=True)
     render_splash(1280, 1920).save(assets / "splash.png", "PNG", optimize=True)
-    print("Generated Toss-style icons & splash in", assets)
+    res = ROOT / "resources"
+    render_icon(1024).save(res / "icon-only.png", "PNG", optimize=True)
+    render_foreground(1024).save(res / "icon-foreground.png", "PNG", optimize=True)
+    Image.new("RGB", (1024, 1024), BG_WHITE).save(res / "icon-background.png", "PNG", optimize=True)
+    render_square_splash(2732).save(res / "splash.png", "PNG", optimize=True)
+    print("Generated Toss-style icons & splash in", assets, "and", res)
 
 
 if __name__ == "__main__":
