@@ -2962,3 +2962,10 @@ html {
 body.kb-open {
   padding-bottom: calc(24px + env(safe-area-inset-bottom) + var(--kb-h, 0px));
 }
+
+/* 키보드가 올라와 입력할 때만 상단 바·헤더(미니맵·타이머)를 접어 7×7 판 전체가 가리지 않게 한다 */
+body.kb-open #screenGame .top-bar,
+body.kb-open #singleHeader,
+body.kb-open #battleHeader {
+  display: none !important;
+}
