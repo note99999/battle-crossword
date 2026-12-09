@@ -551,7 +551,7 @@ html {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 7px 4px;
+  padding: 5px 4px;
   border-radius: 12px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
@@ -585,17 +585,17 @@ html {
 .sc-mid {
   position: relative;
   width: 100%;
-  max-width: 74px;
+  max-width: 108px;
 }
 
 .mm {
   display: grid;
   grid-template-columns: repeat(var(--cols, 7), 1fr);
-  gap: 1px;
+  gap: 1.5px;
   width: 100%;
   aspect-ratio: 1;
-  padding: 2px;
-  border-radius: 5px;
+  padding: 3px;
+  border-radius: 6px;
   background: var(--bg);
 }
 
@@ -707,13 +707,13 @@ html {
   overflow: hidden;
   background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
-  border-radius: 16px;
-  padding: 12px 14px;
+  border-radius: 12px;
+  padding: 8px 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 60px;
+  gap: 8px;
+  min-height: 44px;
   cursor: pointer;
 }
 
@@ -727,13 +727,13 @@ html {
 .clue-header {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   align-self: flex-start;
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: -0.1px;
 }
@@ -758,9 +758,9 @@ html {
 }
 
 .clue-desc {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.28;
   word-break: keep-all;
 }
 
@@ -768,9 +768,9 @@ html {
   background: color-mix(in srgb, var(--card-bg) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -2304,8 +2304,8 @@ html {
 }
 
 .scoreboard.many .score-chip .sc-mid {
-  width: 30px;
-  max-width: 30px;
+  width: 48px;
+  max-width: 48px;
 }
 
 .scoreboard.many .score-chip .avatar-badge,
