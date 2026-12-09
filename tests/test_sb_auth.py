@@ -77,7 +77,8 @@ globalThis.location = {
   get search(){ return __url.search; },
   get hash(){ return __url.hash; },
   get href(){ return __url.href; },
-  assign: function(u){ __assigned.push(String(u)); __url = new URL(String(u)); }
+  assign: function(u){ __assigned.push(String(u)); __url = new URL(String(u)); },
+  replace: function(u){ __replaced.push(String(u)); }
 };
 globalThis.history = { state: null, replaceState: function(s, t, u){ __url = new URL(String(u), __url.href); } };
 globalThis.localStorage = {
@@ -110,11 +111,16 @@ def run(store, url, cfg):
         "  signInAnonymously: async function(){ __saved = { id: __cfg.anonId || 'anon-1', is_anonymous: true, identities: [] }; return { data: { session: __sess(__saved) }, error: null }; },\n"
         "  exchangeCodeForSession: async function(code){ if (__cfg.exchangeError) return { data: {}, error: __cfg.exchangeError }; __saved = __cfg.exchangeUser; return { data: { session: __sess(__saved) }, error: null }; },\n"
         "  setSession: async function(){ if (__cfg.exchangeUser) __saved = __cfg.exchangeUser; return { data: { session: __saved ? __sess(__saved) : null }, error: null }; },\n"
-        "  linkIdentity: async function(o){ __calls.push({ fn: 'linkIdentity', provider: o && o.provider }); if (__cfg.linkError) return { data: null, error: __cfg.linkError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) + '&flow_type=link_identity' }, error: null }; },\n"
-        "  signInWithOAuth: async function(o){ __calls.push({ fn: 'signInWithOAuth', provider: o && o.provider }); if (__cfg.oauthError) return { data: null, error: __cfg.oauthError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) }, error: null }; },\n"
+        "  linkIdentity: async function(o){ __calls.push({ fn: 'linkIdentity', provider: o && o.provider, redirectTo: o && o.options && o.options.redirectTo }); if (__cfg.linkError) return { data: null, error: __cfg.linkError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) + '&flow_type=link_identity' }, error: null }; },\n"
+        "  signInWithOAuth: async function(o){ __calls.push({ fn: 'signInWithOAuth', provider: o && o.provider, redirectTo: o && o.options && o.options.redirectTo }); if (__cfg.oauthError) return { data: null, error: __cfg.oauthError }; return { data: { url: 'https://eyrkfmrlvcmfwtesszuv.supabase.co/auth/v1/authorize?provider=' + (o && o.provider) }, error: null }; },\n"
         "  signOut: async function(){ __saved = null; return { error: null }; },\n"
         "} };\n"
         "window.supabase = { createClient: function(){ return __client; } };\n"
+        "var __replaced = []; var __closed = 0; var __appListeners = {};\n"
+        "if (__cfg.native) window.Capacitor = { isNativePlatform: function(){ return true; }, Plugins: {\n"
+        "  Browser: { open: async function(o){ __assigned.push('browser:' + o.url); }, close: async function(){ __closed++; } },\n"
+        "  App: { addListener: function(n, fn){ __appListeners[n] = fn; }, getLaunchUrl: async function(){ return { url: __cfg.launchUrl || '' }; } }\n"
+        "} };\n"
     )
     ctx.eval(pre + STUBS + CONFIG + "\n" + SB)
     ctx.eval("SB.ready.then(function(){ SB.__ready = true; })")
@@ -372,6 +378,44 @@ def main():
         "JSON.stringify([SB.fitNickname('김 상훈'), SB.fitNickname('Kim_99'), SB.fitNickname('상훈🙂'), SB.fitNickname('나'), SB.fitNickname('씨 발')])"
     ))
     check_true("예전 닉네임 다듬기", fits == ["김상훈", "Kim99", "상훈", "", ""], fits)
+
+    # 18-3) 안드로이드 앱: 로그인은 Custom Tab + 딥링크로 돌아온다
+    NATIVE = "io.github.note99999.battlecrossword://auth-callback"
+    targets = json.loads(ctx.eval(
+        "JSON.stringify([SB.nativeCallbackTarget('" + NATIVE + "?code=abc', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "/?code=abc&state=1', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "#access_token=a&refresh_token=b', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "?error=access_denied&error_description=x', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "', 'https://localhost'),"
+        " SB.nativeCallbackTarget('https://evil.example/?code=abc', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "x?code=abc', 'https://localhost'),"
+        " SB.nativeCallbackTarget('" + NATIVE + "?foo=1', 'https://localhost')])"
+    ))
+    check_true(
+        "딥링크 → 앱 화면 주소(code·token·error만, 남의 주소는 무시)",
+        targets == ["https://localhost/?code=abc", "https://localhost/?code=abc&state=1",
+                    "https://localhost/#access_token=a&refresh_token=b",
+                    "https://localhost/?error=access_denied&error_description=x", "", "", "", ""],
+        targets,
+    )
+    web = invoke(run({}, HOME, {"anonId": "anon-w"}), "SB.linkOrSignInWithKakao({ mode: 'link' })")
+    check_true("웹: 돌아올 주소 = 지금 페이지", web["calls"][-1].get("redirectTo") == "https://battle-crossword.pages.dev/", web["calls"])
+    nctx = run({}, "https://localhost/", {"anonId": "anon-n", "native": True})
+    ns = invoke(nctx, "SB.linkOrSignInWithKakao({ mode: 'link' })")
+    check_true("앱: 돌아올 주소 = 딥링크", ns["calls"][-1].get("redirectTo") == NATIVE, ns["calls"])
+    check_true("앱: 로그인 페이지는 Custom Tab(Browser.open)", len(ns["assigned"]) == 1 and ns["assigned"][0].startswith("browser:https://"), ns["assigned"])
+    ns = invoke(nctx, "SB.linkOrSignInWithGoogle({ mode: 'restore' })")
+    check_true("앱: 기록 불러오기도 딥링크", ns["calls"][-1].get("fn") == "signInWithOAuth" and ns["calls"][-1].get("redirectTo") == NATIVE, ns["calls"])
+    nctx.eval("location.origin = 'https://localhost'")
+    nctx.eval("__appListeners.appUrlOpen({ url: '" + NATIVE + "?code=xyz' })")
+    nctx.eval("__appListeners.appUrlOpen({ url: '" + NATIVE + "?code=xyz' })")
+    nctx.eval("__appListeners.appUrlOpen({ url: 'https://other.example/?code=1' })")
+    got = json.loads(nctx.eval("JSON.stringify({ replaced: __replaced, closed: __closed })"))
+    check_true("앱: 딥링크로 열리면 Custom Tab 닫고 결과 붙여 다시 열기(한 번만)",
+               got == {"replaced": ["https://localhost/?code=xyz"], "closed": 1}, got)
+    cold = run({}, "https://localhost/", {"anonId": "anon-c", "native": True, "launchUrl": NATIVE + "?code=cold"})
+    got = json.loads(cold.eval("JSON.stringify(__replaced)"))
+    check_true("앱: 꺼져 있다가 딥링크로 켜져도 처리(getLaunchUrl)", len(got) == 1 and got[0].endswith("/?code=cold"), got)
 
     # 19) 계정 복원 후 서버 조회 결과에 따른 처리 (js/app.js bootCloud 가 쓰는 표)
     plans = ctx.eval(

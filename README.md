@@ -594,3 +594,9 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 규칙 전에 저장된 닉네임은 앱을 열 때 띄어쓰기·기호를 빼서 맞춰 준다(`SB.fitNickname`). 1글자·금칙어처럼 다듬어도 안 되는 이름은 그대로 두고 게임 시작 때 안내한다.
   - **`@capacitor/app`** 을 `package.json`에 추가했다. 이게 없으면 `Capacitor.Plugins.App`이 없어서 `handleAndroidBack`이 연결되지 않고 뒤로가기가 기본 동작(앱 종료/웹뷰 뒤로)대로 움직인다. ⚠️ APK에 반영하려면 `npm install` 후 `npx cap sync android`로 다시 빌드해야 한다.
   - 시험: `tests/test_sb_auth.py`(41, 금칙어 통과·차단 목록, 규칙 코드, 예전 닉네임 다듬기) · `tests/test_privacy_policy.py`(64, 결선·이메일 검사 문장 갱신) + 나머지 6개 통과.
+- 2026-12-09 **안드로이드 앱 로그인: Custom Tab + 딥링크** (`?v=20261209d`):
+  - 앱(Capacitor) 안에서 카카오·Google 로그인을 누르면 예전엔 앱 화면이 로그인 페이지로 바로 넘어가 외부 브라우저로 빠지고, 로그인이 끝나도 앱으로 돌아오지 않았다(돌아올 주소가 `https://localhost`). Google은 앱 속 웹 화면 로그인을 막기도 한다.
+  - 이제 앱에서는 돌아올 주소를 `io.github.note99999.battlecrossword://auth-callback`으로 하고 로그인 페이지를 Custom Tab(`@capacitor/browser`)으로 연다. 딥링크로 앱이 다시 열리면(`appUrlOpen`, 앱이 꺼져 있었으면 `getLaunchUrl`) Custom Tab을 닫고 결과(`?code=`)를 앱 화면 주소에 붙여 다시 연다 → 웹과 같은 `readCallback()` 경로로 세션을 만든다. 같은 딥링크는 한 번만 처리한다. 웹은 그대로.
+  - **`tools/patch_android.py`(신규)**: `android/`(gitignore)의 `AndroidManifest.xml` MainActivity에 딥링크 intent-filter를 넣는다. `android:add`·`cap:sync`·`android:debug`·`android:release` 스크립트가 부른다.
+  - ⚠️ **Supabase Redirect URLs에 `io.github.note99999.battlecrossword://auth-callback`을 추가해야** 앱으로 돌아온다. 카카오·Google 콘솔은 그대로.
+  - 시험: `tests/test_sb_auth.py`(48, 딥링크 주소 변환·웹/앱 돌아올 주소·Custom Tab·중복 처리·앱 꺼짐에서 켜짐) · `tests/test_android_patch.py`(신규 15) + 나머지 7개 통과.

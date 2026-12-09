@@ -30,10 +30,19 @@
 cd ~/battle-crossword          # 이 저장소를 받은 폴더
 npm install                    # Capacitor + 아이콘 도구 설치
 npm run prepare:www            # 웹 파일을 www/ 로 복사 (누락 0건 검증까지)
-npx cap add android            # android/ 폴더 생성
+npm run android:add            # android/ 폴더 생성 + 로그인 딥링크(tools/patch_android.py)
 npm run icons                  # resources/ 아이콘·스플래시를 안드로이드 리소스로 변환
-npm run cap:sync               # www/ + 플러그인 동기화
+npm run cap:sync               # www/ + 플러그인 동기화 + 딥링크 확인
 ```
+- `android/local.properties`에 SDK 경로(`sdk.dir=...`)가 없으면 Android Studio로 한 번 열거나 직접 적는다.
+
+### 앱 로그인(카카오·Google) — 딥링크 (한 번만)
+앱 안에서는 로그인 페이지를 **Custom Tab**(`@capacitor/browser`)으로 열고, 로그인이 끝나면
+`io.github.note99999.battlecrossword://auth-callback` 주소로 앱이 다시 열린다 (`js/sb.js`의 `NATIVE_AUTH_URL`).
+- **Supabase 대시보드 → Authentication → URL Configuration → Redirect URLs**에 위 주소를 그대로 추가한다.
+  빠지면 로그인 뒤 앱으로 안 돌아오고 웹사이트(Site URL)로 간다.
+- 카카오·Google 콘솔의 리다이렉트 URI는 바꾸지 않는다 (둘 다 Supabase 콜백 주소 그대로).
+- `AndroidManifest.xml`의 intent-filter는 `tools/patch_android.py`가 넣는다 (`android:add`·`cap:sync`·`android:debug`·`android:release`가 자동으로 부른다).
 
 - `www/`, `android/`, `node_modules/`는 `.gitignore`에 있어 저장소에 올라가지 않는다. (맥북에만 있으면 된다)
 - `android/`를 지웠다가 다시 만들려면 위 `npx cap add android`부터 다시 하면 된다.
