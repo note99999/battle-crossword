@@ -6,11 +6,11 @@
   python3 tools/sync_www.py --check    복사 없이 지금 www/ 상태만 검증
 
 복사 대상 (Capacitor webDir = www)
-  index.html, guide.html, privacy.html, robots.txt, sitemap.xml,
+  index.html, guide.html, privacy.html, delete-account.html, robots.txt, sitemap.xml,
   manifest.json, favicon.ico, css/, js/, assets/
 
 검증
-  - index.html·guide.html·privacy.html이 부르는 css/js/아이콘/매니페스트가 www 안에 실제로 있는지
+  - index.html·guide.html·privacy.html·delete-account.html이 부르는 css/js/아이콘/매니페스트가 www 안에 실제로 있는지
   - manifest.json의 icons 경로가 실제로 있는지
   - 누락이 하나라도 있으면 종료 코드 1
 """
@@ -22,8 +22,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WWW = ROOT / "www"
-FILES = ["index.html", "guide.html", "privacy.html", "robots.txt", "sitemap.xml", "manifest.json", "favicon.ico"]
-HTML_PAGES = ["index.html", "guide.html", "privacy.html"]
+FILES = ["index.html", "guide.html", "privacy.html", "delete-account.html", "robots.txt", "sitemap.xml", "manifest.json", "favicon.ico"]
+HTML_PAGES = ["index.html", "guide.html", "privacy.html", "delete-account.html"]
 DIRS = ["css", "js", "assets"]
 IGNORE = shutil.ignore_patterns(".DS_Store", "._*", "*.pyc", "__pycache__", "*.map", ".*")
 
@@ -31,6 +31,7 @@ REQUIRED = [
     "index.html",
     "guide.html",
     "privacy.html",
+    "delete-account.html",
     "robots.txt",
     "sitemap.xml",
     "manifest.json",
@@ -159,7 +160,7 @@ def main():
             print("  -", p)
         sys.exit(1)
 
-    print("\n[OK] 누락 0건 — index.html · guide.html · privacy.html · robots.txt · sitemap.xml · manifest.json · favicon.ico · css/ · js/ · assets/ 모두 www/에 있음")
+    print("\n[OK] 누락 0건 — index.html · guide.html · privacy.html · delete-account.html · robots.txt · sitemap.xml · manifest.json · favicon.ico · css/ · js/ · assets/ 모두 www/에 있음")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ Supabase SQL Editor에 그대로 붙이는 파일이라, 여기서 한 줄이 �
   - matches.client_match_id 열과 (player_id, client_match_id) 유니크 인덱스
   - submit_match: 같은 판이면 처음 값을 그대로 돌려주는 멱등 처리(조기 반환 + on conflict)
   - submit_match: 예전 6인자 호출과 하위호환 (p_game_id·p_client_match_id 기본값, 6인자 함수는 지움)
-  - delete_my_data: auth.uid() 본인 것만 지우고 건수를 돌려준다
+  - delete_my_data: auth.uid() 본인 것만(기록 + 계정 auth.users) 지우고 건수를 돌려준다
   - 권한: 함수는 authenticated 만 실행, 표에는 직접 insert/update/delete 금지
 
 pglast 가 있으면 SQL·PL/pgSQL 문법까지 검사한다 (없으면 건너뛴다).
@@ -74,7 +74,21 @@ def main():
     # ---------- delete_my_data ----------
     check("delete_my_data 함수", "create function public.delete_my_data()" in SQL)
     check("본인 것만 지운다", "delete from public.matches where player_id = uid;" in SQL and "delete from public.profiles where id = uid;" in SQL)
-    check("건수를 돌려준다", "returns table (deleted_matches integer, deleted_profile integer)" in SQL and "return query select n_matches, n_profile;" in SQL)
+    check(
+        "건수를 돌려준다 (기록 + 계정)",
+        "returns table (deleted_matches integer, deleted_profile integer, deleted_account integer)" in SQL
+        and "return query select n_matches, n_profile, n_account;" in SQL,
+    )
+    # 계정 삭제(탈퇴): auth.users 의 본인 줄도 지운다. 기록을 먼저 지우고, 계정 삭제가 실패해도 기록 삭제는 유지한다
+    fn = SQL[SQL.find("create function public.delete_my_data()") :]
+    fn = fn[: fn.find("$$;") + 3]
+    check("계정(auth.users)도 본인 것만 지운다", "delete from auth.users where id = uid;" in fn and fn.count("auth.users") == 1, fn.count("auth.users"))
+    check(
+        "기록 삭제 → 계정 삭제 순서",
+        0 < fn.find("delete from public.matches") < fn.find("delete from public.profiles") < fn.find("delete from auth.users"),
+    )
+    check("계정 삭제 실패는 0건으로 알린다 (기록 삭제는 유지)", "exception when others then" in fn and "n_account := 0;" in fn)
+    check("삭제 함수는 uid 를 인자로 받지 않는다", "create function public.delete_my_data()\n" in SQL and "uid uuid := auth.uid();" in fn)
     check("로그인 확인", "if uid is null then" in SQL and "raise exception 'login required'" in SQL)
 
     # ---------- 권한 ----------

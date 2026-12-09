@@ -24,6 +24,7 @@
 | Cloudflare Pages: https://battle-crossword.pages.dev/ | 공개. 같은 코드를 한 번 더 올린 주소. 스토어·광고 심사에는 이 주소의 `/privacy`를 내면 된다 (`/privacy.html`은 `/privacy`로 308 이동) |
 | 게임 가이드: https://battle-crossword.pages.dev/guide | 규칙·아이템·계급·주제·FAQ 정리 (애드센스 '콘텐츠 부족' 예방용) |
 | 개인정보처리방침: https://battle-crossword.pages.dev/privacy | 구글 플레이·애드센스 심사용 |
+| 계정·데이터 삭제 안내: https://battle-crossword.pages.dev/delete-account | 구글 플레이 '계정 삭제 URL' 칸에 넣는 주소 (앱 없이도 볼 수 있는 삭제 방법 안내) |
 
 ---
 
@@ -149,6 +150,7 @@ index.html        화면 뼈대 (홈 / 싱글 모드 선택 / 대기실 / 친구
 css/style.css     디자인 (다크·라이트 테마 자동)
 guide.html        게임 가이드 (규칙·모드·아이템·계급표·주제·FAQ) — 검색 유입·애드센스 심사용
 privacy.html      개인정보처리방침 — 구글 플레이·애드센스 심사용
+delete-account.html   계정·데이터 삭제 안내 — 구글 플레이 계정 삭제 URL용 (앱 안 삭제 절차·지워지는 정보·이메일 요청)
 css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
 robots.txt        검색엔진 안내 (sitemap 주소 포함)
 sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
@@ -577,3 +579,11 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
     이제 `recordCloudMatch()`가 `ticket`을 돌려주고 서버 응답의 `rp_delta`를 `ticket.rp`에 담는다. 복사 버튼을 누르는 순간 그 값이 있으면 `BCWShare.withRp()`로 첫 줄 끝에 붙이고, 응답 전·실패·0이면 RP 없이 복사한다.
   - 카드 그림(`og-card-v4.png`·`v3`·`v2`·`og-thumb.png`, 같은 그림)을 Pretendard로 다시 그렸다. 예전 그림과 픽셀 비교 시 부제 영역(x 159~356, y 400~428)만 바뀜. 카톡 캐시는 `?v=20261208ac`로 주소가 바뀌어 새로 받는다.
   - 시험: `tests/test_share_result.py`에 `withRp` 7개 추가(50), `tests/test_share_card_ui.py` 복사 버튼 결선 검사를 서버 RP 감싸기에 맞춤.
+- 2026-12-09 **계정 삭제(탈퇴): 서버 기록 + 계정까지 삭제 · 웹 삭제 안내 페이지** (`?v=20261209a`, 개인정보처리방침 1.8):
+  - 홈 맨 아래 버튼 이름을 **서버 기록 삭제 → 계정 삭제**로 바꿨다. 예전에는 `profiles`·`matches` 줄만 지우고 계정(`auth.users`)은 남겼다. 이제 `delete_my_data()`가 **계정(익명 식별자·카카오/Google 연결)까지** 지운다.
+  - **`supabase/server_rp.sql`**: `delete_my_data()`가 기록을 지운 뒤 `delete from auth.users where id = auth.uid()`를 하고 `deleted_account`(0/1)를 함께 돌려준다. 계정 삭제가 권한 등으로 안 되면 기록 삭제는 그대로 두고 0으로 알린다. ⚠️ **운영 DB에는 SQL Editor에서 이 파일을 다시 실행해야 적용된다** (실행 전에는 앱이 "기록만 지웠다"고 안내한다). 실제 Supabase에서 계정 줄이 지워지는지는 테스트 계정으로 한 번 확인할 것 — 이 컴퓨터에서는 SQL을 실제 DB에 돌려 보지 못했다.
+  - **`js/sb.js`**: `SB.deleteMyData({ expectUserId })` — 확인 창을 연 계정과 지금 세션의 계정이 다르면 지우지 않는다(`account_changed`, `SB.sessionUserId()`). 계정이 지워지면 이 기기 세션만 버리고(`signOut({ scope: "local" })`) 새 익명 계정으로 다시 시작한다(`freshAnonymous`).
+  - **`js/app.js`**: 삭제를 누르면 예약된 프로필 저장(닉네임 수정 1.2초 타이머)을 취소하고 끝날 때까지 서버 쓰기를 멈춘다(`freezeCloud`/`unfreezeCloud`). 삭제 전에 보낸 경기 제출의 늦은 응답은 버린다(`cloudEpoch`). 확인 창에 지금 지우는 계정(익명 / 카카오·Google 연결)을 보여 준다.
+  - **`delete-account.html`(신규)**: 앱 안 삭제 절차, 지워지는 정보·남는 정보, 앱을 열 수 없을 때 이메일 요청. `privacy.html`(1.8)·`guide.html` 문구와 `sitemap.xml`·`tools/sync_www.py`(앱 사본)에 반영.
+  - 아직 안 한 것: 같은 계정으로 로그인된 **다른 기기**는 토큰이 만료될 때까지 예전 계정 번호로 쓸 수 있다(프로필 표에 `auth.users` 외래 키가 없다면 줄이 다시 생길 수 있음). 계정 A·B의 로컬 기록 분리, 로그아웃 결과 확인은 그대로다.
+  - 시험: `tests/test_submit_match.py`(32, 계정 삭제 뒤 local 로그아웃·새 익명 계정·계정 바뀜·새 계정 실패) · `tests/test_server_sql.py`(31) · `tests/test_privacy_policy.py`(57, 삭제 안내 페이지·쓰기 멈춤 결선) + 나머지 5개 통과. 브라우저에서 가짜 서버로 정상 삭제(삭제 뒤 저장 0건)·계정 바뀜·예전 서버 함수·서버 오류 네 경우 확인.

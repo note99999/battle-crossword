@@ -41,6 +41,9 @@ def run(rpc_results, insert_results=None):
         "var __assigned = [];\n"
         "var __saved = { id: 'anon-1', is_anonymous: true, identities: [] };\n"
         "var __rpcCalls = [];\n"
+        "var __signOuts = [];\n"
+        "var __anonCalls = 0;\n"
+        "var __anonFail = false;\n"
         "var __inserts = [];\n"
         "var __script = " + json.dumps(rpc_results) + ";\n"
         "var __insertScript = " + json.dumps(insert_results or []) + ";\n"
@@ -51,12 +54,13 @@ def run(rpc_results, insert_results=None):
         "var __client = {\n"
         "  auth: {\n"
         "    getSession: async function(){ return { data: { session: __sess(__saved) }, error: null }; },\n"
-        "    signInAnonymously: async function(){ return { data: { session: __sess(__saved) }, error: null }; },\n"
+        # 로그아웃한 뒤에 부르면 새 익명 계정(anon-2)을 준다 (계정 삭제 뒤 다시 시작하는 흐름)
+        "    signInAnonymously: async function(){ __anonCalls++; if (__anonFail) return { data: null, error: { message: 'offline' } }; if (!__saved) __saved = { id: 'anon-2', is_anonymous: true, identities: [] }; return { data: { session: __sess(__saved) }, error: null }; },\n"
         "    exchangeCodeForSession: async function(){ return { data: {}, error: null }; },\n"
         "    setSession: async function(){ return { data: { session: __sess(__saved) }, error: null }; },\n"
         "    linkIdentity: async function(){ return { data: null, error: null }; },\n"
         "    signInWithOAuth: async function(){ return { data: null, error: null }; },\n"
-        "    signOut: async function(){ __saved = null; return { error: null }; },\n"
+        "    signOut: async function(o){ __signOuts.push((o && o.scope) || 'global'); __saved = null; return { error: null }; },\n"
         "    onAuthStateChange: function(){ return { data: { subscription: { unsubscribe: function(){} } } }; }\n"
         "  },\n"
         "  rpc: async function(fn, args){\n"
@@ -111,13 +115,15 @@ def submit(ctx, mode="ai-duel", extra=None):
     return json.loads(ctx.eval("JSON.stringify({ result: SB.__done, calls: __rpcCalls, inserts: __inserts, serverRp: SB.serverRp })"))
 
 
-def delete_my_data(ctx):
-    ctx.eval("SB.__done = null; SB.deleteMyData().then(function(r){ SB.__done = r; })")
+def delete_my_data(ctx, opts=None, before=""):
+    ctx.eval(before + "SB.__done = null; SB.deleteMyData(" + json.dumps(opts or {}) + ").then(function(r){ SB.__done = r; })")
     for _ in range(2000):
         ctx.execute_pending_job()
         if ctx.eval("!!SB.__done"):
             break
-    return json.loads(ctx.eval("JSON.stringify({ result: SB.__done, calls: __rpcCalls })"))
+    return json.loads(
+        ctx.eval("JSON.stringify({ result: SB.__done, calls: __rpcCalls, signOuts: __signOuts, anonCalls: __anonCalls, userId: SB.userId, enabled: SB.enabled })")
+    )
 
 
 FAILED = []
@@ -186,12 +192,14 @@ def main():
     s = submit(run([{"data": None, "error": {"code": "42501", "message": "permission denied"}}]))
     check("권한 오류 = 재시도 없음", len(s["calls"]) == 1, len(s["calls"]))
 
-    # 7) 서버 기록 삭제 — delete_my_data RPC
+    # 7) 계정 삭제 — 예전 서버 함수(계정은 못 지움): 기록만 지워졌다고 알리고 세션은 그대로 둔다
     ctx = run([{"data": [{"deleted_matches": 7, "deleted_profile": 1}], "error": None}])
     d = delete_my_data(ctx)
     res = d["result"]
     check("삭제 성공 = ok + 건수", bool(res and res.get("ok") is True and res.get("matches") == 7 and res.get("profile") == 1), res)
     check("삭제 = rpc delete_my_data", d["calls"][0]["fn"] == "delete_my_data", d["calls"])
+    check("예전 서버 함수 = account false", bool(res and res.get("account") is False and res.get("fresh") is False), res)
+    check("계정이 안 지워졌으면 로그아웃하지 않는다", d["signOuts"] == [] and d["userId"] == "anon-1", d)
 
     # 8) 아직 delete_my_data 함수를 안 깐 DB — no_function 으로 알린다
     d = delete_my_data(run([{"data": None, "error": {"code": "PGRST202", "message": "Could not find the function"}}]))
@@ -200,6 +208,34 @@ def main():
     # 9) 서버 오류 — error 로 알리고 성공이라고 하지 않는다
     d = delete_my_data(run([{"data": None, "error": {"code": "28000", "message": "login required"}}]))
     check("삭제 실패 = error", bool(d["result"] and d["result"].get("ok") is False and d["result"].get("reason") == "error"), d["result"])
+    check("삭제 실패면 로그아웃하지 않는다", d["signOuts"] == [] and d["userId"] == "anon-1", d)
+
+    # 10) 계정까지 지워졌다 — 이 기기 세션을 버리고(local) 새 익명 계정으로 다시 시작한다
+    ctx = run([{"data": [{"deleted_matches": 3, "deleted_profile": 1, "deleted_account": 1}], "error": None}])
+    d = delete_my_data(ctx, {"expectUserId": "anon-1"})
+    res = d["result"]
+    check("계정 삭제 = account true", bool(res and res.get("ok") is True and res.get("account") is True), res)
+    check("계정 삭제 뒤 이 기기만 로그아웃(local)", d["signOuts"] == ["local"], d["signOuts"])
+    check("새 익명 계정으로 바뀐다", bool(res and res.get("fresh") is True) and d["userId"] == "anon-2" and d["enabled"] is True, d)
+
+    # 11) 계정은 지웠는데 새 익명 계정을 못 받았다 — 이번 실행에서는 서버에 쓰지 않는다
+    ctx = run([{"data": [{"deleted_matches": 0, "deleted_profile": 1, "deleted_account": 1}], "error": None}])
+    d = delete_my_data(ctx, {"expectUserId": "anon-1"}, before="__anonFail = true; ")
+    res = d["result"]
+    check("새 계정 실패 = fresh false", bool(res and res.get("ok") is True and res.get("account") is True and res.get("fresh") is False), res)
+    check("새 계정 실패면 서버 쓰기 꺼짐", d["enabled"] is False and not d["userId"], d)
+
+    # 12) 확인 창을 연 뒤 계정이 바뀌었다 — 지우지 않는다 (rpc 를 부르지도 않는다)
+    ctx = run([{"data": [{"deleted_matches": 9, "deleted_profile": 1, "deleted_account": 1}], "error": None}])
+    d = delete_my_data(ctx, {"expectUserId": "anon-1"}, before="__saved = { id: 'other-9', is_anonymous: false, identities: [] }; ")
+    res = d["result"]
+    check("계정이 바뀌었으면 account_changed", bool(res and res.get("ok") is False and res.get("reason") == "account_changed"), res)
+    check("계정이 바뀌었으면 삭제를 부르지 않는다", d["calls"] == [], d["calls"])
+
+    # 13) 세션을 확인하지 못했다(없음) — 지우지 않는다
+    ctx = run([{"data": [{"deleted_matches": 9, "deleted_profile": 1, "deleted_account": 1}], "error": None}])
+    d = delete_my_data(ctx, {"expectUserId": "anon-1"}, before="__saved = null; ")
+    check("세션이 없으면 account_changed", bool(d["result"] and d["result"].get("reason") == "account_changed") and d["calls"] == [], d)
 
     print("\n" + ("전체 통과 ({}개 항목)".format(COUNT[0]) if not FAILED else "실패 {}건: {}".format(len(FAILED), ", ".join(FAILED))))
     return 0 if not FAILED else 1
