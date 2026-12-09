@@ -89,7 +89,7 @@
   ];
 
   // 계급: 누적 점수 + 클리어×100 + 배틀 승×300 (명성) 기준
-  const RANKS = ["F", "E", "D-", "D+", "C-", "C+", "B-", "B+", "A-", "A+", "S"];
+  const RANKS = ["새싹", "입문", "초보I", "초보II", "중수I", "중수II", "고수I", "고수II", "달인", "영웅", "전설"];
   const RANK_MIN = [0, 1000, 3000, 6000, 10000, 15000, 22000, 30000, 40000, 52000, 70000];
   const PROFILE_KEY = "bcw_profile";
   const RACE_BONUS = 200; // 라운드 클리어 보너스
@@ -351,13 +351,20 @@
   }
 
   function refreshSoundButtons() {
-    document.querySelectorAll(".sound-toggle").forEach((b) => (b.textContent = Sound.isMuted() ? "🔇" : "🔊"));
+    const muted = Sound.isMuted();
+    document.querySelectorAll(".sound-toggle").forEach((b) => {
+      b.textContent = muted ? "🔇" : "🔊";
+      b.classList.toggle("off", muted);
+      b.classList.toggle("on", !muted);
+      b.setAttribute("aria-pressed", String(!muted));
+    });
   }
 
   function refreshBgmButtons() {
-    const on = Sound.isBgmOn();
+    const on = Sound.isBgmOn() && !Sound.isMuted();
     document.querySelectorAll(".bgm-toggle").forEach((b) => {
       b.classList.toggle("off", !on);
+      b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
     });
@@ -1064,7 +1071,7 @@
     $("profileName").textContent = nickname();
     $("profileStats").textContent = `누적 ${p.score.toLocaleString()}점 · 클리어 ${p.clears} · 배틀 ${p.wins}승`;
     $("rankBar").style.width = `${info.pct}%`;
-    $("profileRankNext").textContent = info.next === null ? "최고 계급 S 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
+    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }
   function renderAvatarStrip() {
     const cur = readProfile().avatar;
@@ -2555,7 +2562,7 @@
       renderBattleEffects();
       renderTimer();
       renderBattleRoundHud();
-      $("hintsLeft").textContent = S.hintsLeft;
+      if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
     } else {
       renderSingleHeader();
@@ -2690,9 +2697,16 @@
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
     // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
     const sig = mine.join("|");
-    if (sig === itemBarSig && el.childElementCount === ITEM_SLOTS) return;
+    if (sig === itemBarSig && (mine.length === 0 ? el.querySelector(".item-bar-empty-hint") : el.childElementCount === ITEM_SLOTS)) return;
     itemBarSig = sig;
     el.innerHTML = "";
+    if (!mine.length) {
+      const hint = document.createElement("div");
+      hint.className = "item-bar-empty-hint";
+      hint.textContent = "🎁 연속 정답 시 아이템 획득 (최대 4칸)";
+      el.appendChild(hint);
+      return;
+    }
     for (let i = 0; i < ITEM_SLOTS; i++) {
       const btn = document.createElement("button");
       btn.type = "button";
