@@ -193,6 +193,70 @@
   };
   window.SB = SB;
 
+  // ---------- 안드로이드 앱(Capacitor) 로그인: 외부 브라우저 + 딥링크 ----------
+  // 앱 화면 주소는 https://localhost 라서 웹처럼 돌아올 주소로 쓸 수 없고, Google은 앱 속 웹 화면 로그인을 막는다.
+  // 그래서 앱에서는 로그인 페이지를 Custom Tab(@capacitor/browser)으로 열고, 끝나면 이 주소로 앱이 다시 열리게 한다.
+  //   · Supabase 대시보드 → Authentication → URL Configuration → Redirect URLs 에 이 주소가 있어야 한다
+  //   · android/app/src/main/AndroidManifest.xml 의 intent-filter 는 tools/patch_android.py 가 넣는다
+  const NATIVE_AUTH_URL = "io.github.note99999.battlecrossword://auth-callback";
+  const NATIVE_CB_KEY = "bcw_native_auth_cb";
+  const capPlugins = () => (window.Capacitor && window.Capacitor.Plugins) || {};
+  const isNativeApp = () =>
+    !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
+  // 딥링크 주소 → 앱 화면에서 다시 열 주소. 돌아온 결과(?code= / #access_token= / ?error=)만 붙여서
+  // 웹과 똑같이 readCallback() 이 처리하게 한다. 우리 딥링크가 아니거나 붙일 게 없으면 ""
+  const nativeCallbackTarget = (url, origin) => {
+    const s = String(url || "");
+    if (s.toLowerCase().indexOf(NATIVE_AUTH_URL) !== 0) return "";
+    let rest = s.slice(NATIVE_AUTH_URL.length);
+    if (rest.charAt(0) === "/") rest = rest.slice(1);
+    if (!rest || (rest.charAt(0) !== "?" && rest.charAt(0) !== "#")) return "";
+    if (!/(^|[?#&])(code|error|access_token)=/.test(rest)) return "";
+    return String(origin || "") + "/" + rest;
+  };
+  SB.NATIVE_AUTH_URL = NATIVE_AUTH_URL;
+  SB.nativeCallbackTarget = nativeCallbackTarget;
+  SB.isNativeApp = isNativeApp;
+  // 로그인 페이지 열기: 앱이면 Custom Tab, 웹이면 이 창에서 이동
+  async function openAuthUrl(url) {
+    const Browser = capPlugins().Browser;
+    if (isNativeApp() && Browser && typeof Browser.open === "function") {
+      try {
+        await Browser.open({ url });
+        return;
+      } catch (e) {}
+    }
+    location.assign(url);
+  }
+  // 딥링크로 앱이 열리면: Custom Tab 을 닫고, 결과를 붙인 주소로 앱 화면을 다시 연다.
+  // 같은 딥링크를 두 번 처리하지 않게(앱 재시작·이벤트 중복) 마지막으로 처리한 주소를 기억한다
+  function handleNativeAuthUrl(url) {
+    const target = nativeCallbackTarget(url, location.origin);
+    if (!target) return;
+    if (lsGet(NATIVE_CB_KEY) === String(url)) return;
+    lsSet(NATIVE_CB_KEY, String(url));
+    const Browser = capPlugins().Browser;
+    if (Browser && typeof Browser.close === "function") {
+      try {
+        Browser.close().catch(() => {});
+      } catch (e) {}
+    }
+    location.replace(target);
+  }
+  if (isNativeApp()) {
+    const App = capPlugins().App;
+    if (App && typeof App.addListener === "function") {
+      App.addListener("appUrlOpen", (ev) => handleNativeAuthUrl(ev && ev.url));
+      // 브라우저에 가 있는 동안 앱이 꺼졌다가 딥링크로 새로 켜진 경우
+      if (typeof App.getLaunchUrl === "function") {
+        App.getLaunchUrl()
+          .then((r) => handleNativeAuthUrl(r && r.url))
+          .catch(() => {});
+      }
+    }
+  }
+
+
   // ---------- 로그인 상태 헬퍼 ----------
   SB.getAuthUser = () => SB.authUser;
   SB.isAnonymous = () => isAnon(SB.authUser);
@@ -423,7 +487,8 @@
   SB.linkOrSignInWith = async (opts) => {
     const provider = asProvider(opts && opts.provider);
     const mode = opts && opts.mode === "restore" ? "restore" : "link";
-    const redirectTo = (opts && opts.redirectTo) || location.origin + location.pathname;
+    // 앱이면 딥링크로 돌아오고, 웹이면 지금 페이지로 돌아온다
+    const redirectTo = (opts && opts.redirectTo) || (isNativeApp() ? NATIVE_AUTH_URL : location.origin + location.pathname);
     const client = SB.client;
     if (!client || !SB.enabled) return { ok: false, provider, error: "not-ready", message: "온라인 연결을 준비하지 못했어요" };
     if (SB.isLinkedWith(provider)) return { ok: true, provider, already: true };
@@ -437,7 +502,7 @@
           options: { redirectTo, skipBrowserRedirect: true },
         });
         if (!error && data && data.url) {
-          location.assign(data.url);
+          await openAuthUrl(data.url);
           return { ok: true, provider, redirecting: true };
         }
         const code = errCode(error);
@@ -455,7 +520,7 @@
         options: { redirectTo, skipBrowserRedirect: true },
       });
       if (!error && data && data.url) {
-        location.assign(data.url);
+        await openAuthUrl(data.url);
         return { ok: true, provider, redirecting: true };
       }
       clearIntent();
