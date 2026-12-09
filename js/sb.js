@@ -201,13 +201,69 @@
   SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
   // 이름 도우미 (js/app.js 가 닉네임 입력·자동 설정에 함께 쓴다)
+  // 닉네임 정책: 2~8자, 완성형 한글·영문·숫자만 허용 + 마약·음란·욕설·혐오·사칭·도박 금칙어 차단
+  const NICK_MIN = 2;
+  const NICK_MAX = 8;
+  const NICK_ALLOWED_RE = /^[가-힣a-zA-Z0-9]+$/;
+  const BAD_NICK_WORDS = [
+    // 마약·불법약물
+    "마약", "필로폰", "히로뽕", "대마초", "대마", "코카인", "헤로인", "엑스터시",
+    "펜타닐", "케타민", "메스암페타민", "야바", "작대기", "뽕쟁이", "마리화나",
+    "아편", "졸피뎀", "프로포폴", "대마흡연", "drug", "cocaine", "heroin", "meth", "weed",
+    // 음란·성적
+    "야동", "포르노", "섹스", "음란", "자위", "보지", "자지", "꼬추", "성폭행",
+    "강간", "몰카", "야사", "섹파", "원나잇", "조건만남", "창녀", "창남", "걸레",
+    "매춘", "성매매", "유두", "porn", "sex", "fuck", "dick", "pussy", "cock",
+    "boob", "nude", "hentai", "19금",
+    // 욕설·혐오·범죄
+    "시발", "씨발", "씨팔", "시팔", "씨바", "시바", "개새끼", "새끼", "병신",
+    "빙신", "지랄", "미친놈", "미친년", "미친새끼", "존나", "졸라", "좆",
+    "엿먹어", "꺼져", "죽어", "자살", "살인", "느금마", "니애미", "애미", "애비",
+    "한남", "김치녀", "틀딱", "장애인", "정신병자", "호로", "후레자식", "개년",
+    "개놈", "썅", "쌍년", "쌍놈", "shit", "bitch", "asshole", "bastard",
+    "nigger", "faggot", "retard", "slut", "whore",
+    // 사칭·도박
+    "운영자", "관리자", "어드민", "운영진", "개발자", "admin", "카지노",
+    "바카라", "토토", "도박", "홀덤", "슬롯",
+  ];
+  function isBadNickname(v) {
+    const raw = cleanName(v).toLowerCase();
+    if (!raw) return false;
+    // 공백·특수문자 제거본 + 한글 사이 영문/숫자 제거본("마1약", "시.발" 우회 차단)
+    const compact = raw.replace(/[^가-힣a-z0-9]/g, "");
+    const koOnly = raw.replace(/[^가-힣]/g, "");
+    const enOnly = raw.replace(/[^a-z]/g, "");
+    return BAD_NICK_WORDS.some((w) => {
+      const kw = w.toLowerCase();
+      return compact.indexOf(kw) >= 0 || (koOnly && koOnly.indexOf(kw) >= 0) || (enOnly && enOnly.indexOf(kw) >= 0);
+    });
+  }
+  function validateNickname(v, allowEmpty = false) {
+    const s = cleanName(v);
+    if (!s) return allowEmpty ? { ok: true, name: "" } : { ok: false, code: "empty", reason: "닉네임을 적어 주세요" };
+    if (isEmailLike(s, SB.authUser)) return { ok: false, code: "email", reason: "닉네임에는 이메일 주소를 쓸 수 없어요" };
+    if (s.length < NICK_MIN || s.length > NICK_MAX) {
+      return { ok: false, code: "length", reason: `닉네임은 ${NICK_MIN}~${NICK_MAX}자로 입력해 주세요` };
+    }
+    if (!NICK_ALLOWED_RE.test(s)) {
+      return { ok: false, code: "chars", reason: "닉네임은 한글·영문·숫자만 사용할 수 있어요" };
+    }
+    if (isBadNickname(s)) {
+      return { ok: false, code: "profanity", reason: "사용할 수 없는 단어가 포함된 닉네임이에요" };
+    }
+    return { ok: true, name: s };
+  }
+
   SB.isEmailLike = (v) => isEmailLike(v, SB.authUser);
+  SB.isBadNickname = isBadNickname;
+  SB.validateNickname = validateNickname;
   SB.randomNickname = () => randomNickname();
   SB.suggestNickname = () => suggestNicknameFor(SB.authUser);
-  // 서버에 저장해도 되는 닉네임인가 — 이메일이면 '플레이어'로 바꿔 공개판에 남기지 않는다
+  // 서버에 저장해도 되는 닉네임인가 — 이메일·금칙어·규칙 위반이면 '플레이어'로 바꿔 공개판에 남기지 않는다
   SB.cleanNickname = (v) => {
-    const s = cleanName(v).slice(0, 12);
-    return !s || isEmailLike(s, SB.authUser) ? "플레이어" : s;
+    const s = cleanName(v).slice(0, NICK_MAX);
+    const res = validateNickname(s, false);
+    return res.ok ? res.name : "플레이어";
   };
   // 돌아온 결과는 한 번만 꺼내 쓴다 (새로고침해도 다시 뜨지 않게)
   SB.takeAuthEvent = () => {
