@@ -135,7 +135,6 @@
     autoScrolled = 0;
     setVars();
     document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: true } }));
-    revealSoon();
   }
 
   function schedule() {
