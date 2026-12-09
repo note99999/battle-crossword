@@ -124,7 +124,8 @@ const Sound = (() => {
       });
     });
   }
-  const bellSeq = (notes, gap, opts) => notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: i * gap }));
+  const bellSeq = (notes, gap, opts) =>
+    notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: (opts.delay || 0) + i * gap }));
 
   // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 480→300Hz로 떨어지는 몸통 (총 0.05초)
   //  컴프레서를 0dB 쪽으로 완화해 같은 값이면 전보다 커지므로, 버튼음은 예전과 같은 크기가 되게 기여를 낮춰 두었다.
@@ -170,11 +171,41 @@ const Sound = (() => {
     select: tapPop, // 버튼 선택음도 같은 "톡" — 화면 어디를 눌러도 같은 느낌이 나게 한다
 
     erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
-    // 정답: "딩-동-딩!" 한 옥타브 위(C6-E6-G6)로 올라가는 맑은 벨.
-    //  낮은 음은 BGM에 묻히고 폰 스피커에서도 약해서, 높고 짧게 울리는 벨로 바꿨다.
+    // 정답: 맞춘 순간 묵직하고 찰진 타격음("퍽-탁!") + 곧바로 맑은 벨(C6-E6-G6)
     correct: () => {
-      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.21 });
-      bell(2093, 0.5, { vol: 0.055, delay: 0.19, bright: 0.3 }); // 끝에 반짝임
+      withRunningCtx((a) => {
+        const t0 = a.currentTime;
+        // 1) 저음 펀치 임팩트 (185Hz -> 48Hz 급강하)
+        const osc = a.createOscillator();
+        const og = a.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(185, t0);
+        osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.095);
+        og.gain.setValueAtTime(0.0001, t0);
+        og.gain.exponentialRampToValueAtTime(0.34, t0 + 0.004);
+        og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        osc.connect(og).connect(master);
+        osc.start(t0);
+        osc.stop(t0 + 0.12);
+
+        // 2) 날카로운 타격 어택 스냅 (대역통과 노이즈)
+        const nLen = Math.floor(a.sampleRate * 0.032);
+        const nBuf = a.createBuffer(1, nLen, a.sampleRate);
+        const ch = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.25));
+        const ns = a.createBufferSource();
+        ns.buffer = nBuf;
+        const bp = a.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1800;
+        bp.Q.value = 1.6;
+        const ng = a.createGain();
+        ng.gain.value = 0.22;
+        ns.connect(bp).connect(ng).connect(master);
+        ns.start(t0);
+      });
+      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.19, delay: 0.018 });
+      bell(2093, 0.45, { vol: 0.05, delay: 0.2, bright: 0.3 });
     },
     wrong: () => {
       tone(180, 0.18, { type: "sawtooth", vol: 0.06 });
