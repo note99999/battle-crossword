@@ -173,6 +173,27 @@
     if (window.SB && window.SB.isEmailLike) return window.SB.isEmailLike(s);
     return s.indexOf("@") >= 0;
   }
+  function validateNameValue(raw, allowEmpty = false) {
+    if (window.SB && typeof window.SB.validateNickname === "function") {
+      return window.SB.validateNickname(raw, allowEmpty);
+    }
+    const s = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!s) return allowEmpty ? { ok: true, name: "" } : { ok: false, code: "empty", reason: "닉네임을 적어 주세요" };
+    if (nameIsEmail(s)) return { ok: false, code: "email", reason: "닉네임에는 이메일 주소를 쓸 수 없어요" };
+    if (s.length < 2 || s.length > 8) return { ok: false, code: "length", reason: "닉네임은 2~8자로 입력해 주세요" };
+    if (!/^[가-힣a-zA-Z0-9]+$/.test(s)) return { ok: false, code: "chars", reason: "닉네임은 한글·영문·숫자만 사용할 수 있어요" };
+    return { ok: true, name: s };
+  }
+  function ensureValidNickname(el, allowEmpty = false) {
+    const raw = el ? el.value : Store.get("bcw_name", "");
+    const res = validateNameValue(raw, allowEmpty);
+    if (!res.ok) {
+      toast(res.reason, "var(--danger)");
+      if (el) el.focus();
+      return null;
+    }
+    return res.name;
+  }
   function applyNameInput(el, raw) {
     const v = String(raw || "").trim();
     if (nameIsEmail(v)) {
@@ -187,9 +208,22 @@
       return;
     }
     const name = v.slice(0, 8);
+    if (window.SB && typeof window.SB.isBadNickname === "function" && window.SB.isBadNickname(name)) {
+      const keep = Store.get("bcw_name", "") || "";
+      el.value = keep;
+      if (el.id === "nickname") $("profileName").textContent = keep || "나";
+      toast("사용할 수 없는 단어가 포함된 닉네임이에요", "var(--danger)");
+      return;
+    }
+    const check = validateNameValue(name, true);
+    if (!check.ok) {
+      // 한글 조합 중(1글자 또는 자모)에는 입력창을 비우지 않고 저장·서버 반영만 보류한다
+      if (el.id === "nickname") $("profileName").textContent = name || "나";
+      return;
+    }
     Store.set("bcw_name", name);
     if (el.id === "nickname") $("profileName").textContent = name || "나";
-    pushCloud(1200);
+    if (name) pushCloud(1200);
   }
   // 입력칸은 maxlength=8 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
   // "sanghuk7"(이메일 앞부분)로 잘라 버린다. 그 전에 막아야 해서 beforeinput 에서 본다.
@@ -2014,6 +2048,7 @@
 
   // fresh = true면 저장된 퍼즐을 버리고 지금 고른 주제로 새 판을 짠다
   function startSingle(fresh = false) {
+    if (ensureValidNickname($("nickname"), true) === null) return;
     stopBattle();
     stopSingleRace();
     S.singleRace = null;
@@ -2158,6 +2193,7 @@
   }
 
   function startSingleRace() {
+    if (ensureValidNickname($("nickname"), true) === null) return;
     stopBattle();
     stopSingleRace();
     S.mode = "single";
@@ -2979,12 +3015,8 @@
   // opts.public = true면 빠른 대전 목록에 보이는 공개 방 (버튼 클릭으로 부르면 opts는 클릭 이벤트라 비공개)
   async function createRoom(opts) {
     const isPublic = !!(opts && opts.public === true);
-    const name = onlineName();
-    if (!name) {
-      toast("닉네임을 먼저 적어 주세요");
-      $("onlineName").focus();
-      return;
-    }
+    const name = ensureValidNickname($("onlineName"), false);
+    if (!name) return;
     if (!(await connectRoom(makeRoomCode()))) return;
     ON.isHost = true;
     ON.hostId = ON.myId;
@@ -3004,12 +3036,8 @@
 
   async function joinRoom(code) {
     code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const name = onlineName();
-    if (!name) {
-      toast("닉네임을 먼저 적어 주세요");
-      $("onlineName").focus();
-      return;
-    }
+    const name = ensureValidNickname($("onlineName"), false);
+    if (!name) return;
     if (code.length !== 5) {
       toast("방 코드 5자리를 넣어 주세요");
       return;
@@ -4240,12 +4268,8 @@
   let quickToken = 0;
   const quickCancelled = (t) => t !== quickToken || $("screenOnline").classList.contains("hidden") || ON.phase !== "idle";
   async function quickMatch() {
-    const name = onlineName();
-    if (!name) {
-      toast("닉네임을 먼저 적어 주세요");
-      $("onlineName").focus();
-      return;
-    }
+    const name = ensureValidNickname($("onlineName"), false);
+    if (!name) return;
     const btn = $("quickMatchBtn");
     btn.disabled = true;
     setOnlineStatus("열린 방을 찾는 중…");
