@@ -500,10 +500,28 @@
   }
   // 닉네임·아바타 변경처럼 잦은 변화는 잠깐 모아서 한 번만 올린다
   let cloudTimer = null;
+  // 계정 삭제가 진행되는 동안에는 서버에 아무것도 쓰지 않는다 (지운 줄이 예약된 저장으로 되살아나지 않게)
+  let cloudFrozen = false;
+  // 계정이 바뀔 때마다(삭제) 올린다. 그 전에 보낸 요청의 늦은 응답은 이 기기 기록에 반영하지 않는다
+  let cloudEpoch = 0;
   function pushCloud(delay = 700) {
-    if (!window.SB) return;
+    if (!window.SB || cloudFrozen) return;
     clearTimeout(cloudTimer);
-    cloudTimer = setTimeout(() => window.SB.whenReady((api) => api.saveProfile(cloudSnapshot())), delay);
+    const epoch = cloudEpoch;
+    cloudTimer = setTimeout(() => {
+      if (cloudFrozen || epoch !== cloudEpoch) return;
+      window.SB.whenReady((api) => api.saveProfile(cloudSnapshot()));
+    }, delay);
+  }
+  // 계정 삭제 시작: 예약된 저장을 취소하고, 끝날 때까지 서버 쓰기를 멈춘다
+  function freezeCloud() {
+    cloudFrozen = true;
+    cloudEpoch++;
+    clearTimeout(cloudTimer);
+    cloudTimer = null;
+  }
+  function unfreezeCloud() {
+    cloudFrozen = false;
   }
   // 경기 한 판 기록: 결과만 서버(submit_match)에 내고, RP·승패는 서버가 계산해 랭킹에 쓴다.
   // 서버가 돌려준 값(rp·승패·최고 점수)으로 이 기기 기록을 맞춰 홈 화면과 랭킹이 어긋나지 않게 한다.
@@ -523,10 +541,13 @@
   // 돌려주는 ticket.rp = 서버가 이 판에 준 RP (응답 전·실패면 null). 결과 자랑 복사가 이 값만 쓴다
   function recordCloudMatch(info) {
     const ticket = { rp: null };
-    if (!window.SB) return ticket;
+    if (!window.SB || cloudFrozen) return ticket;
     const clientMatchId = clientMatchIdFor(info);
+    const epoch = cloudEpoch;
     window.SB.whenReady(async (api) => {
       const res = await api.submitMatch(Object.assign({}, info, { clientMatchId }));
+      // 응답을 기다리는 사이 계정을 지웠다: 지운 계정의 값으로 이 기기 기록을 되살리지 않는다
+      if (cloudFrozen || epoch !== cloudEpoch) return;
       if (res && res.ok) {
         const row = res.row || {};
         if (Number.isFinite(Number(row.rp_delta))) ticket.rp = Math.max(0, Math.floor(Number(row.rp_delta)));
@@ -800,38 +821,69 @@
     });
   }
 
-  // 서버에 저장된 내 기록 삭제 (privacy.html · supabase/server_rp.sql delete_my_data())
-  // 서버의 profiles·matches 를 지우고, 이 기기의 점수·전적도 0부터 시작한다 (닉네임·캐릭터는 유지)
+  // 계정 삭제(탈퇴) (privacy.html · delete-account.html · supabase/server_rp.sql delete_my_data())
+  // 서버의 내 프로필·경기 기록과 계정(익명 식별자·카카오/Google 연결)을 지우고, 이 기기는 새 익명 계정으로 다시 시작한다.
+  // 이 기기의 점수·전적도 0부터 시작한다 (닉네임·캐릭터는 이 기기에 그대로 남는다).
+  let deletingAccount = false;
   function askDeleteServerData() {
     if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
     Sound.play("select");
+    // 확인 창을 연 순간의 계정. 지우기 직전에 지금 세션과 같은지 다시 본다 (다른 탭에서 계정이 바뀐 경우)
+    const uid = window.SB.userId;
+    const linked = (window.SB.getLinkedProviderLabel && window.SB.getLinkedProviderLabel()) || "";
+    const who = linked ? `${linked} 로그인을 연결한 계정` : "이 기기의 익명 계정";
     openModal({
       icon: "🗑️",
-      title: "서버 기록을 지울까요?",
+      title: "계정을 삭제할까요?",
       desc:
-        `<b>서버(Supabase)에 저장된 내 프로필과 경기 기록</b>을 지워요. 랭킹판에서도 사라지고, 이 기기의 점수·전적도 0부터 시작해요 (닉네임과 캐릭터는 그대로).<br><br>` +
-        `다음 판부터 새 기록으로 다시 쌓이고, <b>되돌릴 수 없어요.</b>`,
+        `<b>${esc(who)}</b>을 삭제해요.<br><br>` +
+        `서버(Supabase)에 저장된 <b>내 프로필·경기 기록과 계정${linked ? "(로그인 연결 포함)" : ""}</b>이 지워지고 랭킹판에서도 사라져요. ` +
+        `이 기기의 점수·전적도 0부터 시작해요 (닉네임과 캐릭터는 이 기기에 그대로).<br><br>` +
+        `삭제한 뒤에도 게임은 새 익명 계정으로 계속할 수 있어요. <b>되돌릴 수 없어요.</b>`,
       primary: {
-        label: "지우기",
+        label: "계정 삭제",
         onClick: async () => {
           closeModal();
+          if (deletingAccount) return;
           if (!authReady()) return toast("지금은 서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요");
-          const res = await window.SB.deleteMyData();
-          if (res && res.ok) {
-            resetLocalProgress();
-            Store.remove("bcw_clears");
-            Store.remove("bcw_single");
-            renderProfile();
-            renderHomeRecord();
-            renderAll();
-            toast(`서버 기록을 지웠어요 · 프로필 ${res.profile}건 · 경기 ${res.matches}건`, "var(--primary)");
-            return;
+          deletingAccount = true;
+          freezeCloud();
+          try {
+            const res = await window.SB.deleteMyData({ expectUserId: uid });
+            if (res && res.ok) {
+              resetLocalProgress();
+              Store.remove("bcw_clears");
+              Store.remove("bcw_single");
+              clearSwitchPending();
+              matchIds.clear();
+              renderProfile();
+              renderHomeRecord();
+              renderAll();
+              renderAuth();
+              if (!res.account) {
+                // 서버 함수가 예전 것이거나 계정 줄을 지우지 못했다: 기록만 지워졌다고 정확히 알린다
+                toast("서버 기록은 지웠어요 · 계정 삭제는 끝내지 못했으니 개인정보처리방침의 문의처로 알려 주세요", "var(--accent)");
+              } else if (!res.fresh) {
+                toast("계정과 서버 기록을 지웠어요 · 앱을 다시 열면 새로 시작해요", "var(--primary)");
+              } else {
+                toast("계정과 서버 기록을 지웠어요 · 새 익명 계정으로 시작해요", "var(--primary)");
+              }
+              return;
+            }
+            if (res && res.reason === "account_changed") {
+              renderAuth();
+              toast("그 사이 로그인 계정이 바뀌어 삭제를 멈췄어요 · 앱을 다시 열고 확인해 주세요", "var(--danger)");
+              return;
+            }
+            if (res && res.reason === "no_function") {
+              toast("서버가 아직 삭제 기능을 준비하지 못했어요 · 개인정보처리방침의 문의처로 알려 주세요", "var(--danger)");
+              return;
+            }
+            toast("계정을 삭제하지 못했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요", "var(--danger)");
+          } finally {
+            deletingAccount = false;
+            unfreezeCloud();
           }
-          if (res && res.reason === "no_function") {
-            toast("서버가 아직 삭제 기능을 준비하지 못했어요 · 개인정보처리방침의 문의처로 알려 주세요", "var(--danger)");
-            return;
-          }
-          toast("서버 기록을 지우지 못했어요 · 인터넷 연결을 확인하고 다시 시도해 주세요", "var(--danger)");
         },
       },
       secondary: { label: "취소", onClick: closeModal },

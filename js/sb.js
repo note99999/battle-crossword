@@ -567,17 +567,62 @@
     return { ok: false, reason: "error", error: lastError, row: null };
   };
 
-  // 내 서버 기록 삭제 — supabase/server_rp.sql 의 delete_my_data()
-  //   성공 { ok: true, matches, profile }
-  //   실패 { ok: false, reason: 'offline' | 'no_function' | 'error' }
-  SB.deleteMyData = async () => {
+  // 지금 세션의 실제 계정 id. 다른 탭에서 로그인·로그아웃하면 SB.userId(이 탭이 기억하는 값)와 달라질 수 있어
+  // 계정 삭제처럼 되돌릴 수 없는 일 직전에 다시 확인한다.
+  SB.sessionUserId = async () => {
+    if (!SB.client) return "";
+    try {
+      const got = await SB.client.auth.getSession();
+      const user = got && got.data && got.data.session && got.data.session.user;
+      return (user && user.id) || "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  // 계정이 서버에서 지워진 뒤: 이 기기에 남은 세션(토큰)을 버리고 새 익명 계정으로 다시 시작한다.
+  // 남은 토큰은 만료 전까지 예전 uuid로 통하므로, 그대로 두면 지운 계정의 줄이 다시 생길 수 있다.
+  async function freshAnonymous() {
+    const client = SB.client;
+    try {
+      await client.auth.signOut({ scope: "local" });
+    } catch (e) {}
+    let session = null;
+    try {
+      const { data, error } = await client.auth.signInAnonymously();
+      if (error) throw error;
+      session = (data && data.session) || null;
+    } catch (e) {
+      session = null;
+    }
+    applyUser((session && session.user) || null);
+    // 새 계정을 못 받았으면 이번 실행에서는 서버에 아무것도 쓰지 않는다 (다음에 열 때 새로 받는다)
+    SB.enabled = !!SB.userId;
+    return !!SB.userId;
+  }
+
+  // 계정 삭제(탈퇴) — supabase/server_rp.sql 의 delete_my_data()
+  //   서버의 내 프로필·경기 기록과 계정(auth.users)을 지우고, 이 기기는 새 익명 계정으로 다시 시작한다.
+  //   opts.expectUserId : 확인 창을 열 때의 계정 id. 지금 세션과 다르면 지우지 않는다 (account_changed)
+  //   성공 { ok: true, matches, profile, account, fresh }
+  //     account: 계정까지 지워졌는가 (예전 서버 함수면 false = 기록만 지워짐)
+  //     fresh:   새 익명 계정을 받았는가
+  //   실패 { ok: false, reason: 'offline' | 'account_changed' | 'no_function' | 'error' }
+  SB.deleteMyData = async (opts) => {
     if (!SB.enabled || !SB.client) return { ok: false, reason: "offline" };
+    const expect = String((opts && opts.expectUserId) || "");
+    if (expect) {
+      const now = await SB.sessionUserId();
+      if (!now || now !== expect) return { ok: false, reason: "account_changed" };
+    }
     try {
       const { data, error } = await SB.client.rpc("delete_my_data");
       if (noFunction(error)) return { ok: false, reason: "no_function", error };
       if (error) return { ok: false, reason: "error", error };
       const row = (Array.isArray(data) ? data[0] : data) || {};
-      return { ok: true, matches: toInt(row.deleted_matches), profile: toInt(row.deleted_profile) };
+      const account = toInt(row.deleted_account) > 0;
+      const fresh = account ? await freshAnonymous() : false;
+      return { ok: true, matches: toInt(row.deleted_matches), profile: toInt(row.deleted_profile), account, fresh };
     } catch (e) {
       return { ok: false, reason: "error", error: e };
     }

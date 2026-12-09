@@ -18,7 +18,8 @@
 --        (재시도·중복 호출이면 처음 값을 그대로 돌려준다)
 --      - 같은 온라인 판(game_id)을 다른 client_match_id로 또 내면 기록하지 않고 flag 'duplicate', RP 0
 --      - 모드·결과가 비었거나(null) 모르는 값이면 오류 (빈 값으로 검사·너무 빠른 제출 확인을 건너뛰지 못하게)
---   4) delete_my_data(): 이용자가 앱에서 직접 자기 서버 기록(profiles·matches)을 지운다
+--   4) delete_my_data(): 이용자가 앱에서 직접 자기 서버 기록(profiles·matches)과
+--      계정(auth.users: 익명 식별자·카카오/Google 연결)을 지운다 = 계정 삭제(탈퇴)
 --   5) 정책(RLS): 이 두 표의 기존 정책을 지우고 아래 것만 둔다
 --      profiles  읽기 모두(랭킹에 보이는 열만) · 쓰기 본인 줄만(닉네임·캐릭터)
 --      matches   읽기 본인 것만 · 쓰기 없음(함수만)
@@ -248,14 +249,17 @@ $$;
 revoke all on function public.submit_match(text, text, integer, integer, text, text, text) from public, anon;
 grant execute on function public.submit_match(text, text, integer, integer, text, text, text) to authenticated;
 
--- ---------- 내 서버 기록 삭제 (이용자 직접) ----------
--- 앱 홈 맨 아래 '서버 기록 삭제' 버튼이 부른다. auth.uid() 본인의 줄만 지운다.
--- anonymous/social 어느 계정이든 로그인된 본인 것이고, 계정(auth.users) 자체는 지우지 않는다
--- (지우면 세션이 끊기고 다음에 열 때 새 익명 계정이 만들어지는데, 그건 앱의 로그아웃·기록 삭제로도 같은 결과다).
+-- ---------- 계정 삭제(탈퇴) = 내 서버 기록 + 계정 (이용자 직접) ----------
+-- 앱 홈 맨 아래 '계정 삭제' 버튼이 부른다. auth.uid() 본인 것만 지운다.
+--   1) public.matches · public.profiles 의 내 줄
+--   2) auth.users 의 내 줄 (익명 식별자, 카카오·Google 연결 정보, 세션이 함께 지워진다)
+-- 계정을 지우고 나면 앱은 그 자리에서 로그아웃하고 새 익명 계정으로 다시 시작한다 (js/sb.js SB.deleteMyData).
+-- 계정 삭제(2)가 권한 문제 등으로 안 되더라도 기록 삭제(1)는 그대로 끝내고, deleted_account = 0 으로 알린다
+-- (앱이 "기록만 지웠다"고 정확히 안내할 수 있게).
 drop function if exists public.delete_my_data();
 
 create function public.delete_my_data()
-returns table (deleted_matches integer, deleted_profile integer)
+returns table (deleted_matches integer, deleted_profile integer, deleted_account integer)
 language plpgsql
 security definer
 set search_path = public
@@ -264,6 +268,7 @@ declare
   uid uuid := auth.uid();
   n_matches integer := 0;
   n_profile integer := 0;
+  n_account integer := 0;
 begin
   if uid is null then
     raise exception 'login required' using errcode = '28000';
@@ -272,7 +277,13 @@ begin
   get diagnostics n_matches = row_count;
   delete from public.profiles where id = uid;
   get diagnostics n_profile = row_count;
-  return query select n_matches, n_profile;
+  begin
+    delete from auth.users where id = uid;
+    get diagnostics n_account = row_count;
+  exception when others then
+    n_account := 0;
+  end;
+  return query select n_matches, n_profile, n_account;
 end;
 $$;
 
