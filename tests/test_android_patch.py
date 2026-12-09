@@ -66,6 +66,17 @@ def main():
     except ValueError:
         check("MainActivity 가 없으면 오류", True)
 
+    # 릴리스 서명: 비밀번호는 파일이 아니라 환경 변수로
+    GRADLE = "apply plugin: 'com.android.application'\n\nandroid {\n    buildTypes { release { minifyEnabled true } }\n}\n"
+    g = P.patch_gradle(GRADLE)
+    check("서명 설정을 build.gradle 끝에 붙인다", g.startswith(GRADLE.rstrip("\n")) and P.SIGN_MARK in g)
+    check("서명 설정도 두 번 돌려도 한 번만", P.patch_gradle(g) == g)
+    check("keystore.properties 가 있을 때만 서명", 'if (bcwSignProps["storeFile"])' in g)
+    check("비밀번호는 환경 변수 BCW_KEYSTORE_PASSWORD", 'System.getenv("BCW_KEYSTORE_PASSWORD")' in g)
+    check("release 빌드에 서명 연결", "signingConfig signingConfigs.release" in g)
+    GI = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    check("키·keystore.properties 는 git 에 안 올라감", all(x in GI for x in ("*.jks", "keystore.properties", "android/")))
+
     # js/sb.js 의 딥링크 주소와 같아야 한다
     check("sb.js 와 같은 주소", f'"{P.SCHEME}://{P.HOST}"' in SB)
     scripts = PKG.get("scripts", {})
