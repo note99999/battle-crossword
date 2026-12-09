@@ -57,10 +57,10 @@
     return vv ? vv.offsetTop : 0;
   }
 
-  // 키보드가 덮은 높이. iOS 는 레이아웃 높이가 그대로라 양수가 되고,
-  // 레이아웃까지 줄어드는 안드로이드 크롬은 0 이 된다.
+  // 키보드가 덮은 높이. iOS Safari/인앱 브라우저는 innerHeight가 같이 줄어들기도 해서 maxH 기준으로 계산한다.
   function keyboardH() {
-    return Math.max(0, Math.round(window.innerHeight - viewH()));
+    const base = Math.max(maxH, window.innerHeight);
+    return Math.max(0, Math.round(base - viewH()));
   }
 
   // 키보드가 가린 만큼 아래 여백(--kb-h)을 잡아 문서 끝까지 스크롤할 수 있게 한다
