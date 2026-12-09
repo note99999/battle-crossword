@@ -4534,12 +4534,19 @@
     btn.addEventListener("click", () => {
       Sound.toggle();
       refreshSoundButtons();
+      // 🎵 버튼은 "배경음악 켜짐 + 소리 안 꺼짐"일 때만 켜짐으로 보이므로 소리를 끄고 켤 때도 같이 다시 그린다
+      refreshBgmButtons();
     })
   );
 
   // 🎵 배경음악만 켜고 끄기 (효과음 설정은 그대로)
   document.querySelectorAll(".bgm-toggle").forEach((btn) =>
     btn.addEventListener("click", () => {
+      // 소리 전체가 꺼져 있으면 🎵는 눌러도 들리지도 보이지도 않으니, 설정을 몰래 바꾸지 말고 이유를 알려 준다
+      if (Sound.isMuted()) {
+        toast("소리가 꺼져 있어요 · 🔊를 먼저 켜 주세요");
+        return;
+      }
       Sound.toggleBgm();
       refreshBgmButtons();
       Sound.play("select");

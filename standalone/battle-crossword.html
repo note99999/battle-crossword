@@ -331,18 +331,33 @@ html {
   gap: 6px;
 }
 
-/* BGM만 꺼진 상태: 아이콘을 흐리게 + 사선 */
-.bgm-toggle.off {
-  opacity: 0.45;
+/* 사운드/BGM 켜짐·꺼짐 구분 (테두리는 단정하게, 아이콘 가시성만 확보) */
+.sound-toggle.on,
+.bgm-toggle.on {
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
 }
 
+.bgm-toggle.on {
+  filter: brightness(1.75) contrast(1.1);
+}
+
+.sound-toggle.off,
+.bgm-toggle.off {
+  opacity: 0.42;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.sound-toggle.off::after,
 .bgm-toggle.off::after {
   content: "";
   position: absolute;
   width: 20px;
-  height: 2px;
+  height: 1.8px;
   border-radius: 2px;
-  background: currentColor;
+  background: var(--text-muted);
   transform: rotate(-45deg);
 }
 
@@ -735,7 +750,7 @@ html {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 7px 4px;
+  padding: 5px 4px;
   border-radius: 12px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
@@ -769,17 +784,17 @@ html {
 .sc-mid {
   position: relative;
   width: 100%;
-  max-width: 74px;
+  max-width: 108px;
 }
 
 .mm {
   display: grid;
   grid-template-columns: repeat(var(--cols, 7), 1fr);
-  gap: 1px;
+  gap: 1.5px;
   width: 100%;
   aspect-ratio: 1;
-  padding: 2px;
-  border-radius: 5px;
+  padding: 3px;
+  border-radius: 6px;
   background: var(--bg);
 }
 
@@ -891,33 +906,33 @@ html {
   overflow: hidden;
   background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
-  border-radius: 16px;
-  padding: 12px 14px;
+  border-radius: 10px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 60px;
+  gap: 8px;
+  min-height: 36px;
   cursor: pointer;
 }
 
 .clue-text-wrap {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   overflow: hidden;
 }
 
 .clue-header {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   align-self: flex-start;
-  padding: 3px 9px;
+  padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: -0.1px;
 }
@@ -942,9 +957,9 @@ html {
 }
 
 .clue-desc {
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.22;
   word-break: keep-all;
 }
 
@@ -952,9 +967,9 @@ html {
   background: color-mix(in srgb, var(--card-bg) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -1590,6 +1605,16 @@ html {
   box-shadow: none;
 }
 
+.kakao-share-btn.home-secondary {
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--card-border);
+  box-shadow: none;
+}
+
 /* ---------- 선택 로그인 (카카오 · Google 기록 저장 / 불러오기) ---------- */
 .auth-box {
   display: flex;
@@ -1894,9 +1919,19 @@ html {
   cursor: default;
 }
 
-.item-slot.empty .it-icon {
-  font-size: 13px;
+.item-bar-empty-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px dashed var(--card-border);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-muted);
+  opacity: 0.78;
 }
 
 /* 다른 주제에서 빌려 온 단어 표시 */
@@ -1977,7 +2012,8 @@ html {
 
 /* 폰에서 미니보드가 세로로 너무 커지지 않게 */
 @media (max-width: 380px) {
-  .sc-mid {
+  .score-chip .sc-mid {
+    width: 62px;
     max-width: 62px;
   }
 
@@ -2103,27 +2139,33 @@ html {
   letter-spacing: -0.3px;
 }
 
-.rank-badge[data-rank="D-"],
-.rank-badge[data-rank="D+"] {
+.rank-badge[data-rank="새싹"],
+.rank-badge[data-rank="입문"] {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.rank-badge[data-rank="초보I"],
+.rank-badge[data-rank="초보II"] {
   background: #b45309;
 }
 
-.rank-badge[data-rank="C-"],
-.rank-badge[data-rank="C+"] {
+.rank-badge[data-rank="중수I"],
+.rank-badge[data-rank="중수II"] {
   background: #2563eb;
 }
 
-.rank-badge[data-rank="B-"],
-.rank-badge[data-rank="B+"] {
+.rank-badge[data-rank="고수I"],
+.rank-badge[data-rank="고수II"] {
   background: #7c3aed;
 }
 
-.rank-badge[data-rank="A-"],
-.rank-badge[data-rank="A+"] {
+.rank-badge[data-rank="달인"],
+.rank-badge[data-rank="영웅"] {
   background: #dc2626;
 }
 
-.rank-badge[data-rank="S"] {
+.rank-badge[data-rank="전설"] {
   background: #f59e0b;
   color: #3f2704;
 }
@@ -2221,16 +2263,14 @@ html {
 .race-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
   color: var(--text-muted);
-  font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
+  font-size: 11px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -2430,24 +2470,25 @@ html {
   grid-template-areas: "mid name" "mid score";
   align-items: center;
   justify-items: start;
-  column-gap: 6px;
+  column-gap: 8px;
   row-gap: 0;
   padding: 6px 8px;
 }
 
 .score-chip .sc-mid {
   grid-area: mid;
-  width: 38px;
-  max-width: 38px;
+  width: 72px;
+  max-width: 72px;
 }
 
 .score-chip .mm {
-  padding: 1px;
-  border-radius: 4px;
+  padding: 2px;
+  border-radius: 6px;
+  gap: 1.5px;
 }
 
 .score-chip .mm-fx {
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .score-chip .sc-name {
@@ -2488,8 +2529,8 @@ html {
 }
 
 .scoreboard.many .score-chip .sc-mid {
-  width: 30px;
-  max-width: 30px;
+  width: 48px;
+  max-width: 48px;
 }
 
 .scoreboard.many .score-chip .avatar-badge,
@@ -3172,7 +3213,7 @@ body.kb-open {
     <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
     <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
-    <button class="kakao-share-btn" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
+    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -3382,8 +3423,8 @@ body.kb-open {
       <div class="theme-chips" id="stageTabs" aria-label="주제 고르기"></div>
       <div class="race-hud hidden" id="raceHud">
         <div class="timer" id="raceTimer">3:00</div>
-        <span class="race-pill">ROUND <b id="raceRound">1</b></span>
-        <span class="race-pill clear">🏁 CLEAR <b id="raceClear">0</b></span>
+        <span class="race-pill"><b id="raceRound">1</b>라운드</span>
+        <span class="race-pill clear">🏁 클리어 <b id="raceClear">0</b></span>
         <span class="race-pill score">⭐ <b id="raceScore">0</b></span>
       </div>
     </div>
@@ -3393,10 +3434,9 @@ body.kb-open {
       <div class="battle-top">
         <div class="timer" id="timer">3:00</div>
         <div class="battle-rounds" id="battleRoundHud">
-          <span class="race-pill">ROUND <b id="battleRound">1</b></span>
-          <span class="race-pill clear">🏁 CLEAR <b id="battleClears">0</b></span>
+          <span class="race-pill"><b id="battleRound">1</b>라운드</span>
+          <span class="race-pill clear">🏁 클리어 <b id="battleClears">0</b></span>
         </div>
-        <div class="hint-left">💡 힌트 <b id="hintsLeft">2</b>번</div>
         <!-- 친구와 대전: 이모지 반응 -->
         <button class="emote-toggle hidden" id="emoteToggle" type="button" aria-label="이모지 반응 보내기">😀</button>
         <div class="emote-pop hidden" id="emotePop" role="menu" aria-label="이모지 반응"></div>
@@ -7247,7 +7287,8 @@ const Sound = (() => {
       });
     });
   }
-  const bellSeq = (notes, gap, opts) => notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: i * gap }));
+  const bellSeq = (notes, gap, opts) =>
+    notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: (opts.delay || 0) + i * gap }));
 
   // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 480→300Hz로 떨어지는 몸통 (총 0.05초)
   //  컴프레서를 0dB 쪽으로 완화해 같은 값이면 전보다 커지므로, 버튼음은 예전과 같은 크기가 되게 기여를 낮춰 두었다.
@@ -7293,11 +7334,41 @@ const Sound = (() => {
     select: tapPop, // 버튼 선택음도 같은 "톡" — 화면 어디를 눌러도 같은 느낌이 나게 한다
 
     erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
-    // 정답: "딩-동-딩!" 한 옥타브 위(C6-E6-G6)로 올라가는 맑은 벨.
-    //  낮은 음은 BGM에 묻히고 폰 스피커에서도 약해서, 높고 짧게 울리는 벨로 바꿨다.
+    // 정답: 맞춘 순간 묵직하고 찰진 타격음("퍽-탁!") + 곧바로 맑은 벨(C6-E6-G6)
     correct: () => {
-      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.21 });
-      bell(2093, 0.5, { vol: 0.055, delay: 0.19, bright: 0.3 }); // 끝에 반짝임
+      withRunningCtx((a) => {
+        const t0 = a.currentTime;
+        // 1) 저음 펀치 임팩트 (185Hz -> 48Hz 급강하)
+        const osc = a.createOscillator();
+        const og = a.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(185, t0);
+        osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.095);
+        og.gain.setValueAtTime(0.0001, t0);
+        og.gain.exponentialRampToValueAtTime(0.34, t0 + 0.004);
+        og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
+        osc.connect(og).connect(master);
+        osc.start(t0);
+        osc.stop(t0 + 0.12);
+
+        // 2) 날카로운 타격 어택 스냅 (대역통과 노이즈)
+        const nLen = Math.floor(a.sampleRate * 0.032);
+        const nBuf = a.createBuffer(1, nLen, a.sampleRate);
+        const ch = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (nLen * 0.25));
+        const ns = a.createBufferSource();
+        ns.buffer = nBuf;
+        const bp = a.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = 1800;
+        bp.Q.value = 1.6;
+        const ng = a.createGain();
+        ng.gain.value = 0.22;
+        ns.connect(bp).connect(ng).connect(master);
+        ns.start(t0);
+      });
+      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.19, delay: 0.018 });
+      bell(2093, 0.45, { vol: 0.05, delay: 0.2, bright: 0.3 });
     },
     wrong: () => {
       tone(180, 0.18, { type: "sawtooth", vol: 0.06 });
@@ -7305,6 +7376,10 @@ const Sound = (() => {
     },
     hint: () => tone(1046, 0.14, { vol: 0.1, slide: 1568 }),
     item: () => seq([784, 988, 1319], 0.06, { dur: 0.13, type: "triangle", vol: 0.11 }),
+    attack: () => {
+      tone(440, 0.12, { type: "triangle", vol: 0.14, slide: 980 });
+      tone(980, 0.09, { type: "sine", vol: 0.1, delay: 0.06, slide: 1320 });
+    },
     ink: () => {
       tone(240, 0.32, { type: "sawtooth", vol: 0.05, slide: 90 });
       tone(150, 0.26, { type: "sine", vol: 0.05, delay: 0.1, slide: 70 });
@@ -7517,10 +7592,14 @@ const Sound = (() => {
   //  웹: 안드로이드 크롬의 navigator.vibrate 만 동작한다 (iOS 사파리는 애플 정책상 막혀 있다).
   //  앱(Capacitor): @capacitor/haptics 가 있으면 아이폰 앱에서도 네이티브 햅틱이 온다.
   const HAPTIC = {
-    correct: 35,
+    correct: [40, 25, 65],
     wrong: 70,
     combo: [18, 20, 32],
     clear: [30, 25, 50],
+    hint: 28,
+    item: [25, 20, 40],
+    attack: [32, 18, 52],
+    ink: [30, 20, 55],
     freeze: 110,
     win: [28, 22, 60],
   };
@@ -8508,29 +8587,28 @@ class BotRunner {
 })(typeof window !== "undefined" ? window : globalThis);
 
 
-/* 가상 키보드가 올라와도 화면(판·UI)은 예전 풀사이즈 그대로 두고, 가린 데는 스크롤해서 본다.
+/* 가상 키보드가 올라와도 화면(판·UI)은 예전 풀사이즈 그대로 두고, 가린 데는 손으로 스크롤해서 본다.
  *
  * 왜 이렇게 하나
  * - iOS Safari(인스타·카톡 인앱 브라우저 포함)는 키보드가 올라와도 레이아웃 높이를 줄이지 않고
  *   화면 아래를 덮기만 한다. 키보드 위에 다 밀어 넣으려고 화면을 줄이면 7×7 판이 쪼그라들어
  *   보기 싫어진다. 그래서 판 크기·상단 HUD·점수판·미니보드·아이템·뜻풀이·입력창을 그대로 두고,
  *   키보드가 가린 아래쪽은 페이지를 위아래로 스크롤해서 본다.
- * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)와 위치(offsetTop)를 알려준다.
- *   키보드 높이(innerHeight - height)를 --kb-h 로 넘기면 style.css 가 body 아래에 그만큼 여백을 준다.
- *   iOS 는 문서 끝을 넘어 스크롤하지 못해서, 이 여백이 없으면 판 아랫줄·입력창을 키보드 위로
- *   끌어올릴 수 없다. (안드로이드 크롬처럼 레이아웃 자체가 줄어드는 경우엔 차이가 0이라 여백도 0)
+ * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)를 알려준다.
+ *   평소 높이(maxH와 innerHeight 중 큰 값)와의 차이를 --kb-h 로 넘기면 style.css 가 body 아래에
+ *   그만큼 여백을 준다. iOS 는 문서 끝을 넘어 스크롤하지 못해서, 이 여백이 없으면 판 아랫줄·입력창을
+ *   키보드 위로 끌어올릴 수 없다. iOS 인앱 브라우저는 키보드가 innerHeight 까지 줄여서
+ *   innerHeight 만으로는 차이가 0 이 되므로 maxH 를 기준으로 잡는다.
+ *   (앱 화면 자체가 키보드만큼 줄어드는 안드로이드 웹뷰라면 이 여백만큼 아래가 비어 보일 수 있다 — 기기에서 확인할 것)
  *
  * 판단 기준
  * - 입력창에 포커스가 있고(editing) 보이는 높이가 평소보다 110px 넘게 줄었을 때만 '키보드 열림'으로 본다.
  *   주소창이 접히는 정도(50~70px)나 데스크톱 창 크기 변경으로는 켜지지 않는다.
- * - 평소 높이(maxH)는 입력창에 포커스가 없을 때 본 가장 큰 값이라, 안드로이드 크롬처럼
- *   키보드가 innerHeight 자체를 줄이는 경우에도 같은 기준으로 잡힌다.
+ * - 평소 높이(maxH)는 입력창에 포커스가 없을 때 본 가장 큰 값이다. 화면을 돌리면 다시 잰다.
  *
  * 스크롤
- * - 키보드가 막 열렸을 때 한 번만 "뜻풀이 + 입력창 + 판"이 보이도록 위치를 잡아 준다.
- *   (게임 시작 때 입력창이 preventScroll 로 포커스를 잡아 화면이 맨 위에 머물면, 판 아래 절반이
- *   키보드 뒤에 그대로 가려진다.) 그 뒤로는 사용자가 손가락으로 스크롤한 위치를 건드리지 않는다.
- * - 키보드를 내리면 우리가 옮겨 둔 스크롤이었을 때만 원래 위치로 돌려놓는다.
+ * - 키보드가 열려도 스크롤 위치는 건드리지 않는다 (자동으로 옮기면 화면이 튀어서 뺐다, v=20261209l).
+ *   보고 싶은 곳은 사용자가 손가락으로 스크롤한다.
  */
 (function () {
   "use strict";
@@ -8539,13 +8617,9 @@ class BotRunner {
   const body = document.body;
   const vv = window.visualViewport || null;
   const KB_MIN = 110; // 이만큼 줄면 키보드가 올라온 것으로 본다
-  const EDGE = 10; // 스크롤을 맞출 때 화면 가장자리에 남기는 여백
   let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
   let open = false;
   let raf = 0;
-  let autoScrolled = 0; // 우리가 옮긴 스크롤 위치 (0이면 우리가 옮기지 않음)
-  let beforeScrollY = 0; // 키보드가 열리기 전 스크롤 위치
-  let revealTimer = 0;
 
   function editing() {
     const el = document.activeElement;
@@ -8563,60 +8637,15 @@ class BotRunner {
     return vv ? vv.height : window.innerHeight;
   }
 
-  function viewTop() {
-    return vv ? vv.offsetTop : 0;
-  }
-
-  // 키보드가 덮은 높이. iOS 는 레이아웃 높이가 그대로라 양수가 되고,
-  // 레이아웃까지 줄어드는 안드로이드 크롬은 0 이 된다.
+  // 키보드가 덮은 높이. iOS Safari/인앱 브라우저는 innerHeight가 같이 줄어들기도 해서 maxH 기준으로 계산한다.
   function keyboardH() {
-    return Math.max(0, Math.round(window.innerHeight - viewH()));
+    const base = Math.max(maxH, window.innerHeight);
+    return Math.max(0, Math.round(base - viewH()));
   }
 
   // 키보드가 가린 만큼 아래 여백(--kb-h)을 잡아 문서 끝까지 스크롤할 수 있게 한다
   function setVars() {
     root.style.setProperty("--kb-h", keyboardH() + "px");
-  }
-
-  // 뜻풀이 + 입력창 + 판이 키보드 위로 보이게 한 번만 스크롤을 맞춘다
-  function revealGameContent() {
-    if (!open) return;
-    const grid = document.getElementById("grid");
-    if (!grid) return;
-    const clue = document.getElementById("clueBanner") || grid;
-    const top = viewTop();
-    const bottom = top + viewH();
-    const g = grid.getBoundingClientRect();
-    const c = clue.getBoundingClientRect();
-    let delta;
-
-    if (c.top >= top + EDGE && g.bottom <= bottom - EDGE) return; // 이미 다 보인다
-    if (c.height + (g.bottom - g.top) <= viewH() - EDGE * 2) {
-      // 뜻풀이·입력창·판이 다 들어가는 화면: 뜻풀이를 맨 위에 붙인다
-      delta = c.top - (top + EDGE);
-    } else if (g.bottom > bottom - EDGE) {
-      // 다 못 들어간다: 판 아랫줄을 우선 올리고 뜻풀이는 위로 조금 넘어가게 둔다
-      delta = g.bottom - (bottom - EDGE);
-      const clueTopAfter = c.top - delta;
-      if (clueTopAfter < top + EDGE) delta = c.top - (top + EDGE);
-    } else {
-      // 판 아랫줄은 보이는데 뜻풀이가 위로 넘어갔다: 뜻풀이가 보이게 위로 올린다
-      delta = c.top - (top + EDGE);
-    }
-
-    if (Math.abs(delta) < 4) return;
-    window.scrollBy(0, delta);
-    autoScrolled = window.scrollY;
-  }
-
-  function revealSoon() {
-    if (revealTimer) return;
-    // 키보드가 올라오고 레이아웃이 확정될 때까지 기다렸다가, 인앱 브라우저에서 늦게 올라오는 것까지 한 번 더
-    setTimeout(revealGameContent, 260);
-    revealTimer = setTimeout(function () {
-      revealTimer = 0;
-      revealGameContent();
-    }, 700);
   }
 
   function apply() {
@@ -8632,30 +8661,17 @@ class BotRunner {
       return;
     }
 
-    const yBefore = window.scrollY;
     open = want;
     body.classList.toggle("kb-open", open);
 
     if (!open) {
       root.style.removeProperty("--kb-h");
-      if (revealTimer) {
-        clearTimeout(revealTimer);
-        revealTimer = 0;
-      }
-      // 우리가 스크롤을 옮겼고 사용자가 그 뒤로 더 움직이지 않았다면 원래 자리로
-      if (autoScrolled && Math.abs(yBefore - autoScrolled) < 48) {
-        window.scrollTo(0, beforeScrollY);
-      }
-      autoScrolled = 0;
       document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: false } }));
       return;
     }
 
-    beforeScrollY = window.scrollY;
-    autoScrolled = 0;
     setVars();
     document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: true } }));
-    revealSoon();
   }
 
   function schedule() {
@@ -8671,7 +8687,6 @@ class BotRunner {
     isOpen: function () {
       return open;
     },
-    reveal: revealGameContent,
   };
 
   if (vv) {
@@ -8786,7 +8801,7 @@ class BotRunner {
   ];
 
   // 계급: 누적 점수 + 클리어×100 + 배틀 승×300 (명성) 기준
-  const RANKS = ["F", "E", "D-", "D+", "C-", "C+", "B-", "B+", "A-", "A+", "S"];
+  const RANKS = ["새싹", "입문", "초보I", "초보II", "중수I", "중수II", "고수I", "고수II", "달인", "영웅", "전설"];
   const RANK_MIN = [0, 1000, 3000, 6000, 10000, 15000, 22000, 30000, 40000, 52000, 70000];
   const PROFILE_KEY = "bcw_profile";
   const RACE_BONUS = 200; // 라운드 클리어 보너스
@@ -9048,13 +9063,20 @@ class BotRunner {
   }
 
   function refreshSoundButtons() {
-    document.querySelectorAll(".sound-toggle").forEach((b) => (b.textContent = Sound.isMuted() ? "🔇" : "🔊"));
+    const muted = Sound.isMuted();
+    document.querySelectorAll(".sound-toggle").forEach((b) => {
+      b.textContent = muted ? "🔇" : "🔊";
+      b.classList.toggle("off", muted);
+      b.classList.toggle("on", !muted);
+      b.setAttribute("aria-pressed", String(!muted));
+    });
   }
 
   function refreshBgmButtons() {
-    const on = Sound.isBgmOn();
+    const on = Sound.isBgmOn() && !Sound.isMuted();
     document.querySelectorAll(".bgm-toggle").forEach((b) => {
       b.classList.toggle("off", !on);
+      b.classList.toggle("on", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
     });
@@ -9761,7 +9783,7 @@ class BotRunner {
     $("profileName").textContent = nickname();
     $("profileStats").textContent = `누적 ${p.score.toLocaleString()}점 · 클리어 ${p.clears} · 배틀 ${p.wins}승`;
     $("rankBar").style.width = `${info.pct}%`;
-    $("profileRankNext").textContent = info.next === null ? "최고 계급 S 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
+    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }
   function renderAvatarStrip() {
     const cur = readProfile().avatar;
@@ -10293,6 +10315,7 @@ class BotRunner {
       if (by.id !== S.me.id) return true; // 남의 힌트 충전은 내 화면과 상관없다
       S.hintsLeft += 1;
       Sound.play("hint");
+      vibrate("hint");
       toast("💡 힌트 1번 충전!", by.color);
       renderAll();
       focusInput();
@@ -10301,8 +10324,12 @@ class BotRunner {
     if (kind === "x2") {
       by.doubleNext = true;
       Sound.play("item");
-      if (by.id === S.me.id) toast("⚡ 다음 단어는 점수 2배!", by.color);
-      else toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+      if (by.id === S.me.id) {
+        vibrate("item");
+        toast("⚡ 다음 단어는 점수 2배!", by.color);
+      } else {
+        toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+      }
       renderAll();
       return true;
     }
@@ -10313,12 +10340,16 @@ class BotRunner {
     if (to.isBot) delayBot(to, kind === "ink" ? 1800 : item.ms);
     if (to.id === S.me.id) {
       Sound.play(kind);
-      if (kind === "freeze") vibrate("freeze");
+      vibrate(kind);
       toast(
         kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
         "var(--danger)"
       );
     } else {
+      if (by.id === S.me.id) {
+        Sound.play("attack");
+        vibrate("attack");
+      }
       toast(`${item.icon} ${by.name} → ${to.name} ${item.label}!`, by.color);
     }
     renderAll();
@@ -11243,7 +11274,7 @@ class BotRunner {
       renderBattleEffects();
       renderTimer();
       renderBattleRoundHud();
-      $("hintsLeft").textContent = S.hintsLeft;
+      if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
     } else {
       renderSingleHeader();
@@ -11378,9 +11409,16 @@ class BotRunner {
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
     // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
     const sig = mine.join("|");
-    if (sig === itemBarSig && el.childElementCount === ITEM_SLOTS) return;
+    if (sig === itemBarSig && (mine.length === 0 ? el.querySelector(".item-bar-empty-hint") : el.childElementCount === ITEM_SLOTS)) return;
     itemBarSig = sig;
     el.innerHTML = "";
+    if (!mine.length) {
+      const hint = document.createElement("div");
+      hint.className = "item-bar-empty-hint";
+      hint.textContent = "🎁 연속 정답 시 아이템 획득 (최대 4칸)";
+      el.appendChild(hint);
+      return;
+    }
     for (let i = 0; i < ITEM_SLOTS; i++) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -13208,12 +13246,19 @@ class BotRunner {
     btn.addEventListener("click", () => {
       Sound.toggle();
       refreshSoundButtons();
+      // 🎵 버튼은 "배경음악 켜짐 + 소리 안 꺼짐"일 때만 켜짐으로 보이므로 소리를 끄고 켤 때도 같이 다시 그린다
+      refreshBgmButtons();
     })
   );
 
   // 🎵 배경음악만 켜고 끄기 (효과음 설정은 그대로)
   document.querySelectorAll(".bgm-toggle").forEach((btn) =>
     btn.addEventListener("click", () => {
+      // 소리 전체가 꺼져 있으면 🎵는 눌러도 들리지도 보이지도 않으니, 설정을 몰래 바꾸지 말고 이유를 알려 준다
+      if (Sound.isMuted()) {
+        toast("소리가 꺼져 있어요 · 🔊를 먼저 켜 주세요");
+        return;
+      }
       Sound.toggleBgm();
       refreshBgmButtons();
       Sound.play("select");
