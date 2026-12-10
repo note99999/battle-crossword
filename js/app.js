@@ -3293,8 +3293,8 @@
   }
 
   // 온라인 대전 화면의 두 갈래: "quick"(⚡ 빠른 대전 · 랜덤 매칭) / "friend"(🤝 친구와 대전 · 방 만들기·코드 입장)
-  // 화면에 들어올 때는 항상 빠른 대전부터 보여 주고, 초대 링크(?room=)로 들어오면 코드를 넣어 둔 쪽을 연다.
-  let onlineTab = "quick";
+  // 화면에 들어올 때는 항상 친구와 대전부터 보여 준다 (빠른 대전 패널은 내용이 적어 첫 화면이 휑하다). 빠른 대전은 카드를 눌러 연다.
+  let onlineTab = "friend";
 
   function setOnlineTab(tab) {
     onlineTab = tab === "friend" ? "friend" : "quick";
@@ -3315,8 +3315,8 @@
     showScreen("Online");
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
-    // 초대 링크로 들어왔으면 코드를 넣어 둔 "친구와 대전" 쪽을, 아니면 빠른 대전부터
-    setOnlineTab(prefillCode ? "friend" : "quick");
+    // 들어올 때는 항상 "친구와 대전"부터 (초대 링크 코드도 이쪽에 들어 있다)
+    setOnlineTab("friend");
     renderCreateModeSeg();
     renderOnline();
     // 열린 방 목록을 듣기 시작한다

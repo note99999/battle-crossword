@@ -56,7 +56,7 @@ def main():
         and "친구와 대전" in INDEX
         and "방 만들기 · 코드 입장" in INDEX,
     )
-    check("두 패널이 따로 있고 친구 패널은 처음에 숨김", 'id="panelQuick"' in INDEX and 'class="stack hidden" id="panelFriend"' in INDEX)
+    check("두 패널이 따로 있고 빠른 대전 패널은 처음에 숨김", 'class="card hidden" id="panelQuick"' in INDEX and 'class="stack" id="panelFriend"' in INDEX)
     check(
         "Tossface 이모지 그대로 (⚡ · 🤝)",
         '<span class="omode-icon">⚡</span>' in INDEX and '<span class="omode-icon">🤝</span>' in INDEX,
@@ -82,8 +82,8 @@ def main():
         '$("panelQuick").classList.toggle("hidden", onlineTab !== "quick")' in APP
         and '$("panelFriend").classList.toggle("hidden", onlineTab !== "friend")' in APP,
     )
-    check("기본은 빠른 대전", re.search(r'let onlineTab = "quick";', APP) is not None)
-    check("초대 링크(?room=)로 들어오면 친구와 대전 쪽", 'setOnlineTab(prefillCode ? "friend" : "quick")' in APP)
+    check("기본은 친구와 대전", re.search(r'let onlineTab = "friend";', APP) is not None)
+    check("화면에 들어올 때마다 친구와 대전 쪽", 'setOnlineTab("friend")' in APP)
     check("renderOnline 이 들어가기 전 화면에서 갈래를 다시 그린다", "setOnlineTab(onlineTab);" in APP)
     check("갈래 카드 클릭 결선", 'document.querySelectorAll("#onlineModeTabs [data-omode]")' in APP)
     check("게임 제목도 온라인 대전", "return `온라인 대전 ${shape}" in APP and "친구와 대결 ${shape}" not in APP)
@@ -95,7 +95,7 @@ def main():
 
     # ---------- 캐시 버스터 · 앱 사본 ----------
     check("style.css 캐시 버스터", "css/style.css?v=20261210e" in INDEX and "css/style.css?v=20261210e" in WWW)
-    check("app.js 캐시 버스터", "js/app.js?v=20261210g" in INDEX and "js/app.js?v=20261210g" in WWW)
+    check("app.js 캐시 버스터", "js/app.js?v=20261210h" in INDEX and "js/app.js?v=20261210h" in WWW)
     check("www 사본에도 새 메뉴", 'id="onlineModeTabs"' in WWW and "온라인 대전" in WWW)
 
     # ---------- 문서 ----------
