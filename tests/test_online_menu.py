@@ -90,12 +90,11 @@ def main():
 
     # ---------- css ----------
     check(".omode 두 칸 그리드", ".omode {" in CSS and "grid-template-columns: 1fr 1fr;" in CSS)
-    check("고른 쪽은 푸른 테두리·연한 푸른 바탕", ".omode-card.active {" in CSS and "border-color: var(--primary);" in CSS and "color-mix(in srgb, var(--primary) 12%" in CSS)
-    check("두꺼운 색 띠 없음 (그라데이션·굵은 테두리 없이)", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".omode-card.active::after")])
-    check("작은 점으로 선택 표시", ".omode-card.active::after {" in CSS)
+    check("고른 쪽은 푸른 테두리·연한 푸른 바탕·푸른 이름", ".omode-card.active {" in CSS and "border-color: var(--primary);" in CSS and "color-mix(in srgb, var(--primary) 12%" in CSS and ".omode-card.active .omode-name {" in CSS)
+    check("두꺼운 색 띠·군더더기 점 없이", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")] and "::after" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")])
 
     # ---------- 캐시 버스터 · 앱 사본 ----------
-    check("style.css 캐시 버스터", "css/style.css?v=20261210c" in INDEX and "css/style.css?v=20261210c" in WWW)
+    check("style.css 캐시 버스터", "css/style.css?v=20261210d" in INDEX and "css/style.css?v=20261210d" in WWW)
     check("app.js 캐시 버스터", "js/app.js?v=20261210f" in INDEX and "js/app.js?v=20261210f" in WWW)
     check("www 사본에도 새 메뉴", 'id="onlineModeTabs"' in WWW and "온라인 대전" in WWW)
 
