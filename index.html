@@ -33,7 +33,7 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261209n">
+  <link rel="stylesheet" href="css/style.css?v=20261210b">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -79,6 +79,13 @@
 
     <!-- 홈은 큰 버튼 두 개만: 싱글 모드 / 친구와 대결 -->
     <div class="mode-grid home-2btn">
+      <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
+      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
+        <span class="mode-icon">📅</span>
+        <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
+        <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 판으로 기록 겨루기</span>
+        <span class="daily-streak hidden" id="dailyStreak">🔥 1일</span>
+      </button>
       <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
         <span class="mode-icon">🧩</span>
         <span class="mode-name">싱글 모드</span>
@@ -304,6 +311,12 @@
         <span class="stat-pill">🧩 푼 퍼즐 <b id="clearedCount">0개</b></span>
       </div>
       <div class="theme-chips" id="stageTabs" aria-label="주제 고르기"></div>
+      <div class="race-hud hidden" id="dailyHud">
+        <div class="timer" id="dailyTimer">0:00</div>
+        <span class="race-pill">📅 <b id="dailyNo">#1</b></span>
+        <span class="race-pill">⭐ <b id="dailySolved">0/0</b></span>
+        <span class="race-pill">💡 <b id="dailyHints">0</b></span>
+      </div>
       <div class="race-hud hidden" id="raceHud">
         <div class="timer" id="raceTimer">3:00</div>
         <span class="race-pill"><b id="raceRound">1</b>라운드</span>
@@ -455,6 +468,6 @@
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261210a"></script>
+  <script src="js/app.js?v=20261210b"></script>
 </body>
 </html>
