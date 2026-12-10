@@ -95,11 +95,17 @@
   const RACE_BONUS = 200; // 라운드 클리어 보너스
   const CLEAR_PAUSE = 2200; // CLEAR! 연출을 보여 주는 시간
   const SINGLE_RACE_SECONDS = 180; // 싱글 타임어택 3분
+  // 오늘의 퍼즐: 한국 날짜마다 모두에게 같은 판 하나 (날짜로 시드를 만들어 기기마다 똑같이 짠다)
+  const DAILY_EPOCH = "2026-12-10"; // 오늘의 퍼즐 #1 날짜
+  const DAILY_PROGRESS = "bcw_daily"; // 오늘 풀던 판: { key, ms, solved, hints }
+  const DAILY_LOG = "bcw_daily_log"; // 푼 날: { "2026-12-10": { ms, hints, words, rows } }
+  const DAILY_LOG_KEEP = 400; // 기록은 최근 이만큼 날만 남긴다
 
   // ---------- 상태 ----------
   const S = {
     mode: null,
     board: null,
+    daily: null, // 오늘의 퍼즐을 푸는 중이면 { key, no, ms, last, savedAt, timerId, done }
     players: [],
     me: null,
     sel: { r: 0, c: 0 },
@@ -1188,6 +1194,7 @@
     lobbyDisconnect();
     stopBattle();
     stopSingleRace();
+    leaveDaily();
     S.singleRace = null;
     S.clearing = false;
     S.race = null;
@@ -1199,6 +1206,7 @@
     input.value = "";
     $("nickname").value = Store.get("bcw_name", "");
     renderHomeRecord();
+    renderDailyCard();
     renderProfile();
     renderAvatarStrip();
     renderAuth();
@@ -2074,6 +2082,7 @@
     if (ensureValidNickname($("nickname"), true) === null) return;
     stopBattle();
     stopSingleRace();
+    leaveDaily();
     S.singleRace = null;
     S.race = null;
     S.clearing = false;
@@ -2087,19 +2096,7 @@
     if (!saved || !validPuzzle(saved.puzzle) || saved.theme !== S.singleTheme) saved = null;
     const puzzle = saved ? saved.puzzle : freshPuzzle(S.singleTheme);
     S.board = new Board(puzzle);
-    if (saved) {
-      const list = (v) => (Array.isArray(v) ? v : []);
-      const bySig = new Map(S.board.words.map((w) => [w.sig, w]));
-      list(saved.solved).forEach((v) => {
-        const w = bySig.get(v);
-        if (w) S.board.claim(w, S.me.id);
-      });
-      list(saved.hints).forEach((v) => {
-        if (typeof v !== "string") return;
-        const [k, ch] = v.split(":");
-        if (S.board.isLetter(k) && S.board.solution[k] === ch) S.board.hinted.add(k);
-      });
-    }
+    if (saved) restoreProgress(saved);
     S.board.revealCovered(S.me.id);
     // 다 푼 퍼즐이 저장돼 있으면 새 판으로
     if (S.board.allSolved()) return startSingle(true);
@@ -2117,8 +2114,24 @@
     renderAll();
   }
 
+  // 저장해 둔 진행(맞힌 단어 sig 목록 + 힌트로 연 칸 "칸:글자")을 지금 판에 다시 입힌다
+  function restoreProgress(saved) {
+    const list = (v) => (Array.isArray(v) ? v : []);
+    const bySig = new Map(S.board.words.map((w) => [w.sig, w]));
+    list(saved.solved).forEach((v) => {
+      const w = bySig.get(v);
+      if (w) S.board.claim(w, S.me.id);
+    });
+    list(saved.hints).forEach((v) => {
+      if (typeof v !== "string") return;
+      const [k, ch] = v.split(":");
+      if (S.board.isLetter(k) && S.board.solution[k] === ch) S.board.hinted.add(k);
+    });
+  }
+
   function saveSingle() {
     if (S.mode !== "single") return;
+    if (S.daily) return saveDaily();
     if (S.singleRace && S.singleRace.active) return; // 타임어택은 이어 풀기가 아니라 매판 새 판
     const b = S.board;
     Store.setJSON("bcw_single", {
@@ -2132,6 +2145,7 @@
   function onSingleClear() {
     // 타임어택은 모달 대신 CLEAR! 연출 후 다음 라운드로
     if (S.singleRace && S.singleRace.active) return finishSingleRound();
+    if (S.daily) return finishDaily();
     const puzzle = S.board.puzzle;
     const clears = addClear(puzzle.themeId);
     Store.remove("bcw_single");
@@ -2219,6 +2233,7 @@
     if (ensureValidNickname($("nickname"), true) === null) return;
     stopBattle();
     stopSingleRace();
+    leaveDaily();
     S.mode = "single";
     S.clearing = false;
     S.me = { id: "me", name: nickname(), avatar: readProfile().avatar, team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
@@ -2322,7 +2337,7 @@
     openModal({
       icon: "🏁",
       title: "타임어택 종료!",
-      desc: `ROUND ${r.round}까지 달렸어요.<br>클리어 <b>${rounds}번</b> · 총점 <b>${total.toLocaleString()}점</b><br>${
+      desc: `${r.round}라운드까지 달렸어요.<br>클리어 <b>${rounds}번</b> · 총점 <b>${total.toLocaleString()}점</b><br>${
         isBest && total > 0 ? "🎉 최고 기록!" : `최고 기록 ${best.toLocaleString()}점`
       }`,
       bodyHtml: `<div class="race-result">${rankBadge(info.rank, "sm")}<span>${info.rank} 계급 · ${
@@ -2336,6 +2351,276 @@
     });
     const copyText = raceShareText(total, rounds, r.round, isBest, best);
     $("resCopyBtn").onclick = (e) => copyResultShare(copyText, "race", e.currentTarget);
+  }
+
+
+  // ---------- 오늘의 퍼즐 ----------
+  // 한국 날짜(UTC+9) "YYYY-MM-DD"
+  function dailyKey(now = Date.now()) {
+    return new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+  function shiftDay(key, days) {
+    return new Date(Date.parse(key + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
+  }
+  // 오늘의 퍼즐 번호 (#1 = DAILY_EPOCH)
+  function dailyNo(key) {
+    return Math.round((Date.parse(key + "T00:00:00Z") - Date.parse(DAILY_EPOCH + "T00:00:00Z")) / 86400000) + 1;
+  }
+  // 날짜 → 시드 (FNV-1a). 같은 날이면 누구나 같은 판이 나온다
+  function dailySeed(key) {
+    let h = 2166136261;
+    const str = "bcw-daily-" + key;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ((h >>> 0) % 2147483646) + 1;
+  }
+  // 최근 단어 피하기 없이 짠다 (기기마다 최근 목록이 달라 판이 달라지면 안 된다)
+  function dailyPuzzle(key) {
+    return generatePuzzle(RANDOM_THEME, dailySeed(key), null);
+  }
+
+  function readDailyLog() {
+    const log = Store.getJSON(DAILY_LOG, {});
+    return log && typeof log === "object" && !Array.isArray(log) ? log : {};
+  }
+  function saveDailyLog(log) {
+    const keys = Object.keys(log).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    const keep = {};
+    keys.slice(-DAILY_LOG_KEEP).forEach((k) => (keep[k] = log[k]));
+    Store.setJSON(DAILY_LOG, keep);
+  }
+  // 연속 기록: 오늘 풀었으면 오늘부터, 아직이면 어제부터 거꾸로 센다 (오늘 안 풀었다고 바로 끊기지 않게)
+  function dailyStreak(log = readDailyLog(), today = dailyKey()) {
+    let day = log[today] ? today : shiftDay(today, -1);
+    let n = 0;
+    while (log[day] && n < 10000) {
+      n++;
+      day = shiftDay(day, -1);
+    }
+    return n;
+  }
+  function fmtClock(ms) {
+    const t = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const sec = String(t % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+  }
+  // 다음 퍼즐(한국 자정)까지 남은 시간 "3시간 12분"
+  function untilNextDaily(now = Date.now()) {
+    const next = Date.parse(shiftDay(dailyKey(now), 1) + "T00:00:00+09:00");
+    const min = Math.max(1, Math.ceil((next - now) / 60000));
+    const h = Math.floor(min / 60);
+    return h ? `${h}시간 ${min % 60}분` : `${min}분`;
+  }
+  // 결과 판 그림: 칸마다 b(막힌 칸) · s(내가 맞힌 칸) · h(힌트로 연 칸)
+  function dailyRowsFromBoard(b) {
+    const rows = [];
+    for (let r = 0; r < b.size; r++) {
+      let line = "";
+      for (let c = 0; c < b.size; c++) {
+        const k = `${r}_${c}`;
+        line += !b.isLetter(k) ? "b" : b.hinted.has(k) ? "h" : "s";
+      }
+      rows.push(line);
+    }
+    return rows;
+  }
+
+  function dailyShareText(key, entry, streak) {
+    if (!Share) return "";
+    const CODE = { b: "block", s: "p3", h: "p2" };
+    const rows = (Array.isArray(entry.rows) ? entry.rows : []).map((line) => [...String(line)].map((ch) => CODE[ch] || "open"));
+    return Share.shareText({
+      title: `배틀 가로세로 📅 오늘의 퍼즐 #${dailyNo(key)}`,
+      summary: `⏱ ${fmtClock(entry.ms)} · 💡 힌트 ${entry.hints || 0} · 🔥 ${streak}일 연속`,
+      rows,
+      url: Share.SHARE_URL + "?daily",
+    });
+  }
+
+  function saveDaily() {
+    const d = S.daily;
+    if (!d || d.done || !S.board) return;
+    const b = S.board;
+    d.savedAt = Date.now();
+    Store.setJSON(DAILY_PROGRESS, {
+      key: d.key,
+      ms: Math.round(d.ms),
+      solved: b.words.filter((w) => b.isSolved(w)).map((w) => w.sig),
+      hints: [...b.hinted].map((k) => `${k}:${b.solution[k]}`),
+    });
+  }
+
+  // 오늘의 퍼즐 화면에서 나간다: 시간을 멈추고 진행을 저장
+  function leaveDaily() {
+    const d = S.daily;
+    if (!d) return;
+    if (d.timerId) clearInterval(d.timerId);
+    d.timerId = null;
+    if (!d.done) {
+      tickDaily(false);
+      saveDaily();
+    }
+    S.daily = null;
+  }
+
+  // 화면을 보고 있을 때만 시간이 간다 (앱을 내려 두거나 폰이 잠든 동안은 세지 않는다)
+  function tickDaily(render = true) {
+    const d = S.daily;
+    if (!d || d.done) return;
+    const now = Date.now();
+    const dt = now - d.last;
+    d.last = now;
+    if (dt > 0 && dt < 2000 && document.visibilityState !== "hidden") d.ms += dt;
+    if (render) renderDailyHud();
+    if (now - (d.savedAt || 0) > 5000) saveDaily();
+  }
+
+  function startDaily() {
+    if (ensureValidNickname($("nickname"), true) === null) return;
+    const key = dailyKey();
+    if (readDailyLog()[key]) {
+      showDailyResult(key, false);
+      return;
+    }
+    stopBattle();
+    stopSingleRace();
+    leaveDaily();
+    S.singleRace = null;
+    S.race = null;
+    S.clearing = false;
+    S.mode = "single";
+    S.me = { id: "me", name: nickname(), avatar: readProfile().avatar, team: 0, color: SINGLE_COLOR, isBot: false, score: 0 };
+    S.players = [S.me];
+    let saved = Store.getJSON(DAILY_PROGRESS, null);
+    if (!saved || saved.key !== key) saved = null;
+    const puzzle = dailyPuzzle(key);
+    S.board = new Board(puzzle);
+    if (saved) restoreProgress(saved);
+    S.board.revealCovered(S.me.id);
+    const ms = saved && Number.isFinite(Number(saved.ms)) ? Math.max(0, Number(saved.ms)) : 0;
+    S.daily = { key, no: dailyNo(key), ms, last: Date.now(), savedAt: 0, timerId: null, done: false };
+    saveDaily();
+
+    input.value = "";
+    selectWordStart(firstWord());
+    $("gameTitle").textContent = `📅 오늘의 퍼즐 #${S.daily.no} · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    track("game_start", { mode: "daily", theme: String(puzzle.themeId || "random"), resumed: !!saved, no: S.daily.no });
+    $("singleHeader").classList.remove("hidden");
+    $("battleHeader").classList.add("hidden");
+    $("resetBtn").classList.add("hidden");
+    showScreen("Game");
+    renderAll();
+    S.daily.timerId = setInterval(tickDaily, 500);
+    // 이어 푸는 중에 다 풀린 판이었다면(다른 탭에서 마저 푼 경우 등) 바로 끝낸다
+    if (S.board.allSolved()) finishDaily();
+  }
+
+  function finishDaily() {
+    const d = S.daily;
+    if (!d || d.done) return;
+    tickDaily(false);
+    d.done = true;
+    if (d.timerId) clearInterval(d.timerId);
+    d.timerId = null;
+    const b = S.board;
+    const puzzle = b.puzzle;
+    const hints = b.hinted.size;
+    const log = readDailyLog();
+    const entry = { ms: Math.round(d.ms), hints, words: b.words.length, rows: dailyRowsFromBoard(b) };
+    log[d.key] = entry;
+    saveDailyLog(log);
+    Store.remove(DAILY_PROGRESS);
+    addClear(puzzle.themeId);
+    // 계급 점수는 자유 퍼즐과 같은 규칙: 힌트를 글자 수의 1/4 넘게 쓰면 넣지 않는다
+    const hintLimit = Math.floor(Object.keys(b.solution).length / 4);
+    let ticket = null;
+    if (hints <= hintLimit) {
+      const rpBefore = rankInfo(readProfile()).pts;
+      addProfile({ clears: 1 });
+      ticket = recordCloudMatch({
+        mode: "single",
+        topic: "daily",
+        score: 0,
+        clears: 1,
+        result: "clear",
+        rpDelta: rankInfo(readProfile()).pts - rpBefore,
+      });
+    }
+    track("daily_clear", { no: d.no, sec: Math.round(entry.ms / 1000), hints });
+    Sound.play("win");
+    vibrate("win");
+    renderProfile();
+    renderAll();
+    showDailyResult(d.key, true, ticket, hints > hintLimit ? hintLimit : null);
+  }
+
+  // 결과 창: 방금 풀었거나(justDone) 홈에서 이미 푼 오늘의 퍼즐을 다시 눌렀을 때
+  function showDailyResult(key, justDone, ticket = null, overHintLimit = null) {
+    const log = readDailyLog();
+    const entry = log[key];
+    if (!entry) return;
+    const streak = dailyStreak(log, key);
+    const no = dailyNo(key);
+    openModal({
+      icon: "📅",
+      title: justDone ? `오늘의 퍼즐 #${no} 완성!` : `오늘의 퍼즐 #${no}은 이미 풀었어요`,
+      desc:
+        `⏱ <b>${fmtClock(entry.ms)}</b> · 💡 힌트 <b>${entry.hints || 0}번</b><br>🔥 <b>${streak}일 연속</b>` +
+        `<br><small>다음 퍼즐까지 ${untilNextDaily()}</small>` +
+        (overHintLimit !== null ? `<br><small>힌트를 ${entry.hints}번 써서 계급 점수에는 안 들어가요 (${overHintLimit}번까지 인정)</small>` : ""),
+      bodyHtml: `<div class="res-actions two">
+          <button type="button" class="kakao-share-btn small" id="resKakaoBtn">💬 카톡 도전장</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 복사</button>
+        </div>`,
+      primary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
+      secondary: justDone ? { label: "판 다시 보기", onClick: () => { closeModal(); renderAll(); } } : { label: "닫기", onClick: closeModal },
+    });
+    const text = withServerRp(dailyShareText(key, entry, streak), ticket);
+    $("resCopyBtn").onclick = (e) => copyResultShare(text, "daily", e.currentTarget);
+    $("resKakaoBtn").onclick = () =>
+      shareToKakao({
+        url: sharePageUrl() + "?daily",
+        channel: "daily",
+        title: `📅 오늘의 퍼즐 #${no} — 나는 ${fmtClock(entry.ms)}!`,
+        description: `힌트 ${entry.hints || 0}번 · ${streak}일 연속. 같은 판으로 붙어 보자`,
+        buttonTitle: "오늘의 퍼즐 풀기",
+        text: `📅 배틀 가로세로 오늘의 퍼즐 #${no} — 나는 ${fmtClock(entry.ms)}! 같은 판으로 붙어 보자`,
+      });
+  }
+
+  // 홈 카드: 아직 안 풀었음 / 풀던 중 / 오늘 완료 + 연속 기록
+  function renderDailyCard() {
+    const card = $("dailyCard");
+    if (!card) return;
+    const key = dailyKey();
+    const log = readDailyLog();
+    const entry = log[key];
+    const streak = dailyStreak(log, key);
+    const prog = Store.getJSON(DAILY_PROGRESS, null);
+    const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
+    $("dailyName").textContent = `오늘의 퍼즐 #${dailyNo(key)}`;
+    $("dailyDesc").textContent = entry
+      ? `✅ 완료 ⏱ ${fmtClock(entry.ms)} · 💡 ${entry.hints || 0} — 다음 퍼즐까지 ${untilNextDaily()}`
+      : started
+        ? `풀던 판 이어 풀기 · ⏱ ${fmtClock(prog.ms)}`
+        : "하루 한 판 · 모두 같은 판으로 기록 겨루기";
+    card.classList.toggle("done", !!entry);
+    const badge = $("dailyStreak");
+    badge.textContent = `🔥 ${streak}일`;
+    badge.classList.toggle("hidden", streak < 1);
+  }
+
+  function renderDailyHud() {
+    const d = S.daily;
+    if (!d || !S.board) return;
+    $("dailyTimer").textContent = fmtClock(d.ms);
+    $("dailyNo").textContent = `#${d.no}`;
+    $("dailySolved").textContent = `${S.board.words.filter((w) => S.board.isSolved(w)).length}/${S.board.words.length}`;
+    $("dailyHints").textContent = S.board.hinted.size;
   }
 
   // ---------- 단어 선택 ----------
@@ -2578,9 +2863,16 @@
 
   function renderSingleHeader() {
     const racing = !!(S.singleRace && S.singleRace.active);
-    $("singleStatsRow").classList.toggle("hidden", racing);
-    $("stageTabs").classList.toggle("hidden", racing);
+    const daily = !!S.daily;
+    $("singleModeSeg").classList.toggle("hidden", daily);
+    $("dailyHud").classList.toggle("hidden", !daily);
+    $("singleStatsRow").classList.toggle("hidden", racing || daily);
+    $("stageTabs").classList.toggle("hidden", racing || daily);
     $("raceHud").classList.toggle("hidden", !racing);
+    if (daily) {
+      renderDailyHud();
+      return;
+    }
     document.querySelectorAll("#singleModeSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.smode === "race") === racing));
     if (racing) {
       renderSingleRaceHud();
@@ -4385,7 +4677,10 @@
     card.addEventListener("click", () => {
       Sound.play("select");
       if (card.dataset.home === "single") openSingleMenu();
-      else openOnline();
+      else if (card.dataset.home === "daily") {
+        startDaily();
+        if (S.daily) focusInput();
+      } else openOnline();
     })
   );
 
@@ -4734,6 +5029,11 @@
   settleAbandoned();
   // 익명 로그인 + 내 기록을 DB와 맞춘다 (js/sb.js) — 실패해도 게임은 그대로 돈다
   bootCloud();
+  // 오늘의 퍼즐 링크(?daily)로 들어왔으면 바로 오늘의 퍼즐로 (주소에서는 지운다)
+  if (/[?&]daily(=|&|$)/.test(location.search)) {
+    history.replaceState(null, "", location.pathname);
+    startDaily();
+  }
   // 초대 링크(?room=코드)로 들어왔으면 바로 그 방으로
   const linkCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (linkCode.length === 5) {
@@ -4750,6 +5050,6 @@
   // 안드로이드 앱(Capacitor) 안도 주소가 https://localhost 라서 앱이면 따로 막는다
   const DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !isNativeApp();
   if (DEV_HOST && new URLSearchParams(location.search).get("debug") === "1") {
-    window.__bcw = { S, ON, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, activeWord, Sound };
+    window.__bcw = { S, ON, ITEMS, ITEM_SLOTS, gainItems, applyItem, useItemAt, revealOneLetter, pickAttackTarget, renderAll, RANKS, rankInfo, readProfile, startSingleRace, finishRound, AVATARS, startDaily, dailyKey, dailySeed, dailyPuzzle, dailyStreak, readDailyLog, activeWord, Sound };
   }
 })();

@@ -129,9 +129,9 @@ def main():
     check("버튼 글자 잠깐 바꾸기", "function flashButtonLabel(" in APP and "1500" in APP)
     check("복사 완료 문구", "✅ 복사 완료!" in APP)
     check("복사 성공 때만 버튼 글자를 바꾼다", "if (ok) flashButtonLabel(btn" in APP)
-    # 배틀·싱글은 서버 RP를 붙인 글(withServerRp)을, 타임어택은 copyText 를 그대로 넘긴다
+    # 배틀·싱글은 서버 RP를 붙인 글(withServerRp)을, 타임어택은 copyText 를, 오늘의 퍼즐은 text 를 넘긴다
     copy_calls = re.findall(r"copyResultShare\([^\n]*e\.currentTarget\)", APP)
-    check("복사 버튼 세 곳 모두 버튼을 넘긴다", len(copy_calls) == 3, copy_calls)
+    check("복사 버튼 네 곳(배틀·싱글·타임어택·오늘의 퍼즐) 모두 버튼을 넘긴다", len(copy_calls) == 4, copy_calls)
 
     # ---------- 소리·배경음악 버튼 ----------
     VP = (ROOT / "js" / "viewport.js").read_text(encoding="utf-8")
