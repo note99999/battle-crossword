@@ -8,6 +8,10 @@ android/ 는 .gitignore 라서 저장소에 없고, `npx cap add android` 가 �
   - AndroidManifest.xml: 카카오·Google 로그인 딥링크
       io.github.note99999.battlecrossword://auth-callback
     외부 브라우저(Custom Tab)에서 로그인이 끝나면 이 주소로 앱이 다시 열린다 (js/sb.js NATIVE_AUTH_URL).
+  - app/build.gradle: 릴리스 서명 설정 (스토어 업로드용 AAB)
+      키 파일 경로·별칭은 android/keystore.properties(git 에 안 올라감)의 storeFile·keyAlias,
+      비밀번호는 파일에 적지 않고 빌드할 때 환경 변수 BCW_KEYSTORE_PASSWORD 로 받는다.
+      keystore.properties 가 없으면 서명 설정을 건너뛴다 (디버그 빌드는 그대로).
 
 실행
   python3 tools/patch_android.py            android/ 를 고친다 (없으면 건너뜀)
@@ -46,22 +50,63 @@ def patch_manifest(text):
     return text[:line_start] + DEEPLINK_FILTER + text[line_start:]
 
 
+GRADLE = ROOT / "android" / "app" / "build.gradle"
+SIGN_MARK = "// 릴리스 서명 (tools/patch_android.py)"
+SIGNING_BLOCK = SIGN_MARK + """
+def bcwSignProps = new Properties()
+def bcwSignFile = rootProject.file("keystore.properties")
+if (bcwSignFile.exists()) {
+    bcwSignFile.withInputStream { bcwSignProps.load(it) }
+}
+if (bcwSignProps["storeFile"]) {
+    android {
+        signingConfigs {
+            release {
+                storeFile file(bcwSignProps["storeFile"])
+                keyAlias bcwSignProps["keyAlias"] ?: "battle-crossword"
+                // 비밀번호는 파일에 두지 않는다: 빌드하는 터미널에서 BCW_KEYSTORE_PASSWORD 로 넘긴다
+                storePassword System.getenv("BCW_KEYSTORE_PASSWORD") ?: bcwSignProps["storePassword"]
+                keyPassword System.getenv("BCW_KEYSTORE_PASSWORD") ?: bcwSignProps["keyPassword"]
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+"""
+
+
+def patch_gradle(text):
+    """app/build.gradle 끝에 릴리스 서명 설정을 붙인다. 이미 있으면 그대로 돌려준다."""
+    if SIGN_MARK in text:
+        return text
+    if "com.android.application" not in text:
+        raise ValueError("앱 build.gradle 이 아니에요")
+    return text.rstrip("\n") + "\n\n" + SIGNING_BLOCK
+
+
 def main():
     check = "--check" in sys.argv[1:]
     if not MANIFEST.exists():
         print("[건너뜀] android/ 가 없어요 — 먼저 npx cap add android")
         return 0
-    text = MANIFEST.read_text(encoding="utf-8")
-    patched = patch_manifest(text)
-    if patched == text:
-        print("[OK] 로그인 딥링크가 이미 들어 있어요:", f"{SCHEME}://{HOST}")
-        return 0
-    if check:
-        print("[필요] AndroidManifest.xml 에 로그인 딥링크가 없어요 — python3 tools/patch_android.py")
-        return 1
-    MANIFEST.write_text(patched, encoding="utf-8")
-    print("[고침] AndroidManifest.xml 에 로그인 딥링크를 넣었어요:", f"{SCHEME}://{HOST}")
-    return 0
+    need = 0
+    for path, fn, label in ((MANIFEST, patch_manifest, f"로그인 딥링크 {SCHEME}://{HOST}"), (GRADLE, patch_gradle, "릴리스 서명 설정")):
+        text = path.read_text(encoding="utf-8")
+        patched = fn(text)
+        if patched == text:
+            print(f"[OK] {label}: 이미 들어 있어요")
+            continue
+        if check:
+            print(f"[필요] {path.relative_to(ROOT)} 에 {label} 이 없어요 — python3 tools/patch_android.py")
+            need = 1
+            continue
+        path.write_text(patched, encoding="utf-8")
+        print(f"[고침] {path.relative_to(ROOT)} 에 {label} 을 넣었어요")
+    return need
 
 
 if __name__ == "__main__":

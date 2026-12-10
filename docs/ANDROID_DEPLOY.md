@@ -95,50 +95,18 @@ keytool -genkey -v \
 키스토어 경로 선택 → `release` 빌드 → 결과 `android/app/build/outputs/bundle/release/app-release.aab`
 
 ### 명령줄로 서명하기
-
-`android/keystore.properties` (git에 안 올라감):
-
+`android/keystore.properties` (git에 안 올라감) — **비밀번호는 적지 않는다**:
 ```properties
 storeFile=/Users/<맥북사용자>/keystore/battle-crossword-release.jks
-storePassword=********
 keyAlias=battle-crossword
-keyPassword=********
 ```
-
-`android/app/build.gradle`의 `android { ... }` 안에 추가:
-
-```gradle
-def keystoreProperties = new Properties()
-def keystorePropertiesFile = rootProject.file("keystore.properties")
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-
-android {
-    signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-            }
-        }
-    }
-    buildTypes {
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled false
-        }
-    }
-}
-```
-
+`android/app/build.gradle`의 서명 설정은 `tools/patch_android.py`가 넣는다(`npm run android:release`가 자동으로 부름).
+비밀번호는 빌드하는 터미널에서만 입력해 환경 변수로 넘긴다:
 ```bash
-npm run android:release
+export JAVA_HOME=~/.local/jdks/jdk-21.0.13.1+2/Contents/Home   # Android Studio JDK를 쓰면 생략
+read -rs "BCW_KEYSTORE_PASSWORD?키 비밀번호: " && export BCW_KEYSTORE_PASSWORD && npm run android:release
 # 결과: android/app/build/outputs/bundle/release/app-release.aab  (Play 업로드용)
 ```
-
 > `versionCode`는 업로드할 때마다 1씩 올려야 한다: `android/app/build.gradle`의 `versionCode 1`, `versionName "1.0.0"`.
 
 ---
