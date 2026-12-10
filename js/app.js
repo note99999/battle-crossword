@@ -1779,13 +1779,13 @@
 
   const OUTCOME_KO = { win: "승리", lose: "패배", draw: "무승부" };
 
-  // 어느 판인지: "AI 1:1" · "친구와 대결 2:2 (AI 1명)" 처럼
+  // 어느 판인지: "AI 1:1" · "온라인 대전 2:2 (AI 1명)" 처럼
   function battleModeLabel() {
     if (isOnline()) {
       const n = S.players.length;
       const bots = S.players.filter((p) => p.isBot).length;
       const shape = S.onlineCfg && S.onlineCfg.teamMode ? "2:2" : n === 2 ? "1:1" : `${n}인`;
-      return `친구와 대결 ${shape}${bots ? ` (AI ${bots}명)` : ""}`;
+      return `온라인 대전 ${shape}${bots ? ` (AI ${bots}명)` : ""}`;
     }
     return { duel: "AI 1:1", ffa4: "AI 1:1:1:1", team22: "AI 2:2" }[S.mode] || "AI 대결";
   }
@@ -3292,6 +3292,21 @@
     return `${shareBaseUrl()}?room=${ON.code}`;
   }
 
+  // 온라인 대전 화면의 두 갈래: "quick"(⚡ 빠른 대전 · 랜덤 매칭) / "friend"(🤝 친구와 대전 · 방 만들기·코드 입장)
+  // 화면에 들어올 때는 항상 빠른 대전부터 보여 주고, 초대 링크(?room=)로 들어오면 코드를 넣어 둔 쪽을 연다.
+  let onlineTab = "quick";
+
+  function setOnlineTab(tab) {
+    onlineTab = tab === "friend" ? "friend" : "quick";
+    document.querySelectorAll("#onlineModeTabs [data-omode]").forEach((b) => {
+      const on = b.dataset.omode === onlineTab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("panelQuick").classList.toggle("hidden", onlineTab !== "quick");
+    $("panelFriend").classList.toggle("hidden", onlineTab !== "friend");
+  }
+
   function openOnline(prefillCode) {
     // 친구와 대전에 들어올 때마다 방 만들기 방식은 항상 1:1로 시작한다
     // (지난번에 2:2·1:1:1:1을 골랐어도 새로 들어오면 1:1이 선택돼 있다)
@@ -3300,6 +3315,8 @@
     showScreen("Online");
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
+    // 초대 링크로 들어왔으면 코드를 넣어 둔 "친구와 대전" 쪽을, 아니면 빠른 대전부터
+    setOnlineTab(prefillCode ? "friend" : "quick");
     renderCreateModeSeg();
     renderOnline();
     // 열린 방 목록을 듣기 시작한다
@@ -3925,6 +3942,7 @@
     $("joinBtn").disabled = busy;
     $("quickMatchBtn").disabled = busy;
     if (!inRoom) {
+      setOnlineTab(onlineTab);
       renderCreateModeSeg();
       renderOpenRooms();
       return;
@@ -4701,7 +4719,7 @@
   }
 
   // ---------- 이벤트 연결 ----------
-  // 홈: 큰 카드 두 개 (싱글 모드 → 선택 화면, 친구와 대결 → 온라인)
+  // 홈: 큰 카드 (오늘의 퍼즐 · 싱글 모드 → 선택 화면, 온라인 대전 → 온라인 대전 화면)
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
@@ -4747,6 +4765,13 @@
     if (fromSingle) openSingleMenu();
   });
   $("onlineBack").addEventListener("click", goHome);
+  // ⚡ 빠른 대전 / 🤝 친구와 대전 전환
+  document.querySelectorAll("#onlineModeTabs [data-omode]").forEach((b) =>
+    b.addEventListener("click", () => {
+      setOnlineTab(b.dataset.omode);
+      Sound.play("select");
+    })
+  );
   $("createRoomBtn").addEventListener("click", () => createRoom());
   $("quickMatchBtn").addEventListener("click", quickMatch);
   $("roomAiFillBtn").addEventListener("click", fillEmptySeatsWithAI);
