@@ -163,6 +163,17 @@ def main():
     check("오늘의 퍼즐은 최근 단어 피하기 없이 (기기마다 같은 판)", "generatePuzzle(dailyThemeId(key) || RANDOM_THEME, dailySeed(key), null)" in APP)
     check("시간은 화면을 볼 때만", 'document.visibilityState !== "hidden"' in APP)
     check("계급 점수는 자유 퍼즐과 같은 힌트 규칙", 'topic: "daily"' in APP and "Math.floor(Object.keys(b.solution).length / 4)" in APP)
+
+    # ---------- 하루 한 번만 적립 (다른 폰·앱 데이터 지운 뒤 또 풀어도) ----------
+    check("오늘의 퍼즐은 날짜로 정한 client_match_id 를 보낸다", 'clientMatchId: "daily-" + d.key' in APP)
+    fn = APP[APP.index("  const matchIds = new Map();"):APP.index("  function recordCloudMatch(info) {")]
+    mctx = quickjs.Context()
+    mctx.eval("var n=0; var window={SB:{newMatchId:function(){n++;return 'rand-0000000'+n}}};" + fn)
+    ids = q(mctx, '[clientMatchIdFor({clientMatchId:"daily-2026-12-11"}), clientMatchIdFor({clientMatchId:"daily-2026-12-11"}), clientMatchIdFor({mode:"single"}), clientMatchIdFor({mode:"single"})]')
+    check("같은 날 오늘의 퍼즐 = 같은 id, 다른 판은 새 id", ids[0] == ids[1] == "daily-2026-12-11" and ids[2] != ids[3], ids)
+    SQL = (ROOT / "supabase" / "server_rp.sql").read_text(encoding="utf-8")
+    check("서버가 받는 모양 (8~64자 영숫자·_·-)", 8 <= len(ids[0]) <= 64 and "cid !~ '^[0-9A-Za-z_-]+$'" in SQL and all(c.isalnum() or c in "-_" for c in ids[0]))
+    check("서버는 같은 client_match_id 면 처음 값을 돌려준다 (두 번 적립 안 함)", "where m.player_id = uid and m.client_match_id = cid;\n    if found then" in SQL)
     check("홈 카드 CSS", ".daily-card .daily-streak" in CSS)
     daily_ui = APP[APP.index("  // ---------- 오늘의 퍼즐 ----------"):APP.index("  // ---------- 단어 선택 ----------")]
     check("화면·공유 글에 퍼즐 번호(#N)를 쓰지 않는다", "#${" not in daily_ui and 'id="dailyNo"' not in INDEX)

@@ -580,7 +580,10 @@
   // 경기 한 판 = client_match_id 하나. 재시도·중복 호출에서도 같은 값을 써서 서버가 두 번 적립하지 않게 한다.
   // (온라인은 판마다 gameId가 새로 생기므로, 같은 판을 다시 보낼 때만 같은 id를 쓴다)
   const matchIds = new Map();
+  // 오늘의 퍼즐처럼 판이 정해져 있으면 그 값(info.clientMatchId)을 그대로 쓴다
+  //  → 다른 폰·앱 데이터 지운 뒤 같은 날 퍼즐을 또 풀어도 서버는 같은 계정에 한 번만 적립한다
   function clientMatchIdFor(info) {
+    if (info && info.clientMatchId) return String(info.clientMatchId);
     const key = info && info.gameId ? "g:" + String(info.gameId) : "";
     if (key && matchIds.has(key)) return matchIds.get(key);
     const id = window.SB && window.SB.newMatchId ? window.SB.newMatchId() : String(Date.now()) + "-" + Math.random().toString(36).slice(2, 10);
@@ -2572,6 +2575,7 @@
       ticket = recordCloudMatch({
         mode: "single",
         topic: "daily",
+        clientMatchId: "daily-" + d.key, // 하루 한 번만 적립 (계정마다, 기기가 달라도)
         score: 0,
         clears: 1,
         result: "clear",
