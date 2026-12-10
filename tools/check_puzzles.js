@@ -3,7 +3,8 @@
 //         node tools/check_puzzles.js 1000   (주제마다 판을 1000개씩 짜 본다. 기본 100)
 //
 // 확인하는 것
-// - 단어장: 한글만 썼는지, 글자 수(2~5), 같은 주제 안 중복, 단어마다 뜻풀이 3개인지, 뜻풀이에 정답이 들어 있는지
+// - 단어장: 한글만 썼는지, 글자 수(2~5), 같은 주제 안 중복, 단어마다 뜻풀이 3개인지, 뜻풀이에 정답이 들어 있는지,
+//           뜻풀이에 정답 글자가 모두 흩어져 들어 있는지 (예: 탈춤 = 탈을 쓰고 추는 춤)
 // - 생성기: 판 밖으로 나가는 단어, 겹치는 칸 글자 충돌, 판에 없는 가짜 단어처럼 붙은 칸,
 //           단어 수가 너무 적은 판, 같은 seed면 같은 판이 나오는지
 // - 주제마다 판 하나를 미리 보여준다
@@ -46,6 +47,8 @@ for (const t of THEMES) {
       const at = clues.length > 1 ? `${where} (뜻풀이 ${i + 1})` : where;
       if (typeof clue !== "string" || clue.length < 6) problems.push(`${at}: 뜻풀이가 없거나 너무 짧음`);
       else if (clue.includes(word)) problems.push(`${at}: 뜻풀이에 정답이 들어 있음`);
+      // '탈춤 = 탈을 쓰고 추는 춤'처럼 정답 글자를 하나씩 풀어 쓴 뜻풀이 (같은 글자만 반복되는 단어는 제외)
+      else if (new Set(word).size > 1 && [...word].every((ch) => clue.includes(ch))) problems.push(`${at}: 뜻풀이에 정답 글자가 모두 흩어져 들어 있음`);
       else if (word.length >= 3 && clue.includes(word.slice(0, 2))) notes.push(`${at}: 뜻풀이에 앞 두 글자 '${word.slice(0, 2)}'가 들어 있음`);
     });
   }

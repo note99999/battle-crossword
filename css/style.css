@@ -1751,13 +1751,15 @@ html {
 }
 
 .item-slot {
+  /* 아이콘과 이름을 한 줄로 눕혀 높이를 줄인다 (아이템이 생겨도 판이 덜 밀리게) */
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 5px 2px;
+  gap: 3px;
+  min-height: 30px;
+  padding: 4px 3px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--ic, var(--card-border)) 50%, var(--card-border));
   background: color-mix(in srgb, var(--ic, var(--card-bg)) 14%, var(--card-bg));
@@ -1771,13 +1773,14 @@ html {
 }
 
 .item-slot .it-icon {
-  font-size: 18px;
+  flex: none;
+  font-size: 14px;
   line-height: 1.1;
 }
 
 .item-slot .it-name {
-  max-width: 100%;
-  font-size: 9.5px;
+  min-width: 0;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--ic, var(--text-muted));
   white-space: nowrap;
@@ -1891,7 +1894,7 @@ html {
   }
 
   .item-slot .it-name {
-    font-size: 9px;
+    font-size: 9.5px;
   }
 }
 
@@ -2321,7 +2324,7 @@ html {
 
   .battle-rounds .race-pill {
     padding: 3px 6px;
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .avatar-hero {
