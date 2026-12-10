@@ -624,3 +624,4 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - Play 스토어 그래픽 이미지(1024×500, 필수) `store/feature-graphic-1024x500.png` 추가, `tools/gen_feature_graphic.py`로 다시 만든다 (앱 아이콘과 같은 토스 스타일). 문서에 적혀 있던 `assets/splash.png`는 1280×1920이라 쓸 수 없어서 고침.
   - 시험: `tests/test_share_card_ui.py` 56 (가이드 계급표 = app.js RANKS·RANK_MIN, 그래픽 이미지 크기·투명 없음).
 - 2026-12-10 **오늘의 퍼즐에서 번호(#1) 뺌** (`app.js?v=20261210c`): 홈 카드·게임 제목·HUD·결과 창·자랑 글·카톡 도전장 모두 그냥 "📅 오늘의 퍼즐". 번호(`dailyNo`)는 통계(`track`)에만 남긴다. 시험 `test_daily` 43.
+- 2026-12-10 **오늘의 퍼즐 주제 고르게 돌리기** (`app.js?v=20261210d`): 날마다 시드로 아무 주제나 뽑던 것을 → 12/11부터 14일(주제 수)마다 한 바퀴, 바퀴 안에서는 14개 주제가 한 번씩, 바퀴 순서는 날짜 시드로 섞고 이틀 연속 같은 주제는 없게(`dailyThemeId`). 12/10(#1)은 이미 나간 판이라 그대로. 시험 `test_daily` 49 (100바퀴 검사).
