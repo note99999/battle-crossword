@@ -11128,9 +11128,37 @@ class BotRunner {
     }
     return ((h >>> 0) % 2147483646) + 1;
   }
+  // 주제 돌리기: DAILY_ROTATE_FROM 부터 주제 수(N)일마다 한 바퀴, 바퀴 안에서는 모든 주제가 한 번씩.
+  // 바퀴마다 순서를 섞고(날짜 시드), 바퀴가 바뀌는 날 어제와 같은 주제면 첫째·둘째를 바꾼다.
+  // 그 전(#1 = 2026-12-10)은 이미 나간 판이라 예전처럼 시드로 아무 주제나 (= 여행·지리).
+  // ※ THEMES 순서·개수가 바뀌면 그날 이후 주제 순서도 바뀐다.
+  const DAILY_ROTATE_FROM = "2026-12-11";
+  const DAILY_ROTATE_PREV = "travel"; // DAILY_ROTATE_FROM 전날 주제 (첫 바퀴 첫날이 겹치지 않게)
+  function dailyCycleRaw(cycle) {
+    const ids = THEMES.map((t) => t.id);
+    const rng = makeRng(dailySeed("cycle-" + cycle));
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    return ids;
+  }
+  function dailyCycle(cycle) {
+    const ids = dailyCycleRaw(cycle);
+    const prev = cycle === 0 ? DAILY_ROTATE_PREV : dailyCycleRaw(cycle - 1)[ids.length - 1];
+    if (ids[0] === prev) [ids[0], ids[1]] = [ids[1], ids[0]];
+    return ids;
+  }
+  // 그날 주제 id (DAILY_ROTATE_FROM 전이면 null = 예전처럼 아무 주제나)
+  function dailyThemeId(key) {
+    if (key < DAILY_ROTATE_FROM) return null;
+    const d = Math.round((Date.parse(key + "T00:00:00Z") - Date.parse(DAILY_ROTATE_FROM + "T00:00:00Z")) / 86400000);
+    const n = THEMES.length;
+    return dailyCycle(Math.floor(d / n))[d % n];
+  }
   // 최근 단어 피하기 없이 짠다 (기기마다 최근 목록이 달라 판이 달라지면 안 된다)
   function dailyPuzzle(key) {
-    return generatePuzzle(RANDOM_THEME, dailySeed(key), null);
+    return generatePuzzle(dailyThemeId(key) || RANDOM_THEME, dailySeed(key), null);
   }
 
   function readDailyLog() {

@@ -98,7 +98,17 @@ def main():
     days = q(ctx, f'(function(){{var out=[];for(var i=0;i<14;i++){{var p=dailyPuzzle(shiftDay("2026-12-10",i));out.push([{sig}(p),p.words.length,p.themeId])}}return out}})()')
     check("14일 동안 판이 모두 다르다", len(set(d[0] for d in days)) == 14)
     check("14일 모두 단어 8개 이상", min(d[1] for d in days) >= 8, [d[1] for d in days])
-    check("주제가 골고루 (14일에 6개 이상)", len(set(d[2] for d in days)) >= 6, [d[2] for d in days])
+    check("12/10(#1)은 예전 판 그대로 = 여행·지리 (DAILY_ROTATE_PREV)", days[0][2] == "travel" == q(ctx, "DAILY_ROTATE_PREV"), days[0][2])
+    check("12/11~12/23 주제가 모두 다르다", len(set(d[2] for d in days[1:])) == 13, [d[2] for d in days])
+    check("판의 주제 = dailyThemeId", all(d[2] == q(ctx, f'dailyThemeId(shiftDay("2026-12-10",{i}))') for i, d in enumerate(days) if i), None)
+
+    # ---------- 주제 돌리기 (판은 안 짜고 주제만, 100바퀴) ----------
+    ids = q(ctx, '(function(){var o=[];for(var i=0;i<THEMES.length*100;i++)o.push(dailyThemeId(shiftDay("2026-12-11",i)));return o})()')
+    n = q(ctx, "THEMES.length")
+    check("바퀴마다 모든 주제가 한 번씩 (100바퀴)", all(len(set(ids[k*n:(k+1)*n])) == n for k in range(100)))
+    check("이틀 연속 같은 주제 없음 (12/10→12/11 포함)", ids[0] != "travel" and all(ids[i] != ids[i-1] for i in range(1, len(ids))))
+    check("12/10 전·당일은 예전 방식(null)", q(ctx, '[dailyThemeId("2026-12-10"), dailyThemeId("2026-12-09")]') == [None, None])
+    check("같은 날 = 같은 주제 (다른 기기)", q(ctx, 'dailyThemeId("2027-06-30")') == q(ctx2, 'dailyThemeId("2027-06-30")'))
     check("시드는 1 이상 정수", q(ctx, '[dailySeed("2026-12-10"), dailySeed("2099-01-01")].every(function(v){return v>=1 && v===Math.floor(v)})'))
 
     # ---------- 연속 기록 ----------
@@ -150,7 +160,7 @@ def main():
     check("자유 퍼즐 저장(saveSingle)이 오늘의 퍼즐 진행을 덮어쓰지 않음", "if (S.daily) return saveDaily();" in APP)
     check("다 풀면 finishDaily", "if (S.daily) return finishDaily();" in APP)
     check("이미 푼 날은 다시 못 풀고 결과만", "if (readDailyLog()[key]) {" in APP and "showDailyResult(key, false);" in APP)
-    check("오늘의 퍼즐은 최근 단어 피하기 없이 (기기마다 같은 판)", "generatePuzzle(RANDOM_THEME, dailySeed(key), null)" in APP)
+    check("오늘의 퍼즐은 최근 단어 피하기 없이 (기기마다 같은 판)", "generatePuzzle(dailyThemeId(key) || RANDOM_THEME, dailySeed(key), null)" in APP)
     check("시간은 화면을 볼 때만", 'document.visibilityState !== "hidden"' in APP)
     check("계급 점수는 자유 퍼즐과 같은 힌트 규칙", 'topic: "daily"' in APP and "Math.floor(Object.keys(b.solution).length / 4)" in APP)
     check("홈 카드 CSS", ".daily-card .daily-streak" in CSS)
