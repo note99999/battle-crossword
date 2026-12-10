@@ -2362,7 +2362,7 @@
   function shiftDay(key, days) {
     return new Date(Date.parse(key + "T00:00:00Z") + days * 86400000).toISOString().slice(0, 10);
   }
-  // 오늘의 퍼즐 번호 (#1 = DAILY_EPOCH)
+  // 오늘의 퍼즐 번호 (#1 = DAILY_EPOCH). 화면·공유 글에는 쓰지 않고 통계(track)에만 남긴다
   function dailyNo(key) {
     return Math.round((Date.parse(key + "T00:00:00Z") - Date.parse(DAILY_EPOCH + "T00:00:00Z")) / 86400000) + 1;
   }
@@ -2434,7 +2434,7 @@
     const CODE = { b: "block", s: "p3", h: "p2" };
     const rows = (Array.isArray(entry.rows) ? entry.rows : []).map((line) => [...String(line)].map((ch) => CODE[ch] || "open"));
     return Share.shareText({
-      title: `배틀 가로세로 📅 오늘의 퍼즐 #${dailyNo(key)}`,
+      title: "배틀 가로세로 📅 오늘의 퍼즐",
       summary: `⏱ ${fmtClock(entry.ms)} · 💡 힌트 ${entry.hints || 0} · 🔥 ${streak}일 연속`,
       rows,
       url: Share.SHARE_URL + "?daily",
@@ -2507,7 +2507,7 @@
 
     input.value = "";
     selectWordStart(firstWord());
-    $("gameTitle").textContent = `📅 오늘의 퍼즐 #${S.daily.no} · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    $("gameTitle").textContent = `📅 오늘의 퍼즐 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
     track("game_start", { mode: "daily", theme: String(puzzle.themeId || "random"), resumed: !!saved, no: S.daily.no });
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
@@ -2564,10 +2564,9 @@
     const entry = log[key];
     if (!entry) return;
     const streak = dailyStreak(log, key);
-    const no = dailyNo(key);
     openModal({
       icon: "📅",
-      title: justDone ? `오늘의 퍼즐 #${no} 완성!` : `오늘의 퍼즐 #${no}은 이미 풀었어요`,
+      title: justDone ? "오늘의 퍼즐 완성!" : "오늘의 퍼즐은 이미 풀었어요",
       desc:
         `⏱ <b>${fmtClock(entry.ms)}</b> · 💡 힌트 <b>${entry.hints || 0}번</b><br>🔥 <b>${streak}일 연속</b>` +
         `<br><small>다음 퍼즐까지 ${untilNextDaily()}</small>` +
@@ -2585,10 +2584,10 @@
       shareToKakao({
         url: sharePageUrl() + "?daily",
         channel: "daily",
-        title: `📅 오늘의 퍼즐 #${no} — 나는 ${fmtClock(entry.ms)}!`,
+        title: `📅 오늘의 퍼즐 — 나는 ${fmtClock(entry.ms)}!`,
         description: `힌트 ${entry.hints || 0}번 · ${streak}일 연속. 같은 판으로 붙어 보자`,
         buttonTitle: "오늘의 퍼즐 풀기",
-        text: `📅 배틀 가로세로 오늘의 퍼즐 #${no} — 나는 ${fmtClock(entry.ms)}! 같은 판으로 붙어 보자`,
+        text: `📅 배틀 가로세로 오늘의 퍼즐 — 나는 ${fmtClock(entry.ms)}! 같은 판으로 붙어 보자`,
       });
   }
 
@@ -2602,7 +2601,6 @@
     const streak = dailyStreak(log, key);
     const prog = Store.getJSON(DAILY_PROGRESS, null);
     const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
-    $("dailyName").textContent = `오늘의 퍼즐 #${dailyNo(key)}`;
     $("dailyDesc").textContent = entry
       ? `✅ 완료 ⏱ ${fmtClock(entry.ms)} · 💡 ${entry.hints || 0} — 다음 퍼즐까지 ${untilNextDaily()}`
       : started
@@ -2618,7 +2616,6 @@
     const d = S.daily;
     if (!d || !S.board) return;
     $("dailyTimer").textContent = fmtClock(d.ms);
-    $("dailyNo").textContent = `#${d.no}`;
     $("dailySolved").textContent = `${S.board.words.filter((w) => S.board.isSolved(w)).length}/${S.board.words.length}`;
     $("dailyHints").textContent = S.board.hinted.size;
   }

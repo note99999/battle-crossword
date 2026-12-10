@@ -623,3 +623,4 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - `guide.html` 계급표·목차·설명이 아직 F~S 였다 → 새싹·입문·초보I·II·중수I·II·고수I·II·달인·영웅·전설(필요 명성은 그대로). 홈 계급 배지의 처음 값(`F`, "다음 계급 E까지")도 새 계급으로.
   - Play 스토어 그래픽 이미지(1024×500, 필수) `store/feature-graphic-1024x500.png` 추가, `tools/gen_feature_graphic.py`로 다시 만든다 (앱 아이콘과 같은 토스 스타일). 문서에 적혀 있던 `assets/splash.png`는 1280×1920이라 쓸 수 없어서 고침.
   - 시험: `tests/test_share_card_ui.py` 56 (가이드 계급표 = app.js RANKS·RANK_MIN, 그래픽 이미지 크기·투명 없음).
+- 2026-12-10 **오늘의 퍼즐에서 번호(#1) 뺌** (`app.js?v=20261210c`): 홈 카드·게임 제목·HUD·결과 창·자랑 글·카톡 도전장 모두 그냥 "📅 오늘의 퍼즐". 번호(`dailyNo`)는 통계(`track`)에만 남긴다. 시험 `test_daily` 43.
