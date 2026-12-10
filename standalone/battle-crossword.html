@@ -1519,6 +1519,70 @@ html {
   grid-column: 1 / -1;
 }
 
+/* 온라인 대전 두 갈래 (⚡ 빠른 대전 / 🤝 친구와 대전): 카드 두 장을 탭처럼 나란히.
+   고른 쪽만 푸른 테두리·연한 푸른 바탕과 작은 점으로 표시한다 (두꺼운 색 띠 없이). */
+.omode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.omode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 26px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.omode-card:active {
+  transform: scale(0.98);
+}
+
+.omode-icon {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.omode-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.omode-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.omode-card.active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card-bg));
+}
+
+.omode-card.active .omode-desc {
+  color: color-mix(in srgb, var(--primary) 55%, var(--text-main));
+}
+
+.omode-card.active::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -3222,7 +3286,7 @@ body.kb-open {
       <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
     </div>
 
-    <!-- 홈은 큰 버튼 두 개만: 싱글 모드 / 친구와 대결 -->
+    <!-- 홈은 큰 버튼만: 오늘의 퍼즐 / 싱글 모드 / 온라인 대전 -->
     <div class="mode-grid home-2btn">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
       <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
@@ -3236,10 +3300,10 @@ body.kb-open {
         <span class="mode-name">싱글 모드</span>
         <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#ec4899">
+      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#3b82f6">
         <span class="mode-icon">🌐</span>
-        <span class="mode-name">친구와 대결</span>
-        <span class="mode-desc">방 만들기 · 초대 코드 · 아무나 빠른대전 (온라인)</span>
+        <span class="mode-name">온라인 대전</span>
+        <span class="mode-desc">⚡ 빠른 대전(랜덤 매칭) · 🤝 친구와 방 만들기·코드 입장</span>
       </button>
     </div>
 
@@ -3301,46 +3365,68 @@ body.kb-open {
     </footer>
   </section>
 
-  <!-- ===== 친구와 대전 ===== -->
+  <!-- ===== 온라인 대전 (빠른 대전 · 친구와 대전) ===== -->
   <section class="screen hidden" id="screenOnline">
     <header class="bar">
       <button class="icon-btn" id="onlineBack" type="button" aria-label="홈으로">←</button>
-      <h2>🌐 친구와 대전</h2>
+      <h2>🌐 온라인 대전</h2>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
       </div>
     </header>
 
-    <!-- 방에 들어가기 전 -->
+    <!-- 방에 들어가기 전: 온라인 대전은 두 갈래 — ⚡ 빠른 대전(랜덤 매칭) / 🤝 친구와 대전(방 만들기·코드 입장) -->
     <div class="stack" id="onlineEntry">
       <label class="name-field">
         <span>닉네임</span>
         <input id="onlineName" maxlength="8" placeholder="친구가 알아볼 이름 (2~8자)" autocomplete="off">
       </label>
-      <div class="card">
+
+      <!-- 두 갈래를 한눈에: 누르면 아래 내용이 바뀐다 -->
+      <div class="omode" id="onlineModeTabs" role="group" aria-label="온라인 대전 방식">
+        <button class="omode-card" data-omode="quick" type="button" aria-pressed="true">
+          <span class="omode-icon">⚡</span>
+          <span class="omode-name">빠른 대전</span>
+          <span class="omode-desc">랜덤 매칭</span>
+        </button>
+        <button class="omode-card" data-omode="friend" type="button" aria-pressed="false">
+          <span class="omode-icon">🤝</span>
+          <span class="omode-name">친구와 대전</span>
+          <span class="omode-desc">방 만들기 · 코드 입장</span>
+        </button>
+      </div>
+
+      <!-- ⚡ 빠른 대전: 열린 공개 방에 바로 들어가고, 없으면 공개 방을 만든다 (15초 뒤 빈자리 AI) -->
+      <div class="card" id="panelQuick">
         <div class="card-label">⚡ 빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
-        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">⚡ 빠른 대전 — 아무나와 바로!</button>
+        <p class="online-help small">랜덤 매칭 — 지금 열린 공개 방에 바로 들어가요. 열린 방이 없으면 공개 방을 만들고, 15초 뒤엔 빈자리를 AI로 채워 시작할 수 있어요.</p>
+        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">⚡ 빠른 대전 시작</button>
         <div class="open-rooms" id="openRooms"></div>
-        <p class="online-help small">열린 방이 있으면 바로 들어가고, 없으면 공개 방을 만들어 기다려요.<br>공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
+        <p class="online-help small">공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
       </div>
-      <div class="card">
-        <div class="card-label">방 만들기</div>
-        <p class="online-help">방식을 고르고 방을 만들면 초대 링크를 카톡으로 보낼 수 있어요.</p>
-        <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
-          <button type="button" data-rmode="duel">1:1</button>
-          <button type="button" data-rmode="ffa">1:1:1:1</button>
-          <button type="button" data-rmode="team22">2:2 팀전</button>
+
+      <!-- 🤝 친구와 대전: 방을 만들어 카톡으로 초대 / 친구가 준 5자리 코드로 입장 -->
+      <div class="stack hidden" id="panelFriend">
+        <div class="card">
+          <div class="card-label">🤝 방 만들기</div>
+          <p class="online-help">방식을 고르고 방을 만들면 카톡으로 초대 링크를 보낼 수 있어요.</p>
+          <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
+            <button type="button" data-rmode="duel">1:1</button>
+            <button type="button" data-rmode="ffa">1:1:1:1</button>
+            <button type="button" data-rmode="team22">2:2 팀전</button>
+          </div>
+          <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
+          <button class="kakao-share-btn small" id="entryShareBtn" type="button">💬 카톡으로 게임 링크 공유</button>
         </div>
-        <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
-        <button class="kakao-share-btn small" id="entryShareBtn" type="button">💬 카톡으로 게임 링크 공유</button>
-      </div>
-      <div class="card">
-        <div class="card-label">코드로 들어가기</div>
-        <form class="join-row" id="joinForm">
-          <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button class="join-btn" id="joinBtn" type="submit">입장</button>
-        </form>
+        <div class="card">
+          <div class="card-label">🔑 코드로 입장</div>
+          <p class="online-help small">친구가 알려 준 방 코드 5자리를 넣으면 그 방으로 들어가요.</p>
+          <form class="join-row" id="joinForm">
+            <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button class="join-btn" id="joinBtn" type="submit">입장</button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -10531,13 +10617,13 @@ class BotRunner {
 
   const OUTCOME_KO = { win: "승리", lose: "패배", draw: "무승부" };
 
-  // 어느 판인지: "AI 1:1" · "친구와 대결 2:2 (AI 1명)" 처럼
+  // 어느 판인지: "AI 1:1" · "온라인 대전 2:2 (AI 1명)" 처럼
   function battleModeLabel() {
     if (isOnline()) {
       const n = S.players.length;
       const bots = S.players.filter((p) => p.isBot).length;
       const shape = S.onlineCfg && S.onlineCfg.teamMode ? "2:2" : n === 2 ? "1:1" : `${n}인`;
-      return `친구와 대결 ${shape}${bots ? ` (AI ${bots}명)` : ""}`;
+      return `온라인 대전 ${shape}${bots ? ` (AI ${bots}명)` : ""}`;
     }
     return { duel: "AI 1:1", ffa4: "AI 1:1:1:1", team22: "AI 2:2" }[S.mode] || "AI 대결";
   }
@@ -12044,6 +12130,21 @@ class BotRunner {
     return `${shareBaseUrl()}?room=${ON.code}`;
   }
 
+  // 온라인 대전 화면의 두 갈래: "quick"(⚡ 빠른 대전 · 랜덤 매칭) / "friend"(🤝 친구와 대전 · 방 만들기·코드 입장)
+  // 화면에 들어올 때는 항상 빠른 대전부터 보여 주고, 초대 링크(?room=)로 들어오면 코드를 넣어 둔 쪽을 연다.
+  let onlineTab = "quick";
+
+  function setOnlineTab(tab) {
+    onlineTab = tab === "friend" ? "friend" : "quick";
+    document.querySelectorAll("#onlineModeTabs [data-omode]").forEach((b) => {
+      const on = b.dataset.omode === onlineTab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("panelQuick").classList.toggle("hidden", onlineTab !== "quick");
+    $("panelFriend").classList.toggle("hidden", onlineTab !== "friend");
+  }
+
   function openOnline(prefillCode) {
     // 친구와 대전에 들어올 때마다 방 만들기 방식은 항상 1:1로 시작한다
     // (지난번에 2:2·1:1:1:1을 골랐어도 새로 들어오면 1:1이 선택돼 있다)
@@ -12052,6 +12153,8 @@ class BotRunner {
     showScreen("Online");
     $("onlineName").value = Store.get("bcw_name", "");
     if (prefillCode) $("joinCode").value = prefillCode;
+    // 초대 링크로 들어왔으면 코드를 넣어 둔 "친구와 대전" 쪽을, 아니면 빠른 대전부터
+    setOnlineTab(prefillCode ? "friend" : "quick");
     renderCreateModeSeg();
     renderOnline();
     // 열린 방 목록을 듣기 시작한다
@@ -12677,6 +12780,7 @@ class BotRunner {
     $("joinBtn").disabled = busy;
     $("quickMatchBtn").disabled = busy;
     if (!inRoom) {
+      setOnlineTab(onlineTab);
       renderCreateModeSeg();
       renderOpenRooms();
       return;
@@ -13453,7 +13557,7 @@ class BotRunner {
   }
 
   // ---------- 이벤트 연결 ----------
-  // 홈: 큰 카드 두 개 (싱글 모드 → 선택 화면, 친구와 대결 → 온라인)
+  // 홈: 큰 카드 (오늘의 퍼즐 · 싱글 모드 → 선택 화면, 온라인 대전 → 온라인 대전 화면)
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
@@ -13499,6 +13603,13 @@ class BotRunner {
     if (fromSingle) openSingleMenu();
   });
   $("onlineBack").addEventListener("click", goHome);
+  // ⚡ 빠른 대전 / 🤝 친구와 대전 전환
+  document.querySelectorAll("#onlineModeTabs [data-omode]").forEach((b) =>
+    b.addEventListener("click", () => {
+      setOnlineTab(b.dataset.omode);
+      Sound.play("select");
+    })
+  );
   $("createRoomBtn").addEventListener("click", () => createRoom());
   $("quickMatchBtn").addEventListener("click", quickMatch);
   $("roomAiFillBtn").addEventListener("click", fillEmptySeatsWithAI);
