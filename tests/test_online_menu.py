@@ -94,8 +94,8 @@ def main():
     check("두꺼운 색 띠·군더더기 점 없이", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")] and "::after" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")])
 
     # ---------- 캐시 버스터 · 앱 사본 ----------
-    check("style.css 캐시 버스터", "css/style.css?v=20261210d" in INDEX and "css/style.css?v=20261210d" in WWW)
-    check("app.js 캐시 버스터", "js/app.js?v=20261210f" in INDEX and "js/app.js?v=20261210f" in WWW)
+    check("style.css 캐시 버스터", "css/style.css?v=20261210e" in INDEX and "css/style.css?v=20261210e" in WWW)
+    check("app.js 캐시 버스터", "js/app.js?v=20261210g" in INDEX and "js/app.js?v=20261210g" in WWW)
     check("www 사본에도 새 메뉴", 'id="onlineModeTabs"' in WWW and "온라인 대전" in WWW)
 
     # ---------- 문서 ----------
