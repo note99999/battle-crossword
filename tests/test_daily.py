@@ -7,7 +7,7 @@ js/wordbank.js · js/generator.js · js/board.js · js/share.js 와 함께 quick
   - 같은 날이면 몇 번을 짜도 똑같은 판(단어·위치·뜻풀이까지), 날이 바뀌면 다른 판
   - #1 = 2026-12-10, 하루에 1씩
   - 연속 기록: 오늘 풀었으면 오늘부터, 아직이면 어제부터 센다 / 하루 빠지면 끊긴다
-  - 자랑 글: 제목·시간·힌트·연속 + 🟩(맞힘)·🟨(힌트) 판 + ?daily 주소
+  - 자랑 글: 제목(번호 없이)·시간·힌트·연속 + 🟩(맞힘)·🟨(힌트) 판 + ?daily 주소
 그리고 index.html·app.js·style.css 에 실제로 연결돼 있는지 글자로 확인한다.
 
 실행
@@ -133,14 +133,14 @@ def main():
     check("힌트 칸 위치가 맞다", rows["rows"][r_][c_] == "h")
     text = q(ctx, 'dailyShareText("2026-12-12", {ms: 133000, hints: 2, rows: ["bsh"]}, 5)')
     lines = text.split("\n")
-    check("자랑 글 제목", lines[0] == "배틀 가로세로 📅 오늘의 퍼즐 #3", lines[0])
+    check("자랑 글 제목 (번호 없음)", lines[0] == "배틀 가로세로 📅 오늘의 퍼즐", lines[0])
     check("자랑 글 요약", lines[1] == "⏱ 2:13 · 💡 힌트 2 · 🔥 5일 연속", lines[1])
     check("자랑 글 판: ⬛🟩🟨", lines[2] == "⬛🟩🟨", lines[2])
     check("자랑 글 주소는 ?daily", lines[-1].endswith("/?daily"), lines[-1])
 
     # ---------- 화면 연결 ----------
     check("홈에 오늘의 퍼즐 카드", 'data-home="daily"' in INDEX and 'id="dailyCard"' in INDEX and 'id="dailyStreak"' in INDEX)
-    check("게임 화면에 오늘의 퍼즐 HUD", all(f'id="{i}"' in INDEX for i in ("dailyHud", "dailyTimer", "dailyNo", "dailySolved", "dailyHints")))
+    check("게임 화면에 오늘의 퍼즐 HUD", all(f'id="{i}"' in INDEX for i in ("dailyHud", "dailyTimer", "dailySolved", "dailyHints")))
     check("홈 카드 누르면 startDaily", 'card.dataset.home === "daily"' in APP and "startDaily();" in APP)
     check("?daily 링크로 들어오면 바로 오늘의 퍼즐", "/[?&]daily(=|&|$)/.test(location.search)" in APP)
     check("홈으로 가면 카드 다시 그림", "renderDailyCard();" in APP[APP.index("function goHome()"):APP.index("function buildPlayers(")])
@@ -154,6 +154,8 @@ def main():
     check("시간은 화면을 볼 때만", 'document.visibilityState !== "hidden"' in APP)
     check("계급 점수는 자유 퍼즐과 같은 힌트 규칙", 'topic: "daily"' in APP and "Math.floor(Object.keys(b.solution).length / 4)" in APP)
     check("홈 카드 CSS", ".daily-card .daily-streak" in CSS)
+    daily_ui = APP[APP.index("  // ---------- 오늘의 퍼즐 ----------"):APP.index("  // ---------- 단어 선택 ----------")]
+    check("화면·공유 글에 퍼즐 번호(#N)를 쓰지 않는다", "#${" not in daily_ui and 'id="dailyNo"' not in INDEX)
 
     print()
     if FAILED:

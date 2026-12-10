@@ -14,6 +14,7 @@
 실행
   python3 tests/test_share_card_ui.py
 """
+import json
 import pathlib
 import re
 import struct
@@ -145,6 +146,22 @@ def main():
     check("키보드가 열려도 자동 스크롤 안 함", "scrollTo" not in VP and "scrollBy" not in VP and "revealGameContent" not in VP)
     check("viewport.js 설명이 지금 동작과 같다", "스크롤 위치는 건드리지 않는다" in VP and "한 번만 \"뜻풀이 + 입력창 + 판\"이 보이도록" not in VP)
     check("--kb-h 는 maxH 기준(iOS 인앱)", "Math.max(maxH, window.innerHeight)" in VP)
+
+    # ---------- 가이드 계급표 = 게임 계급 ----------
+    ranks = json.loads(re.search(r"const RANKS = (\[[^\]]*\]);", APP).group(1))
+    mins = [int(x) for x in re.search(r"const RANK_MIN = \[([^\]]*)\];", APP).group(1).split(",")]
+    sec = GUIDE[GUIDE.index('id="ranks"'):]
+    sec = sec[:sec.index("</table>")]
+    rows = re.findall(r'<td class="rank-cell">([^<]+)</td><td class="num">([\d,]+)</td>', sec)
+    check("가이드 계급표가 게임 계급(이름·필요 명성)과 같다", [(n, int(v.replace(",", ""))) for n, v in rows] == list(zip(ranks, mins)), rows)
+    check("가이드에 옛 F~S 계급 표기가 없다", "F~S" not in GUIDE and "F → S" not in GUIDE)
+    check("홈 계급 배지 기본값도 새 계급", 'data-rank="새싹"' in INDEX and "계급 E" not in INDEX)
+
+    # ---------- 스토어 그래픽 이미지 ----------
+    fg = ROOT / "store" / "feature-graphic-1024x500.png"
+    head = fg.read_bytes()[:26] if fg.exists() else b""
+    check("스토어 그래픽 이미지 1024×500", len(head) == 26 and struct.unpack(">II", head[16:24]) == (1024, 500))
+    check("스토어 그래픽 이미지는 투명 없음(24비트 RGB)", len(head) == 26 and head[24] == 8 and head[25] == 2)
 
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
