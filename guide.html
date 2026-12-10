@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>게임 가이드 · 규칙 · 아이템 · 계급 — 배틀 가로세로 낱말맞추기</title>
-  <meta name="description" content="배틀 가로세로 낱말맞추기 사용설명서. 싱글·3분 타임어택·CPU 배틀·친구와 실시간 대전 규칙, 아이템 4종 획득과 사용법, F~S 계급표, 14개 주제 단어장과 자주 묻는 질문을 정리했습니다.">
+  <meta name="description" content="배틀 가로세로 낱말맞추기 사용설명서. 싱글·3분 타임어택·CPU 배틀·친구와 실시간 대전 규칙, 아이템 4종 획득과 사용법, 새싹~전설 계급표, 14개 주제 단어장과 자주 묻는 질문을 정리했습니다.">
   <link rel="canonical" href="https://battle-crossword.pages.dev/guide">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
   <meta property="og:title" content="게임 가이드 · 규칙 · 아이템 · 계급 — 배틀 가로세로 낱말맞추기">
-  <meta property="og:description" content="모드별 규칙, 아이템 4종, F~S 계급표, 14개 주제 단어장, 자주 묻는 질문을 한 페이지에 정리했습니다.">
+  <meta property="og:description" content="모드별 규칙, 아이템 4종, 새싹~전설 계급표, 14개 주제 단어장, 자주 묻는 질문을 한 페이지에 정리했습니다.">
   <meta property="og:url" content="https://battle-crossword.pages.dev/guide">
   <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v4.png?v=20261208ac">
   <meta property="og:image:width" content="1200">
@@ -50,7 +50,7 @@
           <li><a href="#flow">한 판이 흘러가는 순서</a></li>
           <li><a href="#score">점수 계산</a></li>
           <li><a href="#items">아이템 4종</a></li>
-          <li><a href="#ranks">계급표 (F → S)</a></li>
+          <li><a href="#ranks">계급표 (새싹 → 전설)</a></li>
           <li><a href="#themes">주제 14개</a></li>
           <li><a href="#controls">조작법</a></li>
           <li><a href="#strategy">잘 푸는 팁</a></li>
@@ -186,7 +186,7 @@
           <li>맞히면 그 단어의 글자가 판에 채워지고, 점수(<b>글자 수 × 10점</b>)가 들어옵니다.</li>
           <li>맞힌 단어의 글자와 겹치는 옆 단어로 커서가 자동으로 넘어갑니다. 이어서 풀면 됩니다.</li>
           <li>막히면 <b>힌트</b>로 글자 하나를 열거나, <b>다음 단어</b>로 넘어갑니다. 판 아래 목록에서 원하는 열쇠를 골라도 됩니다.</li>
-          <li>판의 단어를 모두 풀면 <b>CLEAR!</b> 연출과 보너스 점수가 들어오고, 남은 시간에 다음 ROUND가 시작됩니다.</li>
+          <li>판의 단어를 모두 풀면 <b>CLEAR!</b> 연출과 보너스 점수가 들어오고, 남은 시간에 다음 라운드가 시작됩니다.</li>
           <li>제한시간 3분이 끝나면 그때까지 쌓인 점수로 순위가 정해집니다. 결과 화면에서 다시 하거나 대기실·홈으로 돌아갑니다.</li>
         </ol>
       </section>
@@ -262,7 +262,7 @@
 
       <!-- ================= 7. 계급 ================= -->
       <section id="ranks">
-        <h2>계급표 (F → S)</h2>
+        <h2>계급표 (새싹 → 전설)</h2>
         <p>
           계급은 승패 하나로 정해지지 않고, 홈 화면 프로필에 쌓이는 <b>명성</b>으로 정해집니다.
           명성 = <b>누적 점수 + 클리어 수 × 100 + 배틀 승수 × 300</b>. 즉 꾸준히 풀고 이길수록 빨리 오릅니다.
@@ -273,17 +273,17 @@
               <tr><th>계급</th><th class="num">필요 명성</th><th>이 정도면</th></tr>
             </thead>
             <tbody>
-              <tr><td class="rank-cell">F</td><td class="num">0</td><td>시작. 첫 판을 풀면 바로 E가 보입니다.</td></tr>
-              <tr><td class="rank-cell">E</td><td class="num">1,000</td><td>단어 30~40개를 맞힌 정도.</td></tr>
-              <tr><td class="rank-cell">D-</td><td class="num">3,000</td><td>싱글 몇 판 + 타임어택 한두 번.</td></tr>
-              <tr><td class="rank-cell">D+</td><td class="num">6,000</td><td>주제 하나를 골라 반복해서 푸는 단계.</td></tr>
-              <tr><td class="rank-cell">C-</td><td class="num">10,000</td><td>배틀에서 승수를 쌓기 시작하는 단계.</td></tr>
-              <tr><td class="rank-cell">C+</td><td class="num">15,000</td><td>타임어택 CLEAR가 여러 번 쌓인 상태.</td></tr>
-              <tr><td class="rank-cell">B-</td><td class="num">22,000</td><td>어려움 난이도 CPU를 상대로도 이기는 단계.</td></tr>
-              <tr><td class="rank-cell">B+</td><td class="num">30,000</td><td>친구와 대전에서 자주 1위.</td></tr>
-              <tr><td class="rank-cell">A-</td><td class="num">40,000</td><td>14개 주제를 두루 도는 숙련자.</td></tr>
-              <tr><td class="rank-cell">A+</td><td class="num">52,000</td><td>거의 모든 판을 CLEAR로 마무리.</td></tr>
-              <tr><td class="rank-cell">S</td><td class="num">70,000</td><td>현재의 최고 계급.</td></tr>
+              <tr><td class="rank-cell">새싹</td><td class="num">0</td><td>시작. 몇 판만 풀면 바로 입문이 보입니다.</td></tr>
+              <tr><td class="rank-cell">입문</td><td class="num">1,000</td><td>단어 30~40개를 맞힌 정도.</td></tr>
+              <tr><td class="rank-cell">초보I</td><td class="num">3,000</td><td>싱글 몇 판 + 타임어택 한두 번.</td></tr>
+              <tr><td class="rank-cell">초보II</td><td class="num">6,000</td><td>주제 하나를 골라 반복해서 푸는 단계.</td></tr>
+              <tr><td class="rank-cell">중수I</td><td class="num">10,000</td><td>배틀에서 승수를 쌓기 시작하는 단계.</td></tr>
+              <tr><td class="rank-cell">중수II</td><td class="num">15,000</td><td>타임어택 클리어가 여러 번 쌓인 상태.</td></tr>
+              <tr><td class="rank-cell">고수I</td><td class="num">22,000</td><td>어려움 난이도 CPU를 상대로도 이기는 단계.</td></tr>
+              <tr><td class="rank-cell">고수II</td><td class="num">30,000</td><td>친구와 대전에서 자주 1위.</td></tr>
+              <tr><td class="rank-cell">달인</td><td class="num">40,000</td><td>14개 주제를 두루 도는 숙련자.</td></tr>
+              <tr><td class="rank-cell">영웅</td><td class="num">52,000</td><td>거의 모든 판을 클리어로 마무리.</td></tr>
+              <tr><td class="rank-cell">전설</td><td class="num">70,000</td><td>현재의 최고 계급.</td></tr>
             </tbody>
           </table>
         </div>

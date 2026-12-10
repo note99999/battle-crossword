@@ -121,7 +121,7 @@ read -rs "BCW_KEYSTORE_PASSWORD?키 비밀번호: " && export BCW_KEYSTORE_PASSW
 5. 스토어 등록정보(스크린샷, 설명, 아이콘 512×512)와 **개인정보처리방침 URL**(`https://battle-crossword.pages.dev/privacy`), 콘텐츠 등급 설문을 채운다.
 6. 14일 뒤 프로덕션 출시를 신청한다. 심사는 보통 1~7일.
 
-스토어 아이콘은 `assets/icon-512.png`, 그래픽 이미지는 `assets/splash.png`를 쓰면 된다.
+스토어 아이콘은 `assets/icon-512.png`(512×512), 그래픽 이미지는 `store/feature-graphic-1024x500.png`(1024×500, `python3 tools/gen_feature_graphic.py`로 다시 만든다)를 쓴다. `assets/splash.png`는 1280×1920이라 그래픽 이미지로 못 쓴다.
 
 ---
 

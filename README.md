@@ -619,3 +619,7 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 계급 점수는 자유 퍼즐과 같은 규칙(힌트가 글자 수의 1/4 이하일 때만 클리어 1), 서버에는 `mode=single, topic=daily`로 기록.
   - 타임어택 결과 창의 남은 `ROUND` 표기를 `라운드`로. 가이드에 오늘의 퍼즐 설명 추가.
   - 시험: `tests/test_daily.py` 42 (한국 자정, 번호, 같은 날 같은 판·다른 날 다른 판, 연속 기록, 저장 상한, 자랑 글, 화면 연결).
+- 2026-12-10 **가이드 계급표 새 계급으로 · 스토어 그래픽 이미지**:
+  - `guide.html` 계급표·목차·설명이 아직 F~S 였다 → 새싹·입문·초보I·II·중수I·II·고수I·II·달인·영웅·전설(필요 명성은 그대로). 홈 계급 배지의 처음 값(`F`, "다음 계급 E까지")도 새 계급으로.
+  - Play 스토어 그래픽 이미지(1024×500, 필수) `store/feature-graphic-1024x500.png` 추가, `tools/gen_feature_graphic.py`로 다시 만든다 (앱 아이콘과 같은 토스 스타일). 문서에 적혀 있던 `assets/splash.png`는 1280×1920이라 쓸 수 없어서 고침.
+  - 시험: `tests/test_share_card_ui.py` 56 (가이드 계급표 = app.js RANKS·RANK_MIN, 그래픽 이미지 크기·투명 없음).
