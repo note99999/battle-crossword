@@ -1290,8 +1290,32 @@
   }
 
   // 홈 → 싱글 모드 선택 화면
+  // 싱글 화면 아래: 내 기록 + 팁 한 줄 (열 때마다 다른 팁)
+  const SINGLE_TIPS = [
+    "단어를 먼저 맞히면 글자당 10점! 짧은 단어부터 노려 보세요",
+    "누가 맞힌 단어는 모두의 판에 공개돼요. 겹치는 글자를 단서로 쓰세요",
+    "단어 2개를 맞힐 때마다 아이템이 하나 생겨요 (최대 4칸)",
+    "먹물은 상대 판을 가리고, 얼리기는 잠깐 답을 못 내게 해요",
+    "가로·세로가 겹치는 칸은 '방향 전환'으로 다른 단어를 볼 수 있어요",
+    "타임어택은 판을 다 풀 때마다 보너스 점수가 붙어요",
+    "오늘의 퍼즐은 모두 같은 문제예요. 카톡으로 기록을 겨뤄 보세요",
+  ];
+  let singleTipIdx = Math.floor(Math.random() * SINGLE_TIPS.length);
+  function renderSingleStats() {
+    const best = Number(Store.get("bcw_race_best", "0")) || 0;
+    const rec = readRecord();
+    const info = rankInfo(readProfile());
+    $("singleStats").innerHTML =
+      `<span><b>${best.toLocaleString()}점</b>타임어택 최고</span>` +
+      `<span><b>${readClears().total.toLocaleString()}판</b>다 푼 퍼즐</span>` +
+      `<span><b>${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}</b>배틀 전적</span>` +
+      `<span><b>${esc(info.rank)}</b>계급</span>`;
+    singleTipIdx = (singleTipIdx + 1) % SINGLE_TIPS.length;
+    $("singleTip").textContent = SINGLE_TIPS[singleTipIdx];
+  }
   function openSingleMenu() {
     showScreen("Single");
+    renderSingleStats();
   }
 
   // 싱글 모드 선택에서 들어온 CPU 대기실은 뒤로가기가 싱글 선택 화면으로 돌아간다
@@ -2685,6 +2709,35 @@
       });
   }
 
+  // 홈 카드의 오늘 판 미리보기: 판 모양만 (글자 없음), 푼 단어 칸은 노랗게. 판은 날짜마다 한 번만 짠다
+  let dailyMiniCache = null;
+  function dailyMini(key, solvedSigs) {
+    if (!dailyMiniCache || dailyMiniCache.key !== key) {
+      const b = new Board(dailyPuzzle(key));
+      dailyMiniCache = { key, size: b.size, words: b.words, theme: b.puzzle.name || "랜덤" };
+    }
+    const { size, words, theme } = dailyMiniCache;
+    const solvedSet = new Set(Array.isArray(solvedSigs) ? solvedSigs : []);
+    const open = new Set();
+    const done = new Set();
+    let solved = 0;
+    words.forEach((w) => {
+      w.cells.forEach((c) => open.add(c));
+      if (solvedSet.has(w.sig)) {
+        solved++;
+        w.cells.forEach((c) => done.add(c));
+      }
+    });
+    let html = "";
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const k = `${r}_${c}`; // board.js 의 칸 이름과 같은 꼴
+        html += `<i class="${done.has(k) ? "on" : open.has(k) ? "open" : ""}"></i>`;
+      }
+    }
+    return { html, theme, words: words.length, solved };
+  }
+
   // 홈 카드: 아직 안 풀었음 / 풀던 중 / 오늘 완료 + 연속 기록
   function renderDailyCard() {
     const card = $("dailyCard");
@@ -2695,10 +2748,13 @@
     const streak = dailyStreak(log, key);
     const prog = Store.getJSON(DAILY_PROGRESS, null);
     const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
+    const mini = dailyMini(key, started ? prog.solved : []);
+    $("dailyMini").innerHTML = mini.html;
+    $("dailyTheme").textContent = `주제 ${mini.theme} · 단어 ${mini.words}개`;
     $("dailyDesc").textContent = entry
       ? `${fmtClock(entry.ms)} · 결과 보기 ›`
       : started
-        ? `풀던 판 · ${fmtClock(prog.ms)}`
+        ? `풀던 판 · ${fmtClock(prog.ms)} · ${mini.solved}/${mini.words}`
         : "하루 한 판 · 모두 같은 문제";
     $("dailyCta").textContent = started ? "이어 풀기 ▶" : "오늘 문제 풀기 ▶";
     $("dailyName").textContent = entry ? "✓ 오늘 퍼즐 완료" : "오늘의 퍼즐";
@@ -3067,7 +3123,7 @@
     const z = t.length < 4 ? "0".repeat(4 - t.length) : "";
     return `<span class="sc-num">${z ? `<i class="z">${z}</i>` : ""}${t}</span>`;
   }
-  // 1:1 대결 점수판 한쪽 (캐릭터 · 이름 · 점수). 상대 미니 판 대신 가운데에 타이머를 둔다
+  // 1:1 대결 점수판 한쪽 (캐릭터 + 미니 판 · 이름 · 점수). 타이머는 가운데
   function vsSideHtml(p, side) {
     const now = Date.now();
     const inked = now < (p.inkUntil || 0);
@@ -3079,7 +3135,7 @@
     const name = esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name);
     const fx = inked ? `<span class="mm-fx">${pixIcon("ink")}</span>` : frozen ? `<span class="mm-fx">${pixIcon("freeze")}</span>` : "";
     return `<div class="${cls}" style="--pc:${p.color}">
-      <span class="vs-av">${avatarHtml(p, "sm")}${fx}</span>
+      <span class="vs-top"><span class="vs-av">${avatarHtml(p, "sm")}</span><span class="vs-mm">${miniBoardHtml(p)}${fx}</span></span>
       <span class="vs-info"><span class="vs-name"><b class="vs-tag">${side === "left" ? "1P" : "2P"}</b>${name}${rank ? ` · ${rank}` : ""}</span><span class="vs-score">${padScore(p.score)}</span>${badgesHtml(p)}</span>
     </div>`;
   }
@@ -4847,11 +4903,7 @@
       else if (home === "daily") {
         startDaily();
         if (S.daily) focusInput();
-      } else {
-        // 친구와 대전 / 빠른 대전: 온라인 화면을 그 탭으로 연다
-        openOnline();
-        if (home === "quick") setOnlineTab("quick");
-      }
+      } else openOnline();
     })
   );
 

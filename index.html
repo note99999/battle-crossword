@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261211g">
   <link rel="stylesheet" href="css/style.css?v=20261211b">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261211h">
+  <link rel="stylesheet" href="css/arcade.css?v=20261211i">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -68,26 +68,29 @@
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 친구와 대전 | 빠른 대전 → 싱글 모드 -->
+    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 온라인 대전 | 싱글 모드 (반반) -->
     <div class="mode-grid home-2btn" id="homeModes">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#10b981">
-        <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-        <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 문제</span>
-        <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#fbb82b">
+        <!-- 오늘 판 모양 미리보기 (글자는 안 보임 · 푼 단어 칸만 칠해짐) -->
+        <span class="daily-mini" id="dailyMini" aria-hidden="true"></span>
+        <span class="daily-body">
+          <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
+          <span class="daily-theme" id="dailyTheme">모두 같은 문제</span>
+          <span class="mode-desc" id="dailyDesc">하루 한 판</span>
+          <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+        </span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card online-card friend-card" data-home="friend" type="button" style="--mc:#f59e0b">
-        <span class="mode-name">친구와 대전</span>
-        <span class="mode-desc">카톡 초대 · 최대 4명</span>
-      </button>
-      <button class="mode-card online-card quick-card" data-home="quick" type="button" style="--mc:#ef4444">
-        <span class="mode-name">빠른 대전</span>
-        <span class="mode-desc">아무나 바로 한 판</span>
+      <button class="mode-card online-card" data-home="online" type="button" style="--mc:#1fc488">
+        <span class="mode-name">온라인 대전</span>
+        <span class="mode-desc">빠른 대전 · 친구 방
+최대 4명</span>
       </button>
       <button class="mode-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
         <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">3분 타임어택 · AI 대결</span>
+        <span class="mode-desc">3분 타임어택
+AI 대결</span>
       </button>
     </div>
 
@@ -162,6 +165,16 @@
         <span class="mode-name">AI 2:2 팀전</span>
         <span class="mode-desc">AI 동료와 한 팀</span>
       </button>
+    </div>
+
+    <!-- 내 싱글 기록 + 한 줄 팁 (화면 아래가 비지 않게) -->
+    <div class="card single-stats">
+      <div class="card-label">내 기록</div>
+      <div class="sheet-stats" id="singleStats"></div>
+    </div>
+    <div class="card single-tip">
+      <div class="card-label">오늘의 팁</div>
+      <p class="single-tip-text" id="singleTip"></p>
     </div>
 
     <footer class="home-footer">
@@ -502,6 +515,6 @@
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261211g"></script>
+  <script src="js/app.js?v=20261211h"></script>
 </body>
 </html>
