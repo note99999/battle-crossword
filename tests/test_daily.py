@@ -143,7 +143,7 @@ def main():
     check("힌트 칸 위치가 맞다", rows["rows"][r_][c_] == "h")
     text = q(ctx, 'dailyShareText("2026-12-12", {ms: 133000, hints: 2, rows: ["bsh"]}, 5)')
     lines = text.split("\n")
-    check("자랑 글 제목 (번호 없음)", lines[0] == "배틀 가로세로 📅 오늘의 퍼즐", lines[0])
+    check("자랑 글 제목 (번호 없음)", lines[0] == "가로세로 낱말배틀 📅 오늘의 퍼즐", lines[0])
     check("자랑 글 요약", lines[1] == "⏱ 2:13 · 💡 힌트 2 · 🔥 5일 연속", lines[1])
     check("자랑 글 판: ⬛🟩🟨", lines[2] == "⬛🟩🟨", lines[2])
     check("자랑 글 주소는 ?daily", lines[-1].endswith("/?daily"), lines[-1])

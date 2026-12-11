@@ -40,7 +40,7 @@ def render():
     em = up(emblem(), 3)
     bb = em.getbbox()
     em_h = bb[3] - bb[1]
-    title = title_block(5, 3)
+    title = title_block(7, 5)
     tag_rows = GLYPHS["TAG"]
     tw, th = glyph_size(tag_rows, 2)
     tag = Image.new("RGBA", (tw + 2, th + 2), CLEAR)

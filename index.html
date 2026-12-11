@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>배틀 가로세로 낱말맞추기</title>
+  <title>가로세로 낱말배틀</title>
   <meta name="description" content="3분 낱말 대결 한 판. 뜻풀이를 보고 단어를 먼저 맞히는 7×7 배틀, 친구랑 2~4명 실시간 대전.">
   <!-- 링크를 카톡·문자에 붙였을 때 뜨는 미리보기 카드 -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
-  <meta property="og:title" content="배틀 가로세로 낱말맞추기">
+  <meta property="og:site_name" content="가로세로 낱말배틀">
+  <meta property="og:title" content="가로세로 낱말배틀">
   <meta property="og:description" content="3분 낱말 대결 한 판. 친구랑 붙어보자. 링크 누르면 바로 들어와짐">
   <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v5.png?v=20261211">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="배틀 가로세로 — 3분 실시간 낱말 대결">
+  <meta property="og:image:alt" content="가로세로 낱말배틀 — 3분 실시간 낱말 대결">
   <meta property="og:url" content="https://note99999.github.io/battle-crossword/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="배틀 가로세로 낱말맞추기">
+  <meta name="twitter:title" content="가로세로 낱말배틀">
   <meta name="twitter:description" content="3분 낱말 대결 한 판. 친구랑 붙어보자">
   <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v5.png?v=20261211">
   <!-- 앱 아이콘 · 홈 화면 추가(PWA) · 앱 패키징(Capacitor) -->
@@ -29,14 +29,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="배틀가로세로">
+  <meta name="apple-mobile-web-app-title" content="가로세로 낱말배틀">
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/fonts.css?v=20261211g">
-  <link rel="stylesheet" href="css/style.css?v=20261211b">
+  <link rel="stylesheet" href="css/fonts.css?v=20261212a">
+  <link rel="stylesheet" href="css/style.css?v=20261212a">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261211l">
+  <link rel="stylesheet" href="css/arcade.css?v=20261212a">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261211a" />
@@ -59,12 +59,13 @@
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn sound-set-btn" type="button" aria-label="소리 설정 · 볼륨 조절"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M3 12h3M11 12h10M3 17h9M17 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="7" r="2.1" fill="currentColor"/><circle cx="8.5" cy="12" r="2.1" fill="currentColor"/><circle cx="14.5" cy="17" r="2.1" fill="currentColor"/></svg></button>
       </div>
     </div>
 
     <div class="hero">
       <div class="hero-ribbon">실시간 십자말 대전</div>
-      <h1 class="hero-title">배틀 가로세로</h1>
+      <h1 class="hero-title">가로세로 낱말배틀</h1>
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
@@ -129,13 +130,42 @@ AI 대결</span>
       </div>
       <label class="name-field">
         <span>닉네임</span>
-        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
+        <input id="nickname" maxlength="6" placeholder="닉네임 (2~6자, 한글·영문·숫자)" autocomplete="off">
       </label>
       <div class="sheet-label">캐릭터</div>
       <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
       <p class="sheet-saved" id="profileSaved" role="status" aria-live="polite">닉네임 · 캐릭터는 바꾸면 바로 저장돼요</p>
       <div class="sheet-stats" id="profileSheetStats"></div>
       <button class="primary-btn" id="profileSheetDone" type="button">완료</button>
+    </div>
+  </div>
+
+
+  <!-- 소리 설정: 배경음악 · 효과음 볼륨 (머리줄의 소리 설정 버튼으로 연다) -->
+  <div class="sheet-overlay hidden" id="soundSheet" role="dialog" aria-modal="true" aria-labelledby="soundSheetTitle">
+    <div class="sheet-card sound-card">
+      <div class="sheet-head">
+        <b id="soundSheetTitle">소리 설정</b>
+        <button class="icon-btn" id="soundSheetClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="vol-row" id="bgmVolRow">
+        <div class="vol-line">
+          <b class="vol-name">배경음악</b>
+          <span class="vol-value" id="bgmVolValue">100%</span>
+          <button class="vol-switch on" id="bgmSwitch" type="button" aria-pressed="true">켜짐</button>
+        </div>
+        <input class="vol-slider" id="bgmVolRange" type="range" min="0" max="100" step="5" value="100" aria-label="배경음악 볼륨">
+      </div>
+      <div class="vol-row" id="sfxVolRow">
+        <div class="vol-line">
+          <b class="vol-name">효과음</b>
+          <span class="vol-value" id="sfxVolValue">100%</span>
+          <button class="vol-switch on" id="sfxSwitch" type="button" aria-pressed="true">켜짐</button>
+        </div>
+        <input class="vol-slider" id="sfxVolRange" type="range" min="0" max="100" step="5" value="100" aria-label="효과음 볼륨">
+      </div>
+      <p class="sheet-saved" id="soundSaved" role="status" aria-live="polite">볼륨은 이 기기에 저장돼요</p>
+      <button class="primary-btn" id="soundSheetDone" type="button">완료</button>
     </div>
   </div>
 
@@ -147,6 +177,7 @@ AI 대결</span>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn sound-set-btn" type="button" aria-label="소리 설정 · 볼륨 조절"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M3 12h3M11 12h10M3 17h9M17 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="7" r="2.1" fill="currentColor"/><circle cx="8.5" cy="12" r="2.1" fill="currentColor"/><circle cx="14.5" cy="17" r="2.1" fill="currentColor"/></svg></button>
       </div>
     </header>
 
@@ -194,6 +225,7 @@ AI 대결</span>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn sound-set-btn" type="button" aria-label="소리 설정 · 볼륨 조절"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M3 12h3M11 12h10M3 17h9M17 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="7" r="2.1" fill="currentColor"/><circle cx="8.5" cy="12" r="2.1" fill="currentColor"/><circle cx="14.5" cy="17" r="2.1" fill="currentColor"/></svg></button>
       </div>
     </header>
 
@@ -201,7 +233,7 @@ AI 대결</span>
     <div class="stack" id="onlineEntry">
       <label class="name-field">
         <span>닉네임</span>
-        <input id="onlineName" maxlength="8" placeholder="게임에서 보일 이름 (2~8자)" autocomplete="off">
+        <input id="onlineName" maxlength="6" placeholder="게임에서 보일 이름 (2~6자)" autocomplete="off">
       </label>
 
       <!-- 두 갈래를 한눈에: 누르면 아래 내용이 바뀐다 -->
@@ -300,6 +332,7 @@ AI 대결</span>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn sound-set-btn" type="button" aria-label="소리 설정 · 볼륨 조절"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M3 12h3M11 12h10M3 17h9M17 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="7" r="2.1" fill="currentColor"/><circle cx="8.5" cy="12" r="2.1" fill="currentColor"/><circle cx="14.5" cy="17" r="2.1" fill="currentColor"/></svg></button>
       </div>
     </header>
 
@@ -347,6 +380,7 @@ AI 대결</span>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="icon-btn sound-set-btn" type="button" aria-label="소리 설정 · 볼륨 조절"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M3 12h3M11 12h10M3 17h9M17 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="14.5" cy="7" r="2.1" fill="currentColor"/><circle cx="8.5" cy="12" r="2.1" fill="currentColor"/><circle cx="14.5" cy="17" r="2.1" fill="currentColor"/></svg></button>
       </div>
     </header>
 
@@ -502,12 +536,12 @@ AI 대결</span>
   <!-- 카톡 공유 키 · GA4 측정 ID · Supabase 주소/키는 이 파일 한 줄만 고치면 된다 -->
   <script src="js/config.js?v=20261209a"></script>
   <!-- 익명 로그인 + profiles·matches 저장 + 랭킹 조회 -->
-  <script src="js/sb.js?v=20261209d"></script>
+  <script src="js/sb.js?v=20261212a"></script>
   <!-- GA4_ID가 비어 있으면 아무것도 받아 오지 않는다 -->
   <script src="js/analytics.js?v=20261209a"></script>
   <script src="js/store.js?v=20261209a"></script>
   <script src="js/wordbank.js?v=20261210a"></script>
-  <script src="js/sound.js?v=20261209f"></script>
+  <script src="js/sound.js?v=20261212a"></script>
   <script src="js/board.js?v=20261209a"></script>
   <script src="js/generator.js?v=20261209a"></script>
   <script src="js/net.js?v=20261209a"></script>
@@ -518,6 +552,6 @@ AI 대결</span>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
   <script src="js/avatars.js?v=20261211a"></script>
-  <script src="js/app.js?v=20261211k"></script>
+  <script src="js/app.js?v=20261212a"></script>
 </body>
 </html>

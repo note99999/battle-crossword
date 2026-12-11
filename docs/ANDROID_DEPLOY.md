@@ -4,7 +4,7 @@
 앱 설정·아이콘·스플래시·빌드 스크립트는 이미 들어 있으니, 맥북에서 아래 순서만 따라 하면 된다.
 
 - 패키지명(앱 ID): `io.github.note99999.battlecrossword`
-- 앱 이름: `배틀 가로세로`
+- 앱 이름: `가로세로 낱말배틀`
 - Capacitor 9 기준 (Node 24 이상, Android Studio 2026.1.4 이상)
 
 ---
@@ -113,7 +113,7 @@ read -rs "BCW_KEYSTORE_PASSWORD?키 비밀번호: " && export BCW_KEYSTORE_PASSW
 
 ## 4. Google Play 비공개 테스트 (신규 개인 계정)
 
-1. Play Console → **앱 만들기** — 앱 이름 `배틀 가로세로`, 기본 언어 한국어, 앱(게임), 무료.
+1. Play Console → **앱 만들기** — 앱 이름 `가로세로 낱말배틀`, 기본 언어 한국어, 앱(게임), 무료.
 2. **패키지명 `io.github.note99999.battlecrossword`** 를 확인한다. 한 번 올리면 바꿀 수 없다.
 3. `app-release.aab`를 **테스트 → 비공개 테스트** 트랙에 업로드.
 4. 테스터 이메일을 12명 이상 등록하고 **14일 연속** 테스트를 진행한다(신규 개인 계정 요건, 정책이 바뀌면 콘솔 안내를 따른다).
@@ -128,7 +128,7 @@ read -rs "BCW_KEYSTORE_PASSWORD?키 비밀번호: " && export BCW_KEYSTORE_PASSW
 ## 5. 업로드 전 체크리스트
 
 - [ ] `npm run cap:sync` 로 최신 웹 코드가 들어갔는가
-- [ ] 앱 이름이 `배틀 가로세로`인가 — `android/app/src/main/res/values/strings.xml`의 `app_name`
+- [ ] 앱 이름이 `가로세로 낱말배틀`인가 — `android/app/src/main/res/values/strings.xml`의 `app_name`
 - [ ] 아이콘·스플래시가 보이는가 — `npm run icons` 실행 여부, 폰 홈 화면/앱 실행 화면 확인
 - [ ] `versionCode` / `versionName` 이 올라갔는가
 - [ ] targetSdk 37 / minSdk 26 (Capacitor 9 기본값), 기기 안드로이드 8.0 이상에서 실행되는가
@@ -144,7 +144,7 @@ read -rs "BCW_KEYSTORE_PASSWORD?키 비밀번호: " && export BCW_KEYSTORE_PASSW
 ## 6. 카톡 공유 · 링크 주의사항
 
 - 앱 안의 웹 화면 주소는 `https://localhost` (Capacitor `androidScheme: https`)다.
-  카카오 JavaScript SDK로 **앱에서 카톡 카드 공유**를 하려면 카카오 개발자센터 → 내 앱(`배틀 가로세로`, ID 1682827)
+  카카오 JavaScript SDK로 **앱에서 카톡 카드 공유**를 하려면 카카오 개발자센터 → 내 앱(`가로세로 낱말배틀`, ID 1682827)
   → **플랫폼 > Web > 사이트 도메인**에 `https://localhost`를 추가해야 한다. (웹 도메인 `https://note99999.github.io`는 이미 등록됨)
 - 등록 전에는 앱에서 카톡 카드가 실패하고 `js/app.js`의 폴백(기본 공유창 → 링크 복사)로 넘어간다. 웹 버전은 그대로 정상이다.
 - 공유되는 링크는 `https://note99999.github.io/battle-crossword/?room=CODE` 이므로, **받은 사람은 앱이 아니라 브라우저 게임으로 들어온다.**

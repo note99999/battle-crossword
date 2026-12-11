@@ -205,7 +205,28 @@ def main():
     check("닉네임 · 캐릭터는 내 정보 창으로", 'id="profileSheet"' in INDEX_HTML and INDEX_HTML.index('id="profileSheet"') < INDEX_HTML.index('id="nickname"') and 'id="meBarBtn"' in INDEX_HTML)
     check("닉네임이 틀리면 내 정보 창을 연다", 'if (el && el.id === "nickname") openProfileSheet();' in APP)
     check("캐릭터 8개가 4칸 두 줄로 다 보인다", "grid-template-columns: repeat(4, 1fr);" in ARC)
-    check("카톡 초대는 카카오 노랑 + 도트 말풍선", "--g2: #fee500;" in ARC and 'pixIcon("talk")' in APP)
+    check("카톡 초대는 짙은 파랑 + 도트 말풍선 (노란 로그인·오늘의 퍼즐과 구분)", "--g2: #1c3d8f;" in ARC and 'pixIcon("talk")' in APP)
+
+    # ---------- 이름 변경 · 닉네임 6자 · 소리 볼륨 ----------
+    check("홈 큰 제목 = 가로세로 낱말배틀", '<h1 class="hero-title">가로세로 낱말배틀</h1>' in INDEX_HTML)
+    check("제목은 한 줄 고정 + 폰 폭별 크기", ":root:root:root .hero-title {\n  white-space: nowrap;" in ARC
+          and "@media (max-width: 420px)" in ARC and "font-size: 37px;" in ARC
+          and "@media (max-width: 360px)" in ARC and "font-size: 32px;" in ARC)
+    subset = ROOT / "assets" / "fonts" / "galmuri" / "Galmuri14-title.subset.woff2"
+    try:
+        from fontTools.ttLib import TTFont  # noqa: F401
+        cmap = TTFont(str(subset)).getBestCmap()
+        check("제목 글꼴에 '가로세로 낱말배틀' 글자가 다 있다", all(ord(c) in cmap for c in "가로세로 낱말배틀"))
+    except ImportError:
+        print("SKIP 제목 글꼴 글자 검사 (fontTools 없음)")
+    check("기록 불러오기 창 계정 버튼은 세로 1열", ".modal-body .auth-btns {\n  grid-template-columns: 1fr;" in ARC)
+    check("닉네임 입력은 최대 6자", INDEX_HTML.count('maxlength="6"') == 2 and "2~6자" in INDEX_HTML)
+    check("소리 설정 창: 배경음악 · 효과음 슬라이더", 'id="bgmVolRange" type="range"' in INDEX_HTML and 'id="sfxVolRange" type="range"' in INDEX_HTML)
+    check("소리 설정 창: 켜기/끄기 토글", 'id="bgmSwitch"' in INDEX_HTML and 'id="sfxSwitch"' in INDEX_HTML)
+    SOUND = (ROOT / "js" / "sound.js").read_text(encoding="utf-8")
+    check("볼륨은 기기에 저장 (bcw_bgm_vol · bcw_sfx_vol)", 'Store.set("bcw_bgm_vol"' in SOUND and 'Store.set("bcw_sfx_vol"' in SOUND and 'Store.get("bcw_bgm_vol")' not in SOUND)
+    check("볼륨 API (get/set)", "getSfxVol: () => sfxVol" in SOUND and "setBgmVol(v)" in SOUND and "setSfxVol(v)" in SOUND)
+    check("소리 설정 버튼이 모든 머리줄에 있다", INDEX_HTML.count('class="icon-btn sound-set-btn"') == 5)
     check("연동 줄 문구가 짧다", "· 기록 저장 중</span>" in APP and "기록이 저장되고 있어요" not in APP)
     for i in ("profileAvatar", "profileName", "profileStats", "profileRank", "profileRankNext", "rankBar", "nickname", "avatarStrip", "rankBtn"):
         check(f"홈 요소 id 유지: {i}", f'id="{i}"' in INDEX_HTML)

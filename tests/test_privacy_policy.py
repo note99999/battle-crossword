@@ -61,8 +61,8 @@ def main():
         "예전 문장 남음",
     )
     check(
-        "privacy: 이메일은 닉네임이 되지 않는다 · 도전자0000",
-        "이메일은 닉네임이 되지 않습니다" in PRIVACY and "도전자0000" in PRIVACY,
+        "privacy: 이메일은 닉네임이 되지 않는다 · 도전자123",
+        "이메일은 닉네임이 되지 않습니다" in PRIVACY and "도전자123" in PRIVACY,
         "닉네임 규칙 문장 없음",
     )
     check("privacy: Google 이름도 자동 닉네임으로 쓰지 않음", "Google 이름은 실명일 수 있어 쓰지 않습니다" in PRIVACY)
@@ -98,7 +98,7 @@ def main():
 
     # ---------- 웹 삭제 안내 페이지 (구글 플레이 계정 삭제 URL 용) ----------
     check("delete-account.html 있음", bool(DELETE_PAGE), "파일 없음")
-    check("삭제 안내: 앱 이름", "배틀 가로세로 낱말맞추기" in DELETE_PAGE)
+    check("삭제 안내: 앱 이름", "가로세로 낱말배틀" in DELETE_PAGE)
     check("삭제 안내: 앱 안 삭제 절차", "홈 화면" in DELETE_PAGE and DELETE_PAGE.count("계정 삭제") >= 3)
     check("삭제 안내: 지워지는 정보", "프로필" in DELETE_PAGE and "경기 기록" in DELETE_PAGE and "익명 식별자(uuid)와 카카오·Google 로그인 연결 정보" in DELETE_PAGE)
     check("삭제 안내: 남는 정보", "남는 정보" in DELETE_PAGE and "새 익명 계정" in DELETE_PAGE)
@@ -125,7 +125,11 @@ def main():
     )
     check("sb: 가린 이메일 표시", 'local.slice(0, Math.min(2, local.length)) + "***"' in SB)
 
-    # ---------- 닉네임 규칙 (2~8자·한글/영문/숫자·금칙어) ----------
+    # ---------- 닉네임 규칙 (2~6자·한글/영문/숫자·금칙어) ----------
+    check("sb: 닉네임 최대 6자 (4인 점수판에서 안 잘림)", "const NICK_MAX = 6;" in SB and "닉네임 정책: 2~6자" in SB)
+    check("sb: 기본 랜덤 닉네임도 6자", '"도전자" + String(100 + Math.floor(Math.random() * 900))' in SB)
+    check("sb: 이메일은 자르기 전에 거른다 (앞부분이 남지 않게)", "if (isEmailLike(full, SB.authUser)) return \"플레이어\";" in SB)
+    check("app: 닉네임 길이 상수가 6", "const NICK_LEN_MAX = 6;" in APP and "NICK_LEN_MAX" in APP)
     apply_body = APP[APP.find("function applyNameInput("):APP.find("function finishNameInput(")]
     check("app: 치는 중에는 금칙어로 입력을 되돌리지 않는다", "isBadNickname" not in apply_body and "Store.set(\"bcw_name\", name)" in apply_body)
     check("app: 입력을 마치면(change) 이유 안내", APP.count('addEventListener("change", (e) => finishNameInput(e.target))') == 2)

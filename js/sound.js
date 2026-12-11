@@ -6,6 +6,18 @@ const Sound = (() => {
   let muted = Store.get("bcw_muted") === "1";
   let silentPlayed = false; // iOS 잠금 해제용 무음 1샘플을 이미 재생했는지
 
+  // ---------- 볼륨 (0~1, 기기에 기억) ----------
+  //  효과음과 배경음악을 따로 조절한다. 저장값이 없거나 깨졌으면 100%.
+  function savedVol(key) {
+    const raw = Store.get(key);
+    if (raw === null || raw === "") return 1;
+    const n = Number(raw);
+    if (!isFinite(n)) return 1;
+    return Math.min(1, Math.max(0, n));
+  }
+  let sfxVol = savedVol("bcw_sfx_vol");
+  let bgmVol = savedVol("bcw_bgm_vol");
+
   // 모바일 스피커에서도 들리도록 전체 게인을 올린다 (컴프레서가 과한 피크를 눌러 준다)
   const VOL_BOOST = 1.9;
 
@@ -22,7 +34,7 @@ const Sound = (() => {
     //  임계값을 0dB 가까이 둔다. -12dB로 두면 정답 차임처럼 큰 소리도 뭉개져서
     //  버튼 클릭음·정답음·팡파레가 다 비슷한 크기로 들렸다 (BGM은 이 체인을 거치지 않아 더 묻혔다).
     master = ctx.createGain();
-    master.gain.value = VOL_BOOST;
+    master.gain.value = VOL_BOOST * sfxVol;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -3;
     comp.knee.value = 6;
@@ -259,6 +271,15 @@ const Sound = (() => {
   };
   const VOICE_VOL = 0.9;
   const voicePool = {};
+  // 보이스 파일도 효과음 볼륨을 따른다 (0이면 들리지 않게)
+  const voiceLevel = () => VOICE_VOL * sfxVol;
+  function applyVoiceVol() {
+    Object.keys(voicePool).forEach((n) => {
+      try {
+        voicePool[n].volume = voiceLevel();
+      } catch (e) {}
+    });
+  }
   let voicesPreloaded = false;
 
   function voiceEl(name) {
@@ -268,7 +289,7 @@ const Sound = (() => {
     try {
       a = new Audio();
       a.preload = "auto";
-      a.volume = VOICE_VOL;
+      a.volume = voiceLevel();
       a.setAttribute("playsinline", "");
       a.addEventListener("error", () => {}); // 404·오프라인: 다음 재생은 합성음으로 넘어간다
       a.src = VOICE_TRACK[name];
@@ -329,6 +350,8 @@ const Sound = (() => {
     fever: `assets/bgm-fever.mp3?v=${BGM_V}`,
   };
   const BGM_VOL = 0.22; // 효과음이 묻히지 않는 배경음량
+  // 실제로 트랙에 거는 음량 = 기본값 × 사용자가 고른 볼륨(0~1)
+  const bgmLevel = () => BGM_VOL * bgmVol;
   const BGM_FADE = 420; // 장면 전환 페이드(ms)
   const bgmPool = {}; // scene -> HTMLAudioElement (한 번 만든 트랙은 재사용)
   let bgmScene = "none";
@@ -405,7 +428,7 @@ const Sound = (() => {
       const p = a.play();
       if (p && p.catch) p.catch(() => {}); // 자동재생 차단은 조용히 넘긴다
     }
-    bgmFade(a, BGM_VOL, Math.max(fade, 260), null);
+    bgmFade(a, bgmLevel(), Math.max(fade, 260), null);
   }
 
   // ---------- 정답 차임이 울릴 때 BGM 살짝 비켜 주기 ----------
@@ -416,12 +439,12 @@ const Sound = (() => {
     const scene = bgmScene;
     const a = bgmEl(scene);
     if (!a || a.paused) return;
-    bgmFade(a, BGM_VOL * (depth || 0.5), 40);
+    bgmFade(a, bgmLevel() * (depth || 0.5), 40);
     clearTimeout(duckTimer);
     duckTimer = setTimeout(() => {
       // 그 사이 장면이 바뀌었으면 예전 트랙을 다시 올리지 않는다
       if (!bgmCanPlay() || bgmScene !== scene || bgmEl(bgmScene) !== a) return;
-      bgmFade(a, BGM_VOL, 320);
+      bgmFade(a, bgmLevel(), 320);
     }, ms || 240);
   }
 
@@ -596,6 +619,46 @@ const Sound = (() => {
     setBgmScene,
     isBgmOn: () => bgmOn,
     bgmScene: () => bgmScene,
+    // ---------- 볼륨 조절 (0~1) ----------
+    getSfxVol: () => sfxVol,
+    getBgmVol: () => bgmVol,
+    setSfxVol(v) {
+      const n = Number(v);
+      if (!isFinite(n)) return sfxVol;
+      sfxVol = Math.min(1, Math.max(0, n));
+      Store.set("bcw_sfx_vol", sfxVol);
+      // 이미 만들어진 오디오 그래프·보이스 파일에도 바로 적용
+      try {
+        if (master) master.gain.value = VOL_BOOST * sfxVol;
+      } catch (e) {}
+      applyVoiceVol();
+      return sfxVol;
+    },
+    setBgmVol(v) {
+      const n = Number(v);
+      if (!isFinite(n)) return bgmVol;
+      bgmVol = Math.min(1, Math.max(0, n));
+      Store.set("bcw_bgm_vol", bgmVol);
+      // 재생 중이면 지금 음량을 새 값으로 옮긴다 (0이면 멈춘다)
+      const a = bgmEl(bgmScene);
+      if (a && !a.paused) bgmFade(a, bgmCanPlay() ? bgmLevel() : 0, 90, null);
+      return bgmVol;
+    },
+    // 소리 전체 켜기/끄기 (볼륨은 그대로 두고 저장)
+    setMuted(on) {
+      const next = !!on;
+      if (next === muted) return muted;
+      return this.toggle();
+    },
+    // 배경음악 켜기/끄기 (효과음은 그대로)
+    setBgmOn(on) {
+      const next = !!on;
+      bgmOn = next;
+      Store.set("bcw_bgm", bgmOn ? "1" : "0");
+      if (bgmOn) bgmArmed = true;
+      bgmSync(bgmOn ? 320 : 220);
+      return bgmOn;
+    },
     // ?debug=1 에서만 노출되는 상태 확인용
     debugBgm: () =>
       Object.keys(bgmPool).map((s) => ({
@@ -605,11 +668,7 @@ const Sound = (() => {
         t: Math.round(bgmPool[s].currentTime * 10) / 10,
       })),
     toggleBgm() {
-      bgmOn = !bgmOn;
-      Store.set("bcw_bgm", bgmOn ? "1" : "0");
-      if (bgmOn) bgmArmed = true;
-      bgmSync(bgmOn ? 320 : 220);
-      return bgmOn;
+      return this.setBgmOn(!bgmOn);
     },
   };
 })();

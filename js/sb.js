@@ -112,14 +112,15 @@
   // 자동으로 채울 공개 닉네임 후보.
   //  · 카카오 닉네임처럼 공개용으로 스스로 정해 둔 이름만 쓴다 (카카오 닉네임은 원래 공개되는 이름이다)
   //  · Google 이름은 계정 주인의 실명일 수 있어 공개 점수판·랭킹에 자동으로 올리지 않는다
-  //  · 이메일·이메일 앞부분은 절대 쓰지 않고, 쓸 이름이 없으면 기본 랜덤 닉네임(도전자0000)
-  const randomNickname = () => "도전자" + String(1000 + Math.floor(Math.random() * 9000));
+  //  · 이메일·이메일 앞부분은 절대 쓰지 않고, 쓸 이름이 없으면 기본 랜덤 닉네임(도전자123)
+  //  6자 제한(2~6자)에 맞춰 "도전자" + 숫자 3자리 = 6자 (예: 도전자123)
+  const randomNickname = () => "도전자" + String(100 + Math.floor(Math.random() * 900));
   const suggestNicknameFor = (user) => {
     if (hasProvider(user, "kakao")) {
       // 카카오 닉네임의 띄어쓰기·이모지·기호는 빼고(김 상훈 → 김상훈) 닉네임 규칙에 맞을 때만 쓴다
       const name = cleanName(metaName(user));
       if (name && !isEmailLike(name, user)) {
-        const fit = name.replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, 8);
+        const fit = name.replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, NICK_MAX);
         if (validateNickname(fit, false).ok) return fit;
       }
     }
@@ -269,9 +270,9 @@
   SB.isKakaoLinked = () => !!SB.kakaoLinked;
   SB.getKakaoNickname = () => SB.kakaoNickname || "";
   // 이름 도우미 (js/app.js 가 닉네임 입력·자동 설정에 함께 쓴다)
-  // 닉네임 정책: 2~8자, 완성형 한글·영문·숫자만 허용 + 마약·음란·욕설·혐오·사칭·도박 금칙어 차단
+  // 닉네임 정책: 2~6자(4인 점수판에서도 안 잘리는 길이), 완성형 한글·영문·숫자만 허용 + 마약·음란·욕설·혐오·사칭·도박 금칙어 차단
   const NICK_MIN = 2;
-  const NICK_MAX = 8;
+  const NICK_MAX = 6;
   const NICK_ALLOWED_RE = /^[가-힣a-zA-Z0-9]+$/;
   // 금칙어는 두 종류로 나눈다.
   //  · BAD_NICK_PARTS : 다른 낱말 안에 거의 안 나오는 말 → 닉네임 어디에 들어 있어도 막는다
@@ -327,8 +328,10 @@
 
   SB.isEmailLike = (v) => isEmailLike(v, SB.authUser);
   SB.isBadNickname = isBadNickname;
-  // 예전에 저장된 닉네임을 새 규칙에 맞게 다듬는다: 띄어쓰기·기호 빼고 8자까지. 그래도 안 맞으면 "" (금칙어는 다듬지 않는다)
+  // 예전에 저장된 닉네임을 새 규칙에 맞게 다듬는다: 띄어쓰기·기호 빼고 6자까지. 그래도 안 맞으면 "" (금칙어는 다듬지 않는다)
   SB.fitNickname = (v) => {
+    // 이메일은 6자로 잘라도 이메일 앞부분이 닉네임으로 남으므로 다듬지 않는다
+    if (isEmailLike(cleanName(v), SB.authUser)) return "";
     const fit = cleanName(v).replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, NICK_MAX);
     return validateNickname(fit, false).ok ? fit : "";
   };
@@ -337,7 +340,10 @@
   SB.suggestNickname = () => suggestNicknameFor(SB.authUser);
   // 서버에 저장해도 되는 닉네임인가 — 이메일·금칙어·규칙 위반이면 '플레이어'로 바꿔 공개판에 남기지 않는다
   SB.cleanNickname = (v) => {
-    const s = cleanName(v).slice(0, NICK_MAX);
+    // 자르기 전에 이메일인지 본다 ("sanghuk7@…"을 6자로 자르면 "sanghu"가 되어 검사를 빠져나간다)
+    const full = cleanName(v);
+    if (isEmailLike(full, SB.authUser)) return "플레이어";
+    const s = full.slice(0, NICK_MAX);
     const res = validateNickname(s, false);
     return res.ok ? res.name : "플레이어";
   };

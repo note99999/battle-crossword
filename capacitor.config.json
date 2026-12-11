@@ -1,6 +1,6 @@
 {
   "appId": "io.github.note99999.battlecrossword",
-  "appName": "배틀 가로세로",
+  "appName": "가로세로 낱말배틀",
   "webDir": "www",
   "server": {
     "androidScheme": "https",

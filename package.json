@@ -2,7 +2,7 @@
   "name": "battle-crossword",
   "version": "1.0.0",
   "private": true,
-  "description": "배틀 가로세로 낱말맞추기 — 사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀 (Capacitor 안드로이드/iOS 패키징)",
+  "description": "가로세로 낱말배틀 — 사전 뜻풀이를 보고 단어를 먼저 맞히는 7×7 낱말 배틀 (Capacitor 안드로이드/iOS 패키징)",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=24.0.0"

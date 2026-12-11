@@ -224,8 +224,11 @@
   }
   // 공개 닉네임(점수판·대기실·랭킹)에는 이메일을 쓰지 않는다.
   //  · 입력칸에 이메일이 들어오면 저장하지 않고 이전 이름으로 되돌린다
-  //  · 자동으로 채울 때는 SB가 정리한 표시 이름 또는 기본 랜덤 닉네임(도전자0000)을 쓴다
+  //  · 자동으로 채울 때는 SB가 정리한 표시 이름 또는 기본 랜덤 닉네임(도전자123)을 쓴다
   let emailNameWarned = false;
+  // 닉네임 길이: 4인 점수판에서도 잘리지 않는 최대 6자 (js/sb.js 의 NICK_MAX 와 같은 값)
+  const NICK_LEN_MIN = 2;
+  const NICK_LEN_MAX = 6;
   function nameIsEmail(v) {
     const s = String(v || "").trim();
     if (!s) return false;
@@ -239,7 +242,7 @@
     const s = String(raw || "").replace(/\s+/g, " ").trim();
     if (!s) return allowEmpty ? { ok: true, name: "" } : { ok: false, code: "empty", reason: "닉네임을 적어 주세요" };
     if (nameIsEmail(s)) return { ok: false, code: "email", reason: "닉네임에는 이메일 주소를 쓸 수 없어요" };
-    if (s.length < 2 || s.length > 8) return { ok: false, code: "length", reason: "닉네임은 2~8자로 입력해 주세요" };
+    if (s.length < NICK_LEN_MIN || s.length > NICK_LEN_MAX) return { ok: false, code: "length", reason: `닉네임은 ${NICK_LEN_MIN}~${NICK_LEN_MAX}자로 입력해 주세요` };
     if (!/^[가-힣a-zA-Z0-9]+$/.test(s)) return { ok: false, code: "chars", reason: "닉네임은 한글·영문·숫자만 사용할 수 있어요" };
     return { ok: true, name: s };
   }
@@ -267,7 +270,7 @@
       }
       return;
     }
-    const name = v.slice(0, 8);
+    const name = v.slice(0, NICK_LEN_MAX);
     const check = validateNameValue(name, true);
     if (!check.ok) {
       // 치는 중에는 입력창을 되돌리지 않고 저장·서버 반영만 보류한다.
@@ -283,14 +286,14 @@
   function finishNameInput(el) {
     const raw = String(el.value || "").trim();
     if (!raw || nameIsEmail(raw)) return;
-    const check = validateNameValue(raw.slice(0, 8), true);
+    const check = validateNameValue(raw.slice(0, NICK_LEN_MAX), true);
     if (check.ok) return;
     const keep = Store.get("bcw_name", "") || "";
     el.value = keep;
     if (el.id === "nickname") $("profileName").textContent = keep || "나";
     toast(check.reason, "var(--danger)");
   }
-  // 입력칸은 maxlength=8 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
+  // 입력칸은 maxlength=6 이라 "sanghuk7@gmail.com"을 붙이면 브라우저가 먼저
   // "sanghuk7"(이메일 앞부분)로 잘라 버린다. 그 전에 막아야 해서 beforeinput 에서 본다.
   function guardNameInput(e) {
     const data = e && typeof e.data === "string" ? e.data : "";
@@ -399,6 +402,7 @@
 
   function showScreen(name) {
     $("profileSheet").classList.add("hidden");
+    $("soundSheet").classList.add("hidden");
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
       const el = $("screen" + n);
       el.classList.toggle("hidden", n !== name);
@@ -429,6 +433,37 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
     });
+  }
+
+  // ---------- 소리 설정 창 (배경음악 · 효과음 볼륨) ----------
+  //  상단 소리 버튼 옆의 슬라이더 버튼으로 연다. 볼륨은 Sound 가 localStorage 에 저장한다.
+  const volPct = (v) => Math.round(v * 100) + "%";
+  function renderSoundSheet() {
+    const bgm = Sound.getBgmVol();
+    const sfx = Sound.getSfxVol();
+    const bgmOn = Sound.isBgmOn();
+    const sfxOn = !Sound.isMuted();
+    $("bgmVolRange").value = String(Math.round(bgm * 100));
+    $("sfxVolRange").value = String(Math.round(sfx * 100));
+    $("bgmVolValue").textContent = volPct(bgm);
+    $("sfxVolValue").textContent = volPct(sfx);
+    const bgmSw = $("bgmSwitch");
+    bgmSw.textContent = bgmOn ? "켜짐" : "꺼짐";
+    bgmSw.classList.toggle("off", !bgmOn);
+    bgmSw.setAttribute("aria-pressed", bgmOn ? "true" : "false");
+    const sfxSw = $("sfxSwitch");
+    sfxSw.textContent = sfxOn ? "켜짐" : "꺼짐";
+    sfxSw.classList.toggle("off", !sfxOn);
+    sfxSw.setAttribute("aria-pressed", sfxOn ? "true" : "false");
+    $("bgmVolRow").classList.toggle("off", !bgmOn);
+    $("sfxVolRow").classList.toggle("off", !sfxOn);
+  }
+  function openSoundSheet() {
+    renderSoundSheet();
+    $("soundSheet").classList.remove("hidden");
+  }
+  function closeSoundSheet() {
+    $("soundSheet").classList.add("hidden");
   }
 
   function toast(msg, color) {
@@ -706,7 +741,7 @@
     Store.setJSON("bcw_record", { w: wins, l: losses, d: draws });
     const localName = (Store.get("bcw_name", "") || "").trim();
     // 서버에 남아 있는 예전 닉네임이 이메일이면 그대로 받아 오지 않는다 (공개판에서 곧 '플레이어'로 바뀐다)
-    const rowName = nameIsEmail(row.nickname) ? "" : String(row.nickname || "").trim().slice(0, 8);
+    const rowName = nameIsEmail(row.nickname) ? "" : String(row.nickname || "").trim().slice(0, NICK_LEN_MAX);
     if (!localName && rowName) Store.set("bcw_name", rowName);
     noteBestScore(row.best_score);
     $("nickname").value = Store.get("bcw_name", "");
@@ -1010,9 +1045,9 @@
     const cloudOk = !cloud || cloud.cloudOk !== false;
     if (ev.type === "linked") {
       if (!Store.get("bcw_name", "").trim()) {
-        // 이메일은 공개 닉네임으로 쓰지 않는다: 정리된 표시 이름 또는 기본 랜덤 닉네임(도전자0000)
-        let name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, 8);
-        // 닉네임 규칙(2~8자·한글/영문/숫자·금칙어)에 안 맞으면 기본 랜덤 닉네임(도전자0000)으로
+        // 이메일은 공개 닉네임으로 쓰지 않는다: 정리된 표시 이름 또는 기본 랜덤 닉네임(도전자123)
+        let name = String(ev.suggestNickname || (window.SB.suggestNickname && window.SB.suggestNickname()) || "").slice(0, NICK_LEN_MAX);
+        // 닉네임 규칙(2~6자·한글/영문/숫자·금칙어)에 안 맞으면 기본 랜덤 닉네임(도전자123)으로
         if (!validateNameValue(name, false).ok) name = (window.SB.randomNickname && window.SB.randomNickname()) || "";
         if (name) {
           Store.set("bcw_name", name);
@@ -1938,7 +1973,7 @@
     const score = (S.me && S.me.score) || 0;
     const clears = (S.me && S.me.roundClears) || 0;
     const round = S.race ? S.race.round : 0;
-    const title = `배틀 가로세로 · ${battleModeLabel()} ${OUTCOME_KO[res.outcome] || "결과"}`;
+    const title = `가로세로 낱말배틀 · ${battleModeLabel()} ${OUTCOME_KO[res.outcome] || "결과"}`;
     const summary = `${Share.num(score)}점` + (round > 1 ? ` · ROUND ${round}` : "") + (clears ? ` · 클리어 ${clears}번` : "");
     return Share.shareText({ title, summary, rows: resultRows() });
   }
@@ -1946,7 +1981,7 @@
   // 싱글 타임어택 결과 자랑 글
   function raceShareText(total, rounds, round, isBest, best) {
     if (!Share) return "";
-    const title = `배틀 가로세로 · 타임어택 ${Share.num(total)}점`;
+    const title = `가로세로 낱말배틀 · 타임어택 ${Share.num(total)}점`;
     const summary = `클리어 ${rounds}번 · ROUND ${round}까지 · ${isBest && total > 0 ? "🎉 최고 기록!" : `최고 ${Share.num(best)}점`}`;
     return Share.shareText({ title, summary, rows: resultRows() });
   }
@@ -1955,7 +1990,7 @@
   function singleShareText(clearTotal) {
     if (!Share) return "";
     const words = (S.board && S.board.words.length) || 0;
-    const title = "배틀 가로세로 · 싱글 자유 퍼즐 완성";
+    const title = "가로세로 낱말배틀 · 싱글 자유 퍼즐 완성";
     const summary = `단어 ${words}개 모두 맞힘 · 누적 ${Share.num(clearTotal)}개 클리어`;
     return Share.shareText({ title, summary, rows: resultRows() });
   }
@@ -2607,7 +2642,7 @@
     const CODE = { b: "block", s: "p3", h: "p2" };
     const rows = (Array.isArray(entry.rows) ? entry.rows : []).map((line) => [...String(line)].map((ch) => CODE[ch] || "open"));
     return Share.shareText({
-      title: "배틀 가로세로 📅 오늘의 퍼즐",
+      title: "가로세로 낱말배틀 📅 오늘의 퍼즐",
       summary: `⏱ ${fmtClock(entry.ms)} · 💡 힌트 ${entry.hints || 0} · 🔥 ${streak}일 연속`,
       rows,
       url: Share.SHARE_URL + "?daily",
@@ -2761,7 +2796,7 @@
         title: `📅 오늘의 퍼즐 — 나는 ${fmtClock(entry.ms)}!`,
         description: `힌트 ${entry.hints || 0}번 · ${streak}일 연속. 같은 판으로 붙어 보자`,
         buttonTitle: "오늘의 퍼즐 풀기",
-        text: `📅 배틀 가로세로 오늘의 퍼즐 — 나는 ${fmtClock(entry.ms)}! 같은 판으로 붙어 보자`,
+        text: `📅 가로세로 낱말배틀 오늘의 퍼즐 — 나는 ${fmtClock(entry.ms)}! 같은 판으로 붙어 보자`,
       });
   }
 
@@ -4300,7 +4335,7 @@
   }
 
   // ---------- 공유 (카톡 카드 · 링크) ----------
-  const SHARE_TITLE = "배틀 가로세로";
+  const SHARE_TITLE = "가로세로 낱말배틀";
   const SHARE_DESC = "3분 낱말 대결 한 판. 친구랑 붙어보자";
   // 새 파일명(og-card-v5, 도트 카드)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
   const SHARE_IMG = SHARE_BASE + "assets/og-card-v5.png?v=20261211";
@@ -4378,7 +4413,7 @@
     track("share_kakao", { channel, method });
   }
 
-  const inviteText = () => `배틀 가로세로 한 판 하자! 방 코드 ${ON.code}`;
+  const inviteText = () => `가로세로 낱말배틀 한 판 하자! 방 코드 ${ON.code}`;
 
   async function invite() {
     await shareFallback(inviteUrl(), inviteText());
@@ -5153,6 +5188,54 @@
     })
   );
 
+  // 슬라이더 버튼: 소리 설정 창 (배경음악 · 효과음 볼륨)
+  document.querySelectorAll(".sound-set-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      Sound.play("select");
+      openSoundSheet();
+    })
+  );
+  $("soundSheetClose").addEventListener("click", closeSoundSheet);
+  $("soundSheetDone").addEventListener("click", closeSoundSheet);
+  $("soundSheet").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeSoundSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("soundSheet").classList.contains("hidden")) closeSoundSheet();
+  });
+
+  // 볼륨 슬라이더: 끌어 옮기는 동안 바로 반영하고, 손을 떼면 그 소리로 한 번 들려준다
+  $("bgmVolRange").addEventListener("input", (e) => {
+    const v = Math.min(1, Math.max(0, Number(e.target.value) / 100));
+    Sound.setBgmVol(v);
+    $("bgmVolValue").textContent = volPct(v);
+  });
+  $("sfxVolRange").addEventListener("input", (e) => {
+    const v = Math.min(1, Math.max(0, Number(e.target.value) / 100));
+    Sound.setSfxVol(v);
+    $("sfxVolValue").textContent = volPct(v);
+  });
+  $("sfxVolRange").addEventListener("change", () => {
+    if (!Sound.isMuted() && Sound.getSfxVol() > 0) Sound.play("correct");
+  });
+  $("bgmVolRange").addEventListener("change", () => {
+    if (!Sound.isBgmOn()) toast("배경음악이 꺼져 있어요 · 켜짐으로 바꾸면 들려요");
+  });
+
+  // 켜기/끄기 토글 (효과음 = 소리 전체, 배경음악 = 음악만)
+  $("sfxSwitch").addEventListener("click", () => {
+    Sound.setMuted(!Sound.isMuted());
+    refreshSoundButtons();
+    refreshBgmButtons();
+    renderSoundSheet();
+  });
+  $("bgmSwitch").addEventListener("click", () => {
+    Sound.setBgmOn(!Sound.isBgmOn());
+    refreshBgmButtons();
+    renderSoundSheet();
+    if (Sound.isMuted()) toast("소리가 꺼져 있어요 · 효과음을 먼저 켜 주세요");
+  });
+
   // 정답 입력창
   $("answerForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -5264,9 +5347,13 @@
       closeModal();
       return;
     }
-    // 내 정보 창·이모지 반응 창이 열려 있으면 그것부터 닫는다 (안 그러면 "한 번 더 누르면 종료"로 넘어가 앱이 꺼진다)
+    // 내 정보 창·소리 설정 창·이모지 반응 창이 열려 있으면 그것부터 닫는다 (안 그러면 "한 번 더 누르면 종료"로 넘어가 앱이 꺼진다)
     if (!$("profileSheet").classList.contains("hidden")) {
       closeProfileSheet();
+      return;
+    }
+    if (!$("soundSheet").classList.contains("hidden")) {
+      closeSoundSheet();
       return;
     }
     if (!$("emotePop").classList.contains("hidden")) {
@@ -5323,7 +5410,7 @@
     Store.remove("bcw_name");
     $("nickname").value = "";
   }
-  // 닉네임 규칙(2~8자·한글/영문/숫자)이 생기기 전에 저장된 이름은 띄어쓰기·기호를 빼서 맞춰 준다 ("김 상훈" → "김상훈").
+  // 닉네임 규칙(2~6자·한글/영문/숫자)이 생기기 전에 저장된 이름은 띄어쓰기·기호를 빼서 맞춰 준다 ("김 상훈" → "김상훈").
   // 그래도 안 맞는 이름(1글자·금칙어)은 그대로 두고, 게임을 시작할 때 이유를 알려 바꾸게 한다
   {
     const saved = Store.get("bcw_name", "") || "";

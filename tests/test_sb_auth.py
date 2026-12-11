@@ -234,7 +234,7 @@ def main():
     s = state(ctx)
     check("Google 돌아와 연결 완료 = linked(google)", {k: s[k] for k in ("ready", "enabled", "userId", "linked", "providers", "name")}, {"ready": True, "enabled": True, "userId": "anon-1", "linked": True, "providers": ["google"], "name": "김상훈"})
     check_event("Google 연결 이벤트", s, {"type": "linked", "provider": "google", "nickname": "김상훈"})
-    check_true("Google 자동 닉네임은 실명이 아니라 도전자XXXX", bool(re.match(r"^도전자\d{4}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
+    check_true("Google 자동 닉네임은 실명이 아니라 도전자XXXX", bool(re.match(r"^도전자\d{3}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
     check_true("콜백 주소 정리 + 의도 삭제", "code=" not in s["url"] and "bcw_auth_intent" not in s["store"], (s["url"], list(s["store"].keys())))
     check_true("연결 이벤트에 이메일이 없다", "@" not in json.dumps(s["event"], ensure_ascii=False), s["event"])
 
@@ -281,7 +281,7 @@ def main():
     s = state(ctx)
     check("Google 기록 불러오기 = switched(google)", {k: s[k] for k in ("userId", "providers", "name")}, {"userId": "google-user-7", "providers": ["google"], "name": "김상훈"})
     check_event("Google 복원 이벤트", s, {"type": "switched", "provider": "google", "fromId": "anon-1", "nickname": "김상훈"})
-    check_true("Google 복원 닉네임 후보도 도전자XXXX", bool(re.match(r"^도전자\d{4}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
+    check_true("Google 복원 닉네임 후보도 도전자XXXX", bool(re.match(r"^도전자\d{3}$", (s["event"] or {}).get("suggestNickname") or "")), s["event"])
 
     # 10) 카카오·Google 둘 다 붙은 계정 — 배지에 둘 다
     ctx = run({}, HOME, {"session": BOTH_USER})
@@ -340,7 +340,7 @@ def main():
     s = state(ctx)
     ev = s["event"] or {}
     check_true("이름 없는 Google = 계정 표시는 가린 이메일", s["name"] == "sa***@gmail.com", s["name"])
-    check_true("이름 없는 Google = 닉네임 후보는 도전자XXXX", bool(re.match(r"^도전자\d{4}$", ev.get("suggestNickname") or "")), ev)
+    check_true("이름 없는 Google = 닉네임 후보는 도전자XXX(6자)", bool(re.match(r"^도전자\d{3}$", ev.get("suggestNickname") or "")), ev)
     check_true("닉네임 후보에 이메일·앞부분이 없다", "@" not in (ev.get("suggestNickname") or "") and "sanghuk7" not in (ev.get("suggestNickname") or ""), ev)
 
     # 17) Google 이름이 이메일 앞부분과 같은 계정 — 그것도 공개 닉네임으로 쓰지 않는다
@@ -349,7 +349,7 @@ def main():
     ctx = run(store_link_google, HOME + "?code=GOODCODE", {"exchangeUser": local_only})
     s = state(ctx)
     ev = s["event"] or {}
-    check_true("이메일 앞부분과 같은 이름 = 랜덤 닉네임", bool(re.match(r"^도전자\d{4}$", ev.get("suggestNickname") or "")), ev)
+    check_true("이메일 앞부분과 같은 이름 = 랜덤 닉네임", bool(re.match(r"^도전자\d{3}$", ev.get("suggestNickname") or "")), ev)
     check_true("이메일 앞부분과 같은 이름 = 계정 표시도 가림", s["name"] == "sa***@gmail.com", s["name"])
 
     # 18) SB.cleanNickname — 서버에 올릴 때 이메일이면 '플레이어'

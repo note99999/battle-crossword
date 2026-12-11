@@ -9,6 +9,8 @@ android/ 는 .gitignore 라서 저장소에 없고, `npx cap add android` 가 �
       io.github.note99999.battlecrossword://auth-callback
     외부 브라우저(Custom Tab)에서 로그인이 끝나면 이 주소로 앱이 다시 열린다 (js/sb.js NATIVE_AUTH_URL).
   - AndroidManifest.xml: 세로 고정 (android:screenOrientation="portrait")
+  - res/values/strings.xml: 앱 이름(app_name)을 capacitor.config.json 의 appName 과 맞춘다
+    (앱 이름을 바꾸면 android/ 를 새로 만들었을 때 예전 이름이 남는다)
     판·뜻풀이·입력칸이 세로로 쌓이는 화면이라, 폰을 눕히면 퍼즐판이 화면 아래로 밀려 안 보인다.
   - app/build.gradle: 릴리스 서명 설정 (스토어 업로드용 AAB)
       키 파일 경로·별칭은 android/keystore.properties(git 에 안 올라감)의 storeFile·keyAlias,
@@ -19,11 +21,15 @@ android/ 는 .gitignore 라서 저장소에 없고, `npx cap add android` 가 �
   python3 tools/patch_android.py            android/ 를 고친다 (없으면 건너뜀)
   python3 tools/patch_android.py --check    고칠 게 남았으면 종료 코드 1
 """
+import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
+STRINGS = ROOT / "android" / "app" / "src" / "main" / "res" / "values" / "strings.xml"
+CAP = ROOT / "capacitor.config.json"
 
 SCHEME = "io.github.note99999.battlecrossword"
 HOST = "auth-callback"
@@ -69,6 +75,27 @@ def patch_orientation(text):
     indent = text[line_start:start] if text[line_start:start].strip() == "" else " "
     sep = "\n" + indent if indent != " " else " "
     return text[: start + len(name)] + sep + ORIENT_ATTR + text[start + len(name):]
+
+
+def app_name():
+    """capacitor.config.json 의 appName (사용자에게 보이는 앱 이름)."""
+    try:
+        data = json.loads(CAP.read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+    return str(data.get("appName") or "").strip()
+
+
+def patch_app_name(text, name):
+    """strings.xml 의 <string name="app_name">값</string> 을 name 으로 맞춘다. 같으면 그대로 돌려준다."""
+    if not name:
+        return text
+    m = re.search(r'(<string\s+name="app_name"\s*>)(.*?)(</string>)', text, re.S)
+    if not m:
+        raise ValueError('strings.xml 에 app_name 이 없어요')
+    if m.group(2) == name:
+        return text
+    return text[: m.start(2)] + name + text[m.end(2):]
 
 
 GRADLE = ROOT / "android" / "app" / "build.gradle"
@@ -119,7 +146,11 @@ def main():
         (MANIFEST, patch_manifest, f"로그인 딥링크 {SCHEME}://{HOST}"),
         (MANIFEST, patch_orientation, "세로 고정"),
         (GRADLE, patch_gradle, "릴리스 서명 설정"),
+        (STRINGS, lambda t: patch_app_name(t, app_name()), f"앱 이름 {app_name() or '(capacitor.config.json 없음)'}"),
     ):
+        if not path.exists():
+            print(f"[건너뜀] {path.relative_to(ROOT)} 가 없어요")
+            continue
         text = path.read_text(encoding="utf-8")
         patched = fn(text)
         if patched == text:
