@@ -343,17 +343,34 @@
     });
   }
 
+  const SCREENS = ["Home", "Single", "Lobby", "Online", "Game", "Menu"];
   function showScreen(name) {
-    ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
+    SCREENS.forEach((n) => {
       const el = $("screen" + n);
       el.classList.toggle("hidden", n !== name);
       lockScreenInputs(el, n === name);
     });
+    // 게임 화면에서는 하단 탭바를 숨겨 보드·키보드를 가리지 않게 한다
+    document.body.classList.toggle("in-game", name === "Game");
+    // 탭바는 홈·바로게임·메뉴 화면에 있을 때만 그 칸을 켠다 (대기실·온라인은 들어온 쪽을 그대로 둔다)
+    if (name === "Home") setActiveTab("home");
+    else if (name === "Single") setActiveTab("play");
+    else if (name === "Menu") setActiveTab("menu");
     window.scrollTo(0, 0);
     // 키보드가 올라온 상태로 화면이 바뀌면 새 화면 기준으로 높이·판 크기를 다시 맞춘다
     if (window.BCW_VP) BCW_VP.sync();
     // 배경음악: 게임 화면만 플레이, 나머지(홈·싱글 선택·친구와 대전·대기방)는 로비
     Sound.setBgmScene(name === "Game" ? "play" : "lobby");
+  }
+
+  // 하단 4탭바: 홈 · 바로게임 · 랭킹 · 메뉴
+  function setActiveTab(tab) {
+    document.querySelectorAll("#tabBar .tab").forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
   }
 
   function refreshSoundButtons() {
@@ -1188,6 +1205,15 @@
   function renderHomeRecord() {
     const rec = readRecord();
     $("homeRecord").textContent = `배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+  }
+
+  // 하단 탭바의 메뉴 칸: 닉네임 · 캐릭터 · 로그인 · 안내를 한 화면에 모아 둔 곳
+  function openMenu() {
+    $("nickname").value = Store.get("bcw_name", "");
+    renderProfile();
+    renderAvatarStrip();
+    renderAuth();
+    showScreen("Menu");
   }
 
   function goHome() {
@@ -4793,6 +4819,33 @@
   $("inviteBtn").addEventListener("click", invite);
   $("kakaoInviteBtn").addEventListener("click", inviteKakao);
   $("homeShareBtn").addEventListener("click", shareHome);
+
+  // 하단 4탭바: 누를 때마다 기존 버튼과 같은 선택음(SFX)을 낸다
+  $("tabBar").addEventListener("click", (e) => {
+    const btn = e.target.closest(".tab");
+    if (!btn) return;
+    const tab = btn.dataset.tab;
+    Sound.play("select");
+    if (tab === "home") return goHome();
+    if (tab === "rank") return openRanking();
+    // 바로게임 · 메뉴는 진행 중인 판·방이 있으면 먼저 정리하고 그 화면으로 간다
+    const leaving = $("screenGame").classList.contains("hidden") && $("screenOnline").classList.contains("hidden") && $("screenLobby").classList.contains("hidden");
+    if (!leaving) goHome();
+    if (tab === "play") return showScreen("Single");
+    if (tab === "menu") return openMenu();
+  });
+
+  // 바로게임: 빠른 대전(랜덤 매칭) / 친구와 방 만들기로 바로 들어간다
+  $("quickPlayBtn").addEventListener("click", () => {
+    Sound.play("select");
+    openOnline();
+    setOnlineTab("quick");
+    quickMatch();
+  });
+  $("friendPlayBtn").addEventListener("click", () => {
+    Sound.play("select");
+    openOnline();
+  });
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
