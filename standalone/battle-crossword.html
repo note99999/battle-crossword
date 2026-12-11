@@ -3441,7 +3441,7 @@ AI 대결</span>
             <button type="button" data-rmode="team22">2:2 팀전</button>
           </div>
           <button class="primary-btn" id="createRoomBtn" type="button">방 만들기</button>
-          <button class="kakao-share-btn small" id="entryShareBtn" type="button">카톡으로 게임 링크 공유</button>
+          <button class="kakao-share-btn small kakao-line" id="entryShareBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 게임 링크 공유</button>
         </div>
         <div class="card">
           <div class="card-label">코드로 입장</div>
@@ -3459,7 +3459,7 @@ AI 대결</span>
       <div class="card room-code-card">
         <div class="card-label">방 코드</div>
         <div class="room-code" id="roomCode">-----</div>
-        <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">카톡으로 초대하기</button>
+        <button class="kakao-share-btn kakao-line" id="kakaoInviteBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 초대하기</button>
         <button class="invite-btn" id="inviteBtn" type="button">링크 복사 · 다른 앱으로 보내기</button>
         <div class="invite-url" id="inviteUrl"></div>
         <label class="public-toggle hidden" id="publicToggleWrap">
@@ -8860,6 +8860,10 @@ class BotRunner {
 })();
 
 
+/* 캐릭터 아바타 픽셀 그림 (24×24) — tools/gen_avatars.py 가 만든 파일, 손으로 고치지 말 것 */
+window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbbabbbcbbabbba....","...abbbbbbbbcbbbbbbba...","..abbbbbbbbcccbbbbbbba..","..abbbcbddbbcbbbbcbbba..","..abbbcdbbbbbbbbbcbbba..","..abbbdbbbeeeebbbbbbba..","..aebbbbbeeeeeebbbbbea..","..aeebbbffffffffbbbeea..",".aeeeeffgffffffgffeeeea.",".aeeeffgggfggfgggffeeea.",".aefefggggggggggggfefea.",".aeffgghagggggghaggffea.",".aeefggaaggggggaaggfeea.",".aeefggaiggggggaiggfeea.",".aeefjjggggggggggjjfeea.","..aefgggggaggagggggfea..","..aeefkggggllggggkfeea..","...aeefkggggggggkfeea...","....aeeffggggggffeea....",".....aeeeeffffeeeea.....",".....aeeeeeffeeeeea.....",".....aeeeeeddeeeeea.....",".....aeeeeeeeeeeeea....."],"pal":{"a":"#2a1a3a","b":"#3fa64a","c":"#b8ec86","d":"#f1fdd0","e":"#c9f08c","f":"#79c34a","g":"#ffe3c8","h":"#ffffff","i":"#5b4a7a","j":"#ff8fab","k":"#f6c7a0","l":"#c2415d"}},"mu":{"rows":[".....abbbbccdcbbbba.....",".....abbdbccdcbbdba.....",".....abbbbccccbbbba.....",".....abbbbccccbbbba.....",".....abbeefccfbbbba.....","....afbebbffffbbbbfa....","...affebbffffffbbfffa...","..affffffffffffffffffa..","..afffffggggggggfffffa..",".affffgghgggggghggffffa.",".afffgghhhghhghhhggfffa.",".afffghhhhhhhhhhhhgfffa.",".affghheahhhhhheahhgffa.",".afighhaahhhhhhaahhgifa.",".affghhajhhhhhhajhhgffa.",".affgkkhhhhhhhhhhkkgffa.","..afghhhhhahhahhhhhgfa..","..afiglhhhhmmhhhhlgifa..","...affglhhhhhhhhlgffa...","....affgghhhhhhggffa....",".....affffggggffffa.....",".....afffffggfffffa.....",".....afffffeefffffa.....",".....affffffffffffa....."],"pal":{"a":"#2a1a3a","b":"#4ccb5a","c":"#238a3a","d":"#8ee07a","e":"#ffffff","f":"#f4f7fb","g":"#c5cfdd","h":"#ffe3c8","i":"#f2a7c3","j":"#5b4a7a","k":"#ff8fab","l":"#f6c7a0","m":"#c2415d"}},"frog":{"rows":[".....aaa........aaa.....","....abbba......abbba....","...abcccbaaaaaabcccba...","..abccaccbbbbbbccaccba..","..abccaaddbbbbbccaacba..","..abbcadbbbbbbbbcacbba..","...abbdbbbbbbbbbbbbba...","..abbbbbbbbbbbbbbbbbba..","..abbbbbeeeeeeeebbbbba..",".abbbbeefeeeeeefeebbbba.",".abbbeefffeffefffeebbba.",".abbbeffffffffffffebbba.",".abbeffcaffffffcaffebba.",".abbeffaaffffffaaffebba.",".abbeffagffffffagffebba.",".abbehhffffffffffhhebba.","..abefffffaffafffffeba..","..abbeiffffjjffffiebba..","...abbeiffffffffiebba...","....abbeeffffffeebba....",".....abbbbeeeebbbba.....",".....abbbbbeebbbbba.....",".....abbbbbddbbbbba.....",".....abbbbbbbbbbbba....."],"pal":{"a":"#2a1a3a","b":"#5ccf4a","c":"#ffffff","d":"#a7ef7a","e":"#2f8f2d","f":"#ffe3c8","g":"#5b4a7a","h":"#ff8fab","i":"#f6c7a0","j":"#c2415d"}},"chick":{"rows":["...........aba..........","..........accca.........",".........accccca........",".......aaccccccaa.......",".....aacbbcccccccaa.....","....accbccccccccccca....","...accbccccddccccccca...","..acccccccddddccccccca..","..accccceeeeeeeeccccca..",".acccceefeeeeeefeecccca.",".accceefffeffefffeeccca.",".accceffffffffffffeccca.",".acceffgaffffffgaffecca.",".acceffaaffffffaaffecca.",".acceffahffffffahffecca.",".acceiiffffffffffiiecca.","..acefffffaffafffffeca..","..accejffffkkffffjecca..","...accejffffffffjecca...","....acceeffffffeecca....","...aeecccceeeecccceea...","...aeaccccceecccccaea...","....aacccccbbcccccaa....",".....acccccccccccca....."],"pal":{"a":"#2a1a3a","b":"#fff3a0","c":"#ffd23f","d":"#ff8a1f","e":"#e8a317","f":"#ffe3c8","g":"#ffffff","h":"#5b4a7a","i":"#ff8fab","j":"#f6c7a0","k":"#c2415d"}},"rabbit":{"rows":[".....abbba....abbba.....",".....abcba....abcba.....",".....abcbaaaaaabcba.....",".....abcbbbbbbbbcba.....",".....abcddbbbbbbcba.....","....abbdbbbbbbbbbbba....","...abbdbbbbbbbbbbbbba...","..abbbbbbbbbbbbbbbbbba..","..abbbbbeeeeeeeebbbbba..",".abbbbeefeeeeeefeebbbba.",".abbbeefffeffefffeebbba.",".abbbeffffffffffffebbba.",".abbeffdaffffffdaffebba.",".abbeffaaffffffaaffebba.",".abbeffagffffffagffebba.",".abbehhffffffffffhhebba.","..abefffffaffafffffeba..","..abbeiffffjjffffiebba..","...abbeiffffffffiebba...","....abbeeffffffeebba....",".....abbbbeeeebbbba.....",".....abbbbbeebbbbba.....",".....abbbbbddbbbbba.....",".....abbbbbbbbbbbba....."],"pal":{"a":"#2a1a3a","b":"#f8f4ff","c":"#ffb3cf","d":"#ffffff","e":"#cfc5e6","f":"#ffe3c8","g":"#5b4a7a","h":"#ff8fab","i":"#f6c7a0","j":"#c2415d"}},"cat":{"rows":["........................","...aaaaa........aaaaa...","..abbbbbaaaaaaaabbbbba..","..abbbbaabbbbbbaabbbba..","..abcbabddbeebbbbabcba..","..abccbdbebeebebbbccba..","..abbbdbebbbbbbebbbbba..","..abbbbbbbbbbbbbbbbbba..","..abbbbbffffffffbbbbba..",".abbbbffgffffffgffbbbba.",".abbbffgggfggfgggffbbba.",".abbbfggggggggggggfbbba.",".abeegghagggggghaggeeba.",".abbfggaaggggggaaggfbba.",".abbfggaiggggggaiggfbba.",".abafjjggggggggggjjfaba.","..abagggggaggagggggaba..","..abbfkggggllggggkfbba..","..aebbfkggggggggkfbbea..","...aabbffggggggffbbaa...",".....abbbbffffbbbba.....",".....abbbbbffbbbbba.....",".....abbbbbddbbbbba.....",".....abbbbbbbbbbbba....."],"pal":{"a":"#2a1a3a","b":"#aab3c6","c":"#ffb3cf","d":"#dfe4ee","e":"#5a6480","f":"#6f7a94","g":"#ffe3c8","h":"#ffffff","i":"#5b4a7a","j":"#ff8fab","k":"#f6c7a0","l":"#c2415d"}},"panda":{"rows":["....aa............aa....","...abba..........abba...","..abbbba.aaaaaa.abbbba..",".abbbbbbaccccccabbbbbba.",".abbbbbbddccccccbbbbbba.",".abbbbbdccccccccbbbbbba.","..abbbdccccccccccbbbba..","..acbbccccccccccccbbca..","..accccceeeeeeeeccccca..",".acccceedeeeeeedeecccca.",".accceedddeddedddeeccca.",".acccebbbbddddbbbbeccca.",".accedbdabddddbdabdecca.",".accedbadbddddbadbdecca.",".accedbaabddddbaabdecca.",".accefbbbbdbbdbbbbfecca.","..acedddddaddadddddeca..","..accegddddhhddddgecca..","...accegddddddddgecca...","....acceeddddddeecca....","....abcccceeeeccccba....","....abbcccceeccccbba....",".....acccccddccccca.....",".....acccccccccccca....."],"pal":{"a":"#2a1a3a","b":"#2b2d3a","c":"#f7f8fb","d":"#ffffff","e":"#c9cfdb","f":"#ff8fab","g":"#f6c7a0","h":"#c2415d"}},"fox":{"rows":["..aaaaaa........aaaaaa..",".abccccca......acccccba.",".abbccca.aaaaaa.acccbba.",".accccaaaccccccaaacccca.",".acdcaaceecccccccaacdca.",".acddccecccccccccccddca.",".acaccecccccccccccccaca.","..acccccccccccccccccca..","..acccccffffffffccccca..",".accccffgffffffgffcccca.",".acccffgggfggfgggffccca.",".acccfggggggggggggfccca.",".accfgghagggggghaggfcca.",".accfggaaggggggaaggfcca.",".accfggaiggggggaiggfcca.",".accfjjggggggggggjjfcca.","..acfgggggaggagggggfca..","..accfkggggllggggkfcca..","...accfkggggggggkfcca...","....accffddddddffcca....",".....accccddddcccca.....",".....accccdffdcccca.....",".....accccdeedcccca.....",".....acccccccccccca....."],"pal":{"a":"#2a1a3a","b":"#3a2216","c":"#ff7b2e","d":"#fff1dc","e":"#ffb37a","f":"#c4501a","g":"#ffe3c8","h":"#ffffff","i":"#5b4a7a","j":"#ff8fab","k":"#f6c7a0","l":"#c2415d"}}};
+
+
 (function () {
   "use strict";
 
@@ -8923,13 +8927,16 @@ class BotRunner {
     { name: "블루팀", colors: ["#3182f6", "#06b6d4"] },
     { name: "레드팀", colors: ["#f04452", "#f97316"] },
   ];
+  // CPU 상대: 픽셀 캐릭터(AVATARS id)를 하나씩 쓴다
   const BOT_PROFILES = [
-    { name: "번개", avatar: "⚡" },
-    { name: "거북", avatar: "🐢" },
-    { name: "올빼미", avatar: "🦉" },
-    { name: "여우", avatar: "🦊" },
-    { name: "판다", avatar: "🐼" },
-    { name: "호랑이", avatar: "🐯" },
+    { name: "개굴", avatar: "frog" },
+    { name: "삐약", avatar: "chick" },
+    { name: "깡총", avatar: "rabbit" },
+    { name: "냥냥", avatar: "cat" },
+    { name: "판다", avatar: "panda" },
+    { name: "여우", avatar: "fox" },
+    { name: "배추", avatar: "baechu" },
+    { name: "무무", avatar: "mu" },
   ];
 
   // ---------- 캐릭터 아바타 & 계급 ----------
@@ -8976,6 +8983,29 @@ class BotRunner {
       svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 22l2-12 10 6z" fill="#f97316"/><path d="M37 22l-2-12-10 6z" fill="#f97316"/><path d="M13 21l1.5-8 7 4z" fill="#fde68a"/><path d="M35 21l-1.5-8-7 4z" fill="#fde68a"/><circle cx="24" cy="29" r="13.5" fill="#fb923c"/><path d="M24 24c-5 0-9 3.6-9 8.5 0 5.3 4 8.5 9 8.5s9-3.2 9-8.5c0-4.9-4-8.5-9-8.5z" fill="#fff7ed"/><circle cx="19" cy="27" r="1.7" fill="#431407"/><circle cx="29" cy="27" r="1.7" fill="#431407"/><path d="M22.5 33h3l-1.5 2z" fill="#431407"/><path d="M24 34.5q-2 1.6-3.5 0M24 34.5q2 1.6 3.5 0" stroke="#431407" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
     },
   ];
+
+  // 캐릭터 그림: js/avatars.js (tools/gen_avatars.py 가 만든 24×24 픽셀 · 동물 후드 꼬마)가 있으면 그걸로 바꿔 그린다.
+  // id 는 그대로라 예전에 고른 캐릭터가 이어진다. 파일이 없으면 위의 옛 SVG 를 쓴다
+  (function usePixelAvatars() {
+    const pix = window.BCW_AVATAR_PIX || {};
+    AVATARS.forEach((a) => {
+      const d = pix[a.id];
+      if (!d || !Array.isArray(d.rows) || !d.rows.length) return;
+      let rects = "";
+      d.rows.forEach((row, y) => {
+        // 같은 색이 가로로 이어지면 한 칸으로 묶어 <rect> 수를 줄인다
+        let x = 0;
+        while (x < row.length) {
+          const ch = row[x];
+          let w = 1;
+          while (x + w < row.length && row[x + w] === ch) w++;
+          if (ch !== "." && d.pal[ch]) rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${d.pal[ch]}"/>`;
+          x += w;
+        }
+      });
+      a.svg = `<svg class="px-av" viewBox="0 0 ${d.rows[0].length} ${d.rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    });
+  })();
 
   // 계급: 누적 점수 + 클리어×100 + 배틀 승×300 (명성) 기준
   const RANKS = ["새싹", "입문", "초보I", "초보II", "중수I", "중수II", "고수I", "고수II", "달인", "영웅", "전설"];
@@ -9959,9 +9989,19 @@ class BotRunner {
     }
     noteEl.textContent = `RP = 누적 점수 + 클리어×100 + 배틀 승×300${total ? ` · 참가자 ${total.toLocaleString()}명` : ""}`;
   }
-  // 내 아바타는 SVG, CPU·예전 온라인 참가자는 이모지 그대로 보여준다
+  // 캐릭터는 모두 픽셀 그림 (이모지로 온 것도 픽셀 캐릭터로 바꿔 그린다)
+  // 예전 버전·다른 기기에서 온 이모지 캐릭터도 픽셀 캐릭터로 바꿔 보여준다
+  const EMOJI_AVATAR = { "🐸": "frog", "🐥": "chick", "🐤": "chick", "🐰": "rabbit", "🐱": "cat", "🐼": "panda", "🦊": "fox", "🥬": "baechu" };
+  function pixAvatarFor(v) {
+    if (!v) return null;
+    if (EMOJI_AVATAR[v]) return avatarById(EMOJI_AVATAR[v]);
+    // 그 밖의 이모지(🐯 🐻 😎 🤖 …)는 글자 코드로 캐릭터 하나를 고정해 고른다
+    let h = 0;
+    for (const ch of String(v)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return AVATARS[h % AVATARS.length];
+  }
   function avatarHtml(p, cls = "") {
-    const a = avatarById(p && p.avatar);
+    const a = avatarById(p && p.avatar) || pixAvatarFor(p && p.avatar);
     if (a) return `<span class="avatar-badge ${cls}" title="${esc(a.name)}">${a.svg}</span>`;
     return `<span class="avatar-emoji">${esc((p && p.avatar) || "🙂")}</span>`;
   }
@@ -10141,7 +10181,9 @@ class BotRunner {
   // ---------- 대기실 ----------
   function buildPlayers(mode) {
     const cfg = MODES[mode];
-    const profiles = shuffle([...BOT_PROFILES]);
+    // 내 캐릭터와 같은 CPU 는 빼서 누가 누군지 헷갈리지 않게
+    const mine = readProfile().avatar;
+    const profiles = shuffle(BOT_PROFILES.filter((b) => b.avatar !== mine));
     return cfg.teams.map((team, i) => {
       const idxInTeam = cfg.teams.slice(0, i).filter((t) => t === team).length;
       const color = cfg.teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i];
@@ -13795,7 +13837,7 @@ class BotRunner {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("profileSheet").classList.contains("hidden")) closeProfileSheet();
   });
-  $("homeShareBtn").querySelector(".kakao-ico").innerHTML = pixIcon("talk");
+  document.querySelectorAll(".kakao-ico").forEach((el) => (el.innerHTML = pixIcon("talk")));
   document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
