@@ -1170,6 +1170,9 @@
   function openProfileSheet() {
     renderProfile();
     renderAvatarStrip();
+    clearTimeout(savedTimer);
+    $("profileSaved").textContent = SAVED_HINT;
+    $("profileSaved").classList.remove("on");
     $("profileSheet").classList.remove("hidden");
   }
   function closeProfileSheet() {
@@ -1177,6 +1180,20 @@
     // 고치다 만 닉네임은 닫을 때 확정한다 (change 이벤트가 안 날 수도 있어서)
     if (document.activeElement === el) el.blur();
     $("profileSheet").classList.add("hidden");
+  }
+  // 내 정보 창의 저장 표시: 저장되면 초록 ✓ 로 잠깐 바뀌었다가 안내 문구로 돌아간다
+  const SAVED_HINT = "닉네임 · 캐릭터는 바꾸면 바로 저장돼요";
+  let savedTimer = 0;
+  function flashSaved(text) {
+    const el = $("profileSaved");
+    if (!el) return;
+    clearTimeout(savedTimer);
+    el.textContent = text;
+    el.classList.add("on");
+    savedTimer = setTimeout(() => {
+      el.textContent = SAVED_HINT;
+      el.classList.remove("on");
+    }, 2200);
   }
   function renderAvatarStrip() {
     const cur = readProfile().avatar;
@@ -1198,6 +1215,7 @@
         renderAvatarStrip();
         updateMyAvatar();
         pushCloud(300);
+        flashSaved(`✓ 캐릭터 '${a.name}' 저장됐어요`);
       };
       el.appendChild(b);
     });
@@ -4965,6 +4983,7 @@
     openProfileSheet();
   });
   $("profileSheetClose").addEventListener("click", closeProfileSheet);
+  $("profileSheetDone").addEventListener("click", closeProfileSheet);
   $("profileSheet").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) closeProfileSheet();
   });
@@ -4975,7 +4994,12 @@
   document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
-  $("nickname").addEventListener("change", (e) => finishNameInput(e.target));
+  $("nickname").addEventListener("change", (e) => {
+    finishNameInput(e.target);
+    // 고친 이름이 그대로 저장돼 있으면 저장 표시
+    const v = String(e.target.value || "").trim();
+    if (v && v === (Store.get("bcw_name", "") || "")) flashSaved(`✓ 닉네임 '${v}' 저장됐어요`);
+  });
 
   document.querySelectorAll("#levelSeg button").forEach((btn) =>
     btn.addEventListener("click", () => {
