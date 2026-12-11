@@ -25,7 +25,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-startup-image" href="assets/splash.png">
-  <meta name="theme-color" content="#0f141c">
+  <meta name="theme-color" content="#17171c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -33,7 +33,8 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/style.css?v=20261210e">
+  <link rel="stylesheet" href="css/fonts.css?v=20261211a">
+  <link rel="stylesheet" href="css/style.css?v=20261211a">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -42,15 +43,14 @@
   <!-- ===== 홈 ===== -->
   <section class="screen" id="screenHome">
     <div class="home-top">
-      <button class="rank-btn" id="rankBtn" type="button" aria-label="랭킹 보기">🏆 랭킹</button>
+      <button class="rank-btn" id="rankBtn" type="button" aria-label="랭킹 보기">랭킹</button>
       <div class="sound-group">
-        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
-        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </div>
 
     <div class="hero">
-      <div class="hero-badge">⚔️ BATTLE</div>
       <h1 class="hero-title"><span class="accent">배틀</span><br>가로세로 낱말맞추기</h1>
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
@@ -81,20 +81,17 @@
     <div class="mode-grid home-2btn">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
       <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
-        <span class="mode-icon">📅</span>
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
         <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 판으로 기록 겨루기</span>
-        <span class="daily-streak hidden" id="dailyStreak">🔥 1일</span>
+        <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
       <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
-        <span class="mode-icon">🧩</span>
         <span class="mode-name">싱글 모드</span>
         <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
       </button>
       <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#3b82f6">
-        <span class="mode-icon">🌐</span>
         <span class="mode-name">온라인 대전</span>
-        <span class="mode-desc">⚡ 빠른 대전(랜덤 매칭)<br>🤝 친구와 방 만들기 · 코드 입장</span>
+        <span class="mode-desc">빠른 대전(랜덤 매칭)<br>친구와 방 만들기 · 코드 입장</span>
       </button>
     </div>
 
@@ -103,7 +100,7 @@
     <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
     <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">💬 카톡으로 공유</button>
+    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">카톡으로 공유</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -119,31 +116,27 @@
   <section class="screen hidden" id="screenSingle">
     <header class="bar">
       <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
-      <h2>🧩 싱글 모드</h2>
+      <h2>싱글 모드</h2>
       <div class="sound-group">
-        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
-        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header>
 
     <div class="mode-grid">
       <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
-        <span class="mode-icon">⏱</span>
         <span class="mode-name">3분 타임어택</span>
         <span class="mode-desc">혼자서 3분 동안 최대한 많은 판을 CLEAR!<br>끝나면 클리어 횟수와 총점이 나와요</span>
       </button>
       <button class="mode-card" data-smode="duel" type="button" style="--mc:#ef4444">
-        <span class="mode-icon">⚔️</span>
         <span class="mode-name">AI 1:1</span>
         <span class="mode-desc">AI와 붙는<br>정면 승부</span>
       </button>
       <button class="mode-card" data-smode="ffa4" type="button" style="--mc:#f59e0b">
-        <span class="mode-icon">👑</span>
         <span class="mode-name">AI 1:1:1:1</span>
         <span class="mode-desc">AI 3명과 4인 개인전<br>최후의 1등은?</span>
       </button>
       <button class="mode-card wide" data-smode="team22" type="button" style="--mc:#3b82f6">
-        <span class="mode-icon">🤝</span>
         <span class="mode-name">AI 2:2 팀전</span>
         <span class="mode-desc">AI 동료와 힘을 합치는 팀 대결</span>
       </button>
@@ -160,10 +153,10 @@
   <section class="screen hidden" id="screenOnline">
     <header class="bar">
       <button class="icon-btn" id="onlineBack" type="button" aria-label="홈으로">←</button>
-      <h2>🌐 온라인 대전</h2>
+      <h2>온라인 대전</h2>
       <div class="sound-group">
-        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
-        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header>
 
@@ -177,12 +170,10 @@
       <!-- 두 갈래를 한눈에: 누르면 아래 내용이 바뀐다 -->
       <div class="omode" id="onlineModeTabs" role="group" aria-label="온라인 대전 방식">
         <button class="omode-card" data-omode="quick" type="button" aria-pressed="false">
-          <span class="omode-icon">⚡</span>
           <span class="omode-name">빠른 대전</span>
           <span class="omode-desc">랜덤 매칭</span>
         </button>
         <button class="omode-card" data-omode="friend" type="button" aria-pressed="true">
-          <span class="omode-icon">🤝</span>
           <span class="omode-name">친구와 대전</span>
           <span class="omode-desc">방 만들기 · 코드 입장</span>
         </button>
@@ -190,9 +181,9 @@
 
       <!-- ⚡ 빠른 대전: 열린 공개 방에 바로 들어가고, 없으면 공개 방을 만든다 (15초 뒤 빈자리 AI) -->
       <div class="card hidden" id="panelQuick">
-        <div class="card-label">⚡ 빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
+        <div class="card-label">빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
         <p class="online-help small">랜덤 매칭 — 지금 열린 공개 방에 바로 들어가요. 열린 방이 없으면 공개 방을 만들고, 15초 뒤엔 빈자리를 AI로 채워 시작할 수 있어요.</p>
-        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">⚡ 빠른 대전 시작</button>
+        <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">빠른 대전 시작</button>
         <div class="open-rooms" id="openRooms"></div>
         <p class="online-help small">공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
       </div>
@@ -200,18 +191,18 @@
       <!-- 🤝 친구와 대전: 방을 만들어 카톡으로 초대 / 친구가 준 5자리 코드로 입장 -->
       <div class="stack" id="panelFriend">
         <div class="card">
-          <div class="card-label">🤝 방 만들기</div>
+          <div class="card-label">방 만들기</div>
           <p class="online-help">방식을 고르고 방을 만들면 카톡으로 초대 링크를 보낼 수 있어요.</p>
           <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
             <button type="button" data-rmode="duel">1:1</button>
             <button type="button" data-rmode="ffa">1:1:1:1</button>
             <button type="button" data-rmode="team22">2:2 팀전</button>
           </div>
-          <button class="primary-btn" id="createRoomBtn" type="button">🏠 방 만들기</button>
-          <button class="kakao-share-btn small" id="entryShareBtn" type="button">💬 카톡으로 게임 링크 공유</button>
+          <button class="primary-btn" id="createRoomBtn" type="button">방 만들기</button>
+          <button class="kakao-share-btn small" id="entryShareBtn" type="button">카톡으로 게임 링크 공유</button>
         </div>
         <div class="card">
-          <div class="card-label">🔑 코드로 입장</div>
+          <div class="card-label">코드로 입장</div>
           <p class="online-help small">친구가 알려 준 방 코드 5자리를 넣으면 그 방으로 들어가요.</p>
           <form class="join-row" id="joinForm">
             <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -226,14 +217,14 @@
       <div class="card room-code-card">
         <div class="card-label">방 코드</div>
         <div class="room-code" id="roomCode">-----</div>
-        <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">💬 카톡으로 초대하기</button>
-        <button class="invite-btn" id="inviteBtn" type="button">🔗 링크 복사 · 다른 앱으로 보내기</button>
+        <button class="kakao-share-btn" id="kakaoInviteBtn" type="button">카톡으로 초대하기</button>
+        <button class="invite-btn" id="inviteBtn" type="button">링크 복사 · 다른 앱으로 보내기</button>
         <div class="invite-url" id="inviteUrl"></div>
         <label class="public-toggle hidden" id="publicToggleWrap">
           <input type="checkbox" id="publicToggle">
-          <span>🌍 공개 방 — 빠른 대전에서 아무나 들어올 수 있게</span>
+          <span>공개 방 — 빠른 대전에서 아무나 들어올 수 있게</span>
         </label>
-        <div class="public-tag hidden" id="publicTag">🌍 공개 방</div>
+        <div class="public-tag hidden" id="publicTag">공개 방</div>
       </div>
       <div class="card">
         <div class="card-label">주제 <span class="label-note" id="themeNote"></span></div>
@@ -255,7 +246,7 @@
       <!-- 빠른 대전: 15초가 지나도 정원이 안 차면 빈자리를 AI로 채워 바로 시작 -->
       <div class="ai-fill hidden" id="roomAiFill">
         <p class="ai-fill-note" id="roomAiFillNote"></p>
-        <button class="primary-btn ai-fill-btn hidden" id="roomAiFillBtn" type="button">🤖 빈자리 AI 채워서 바로 시작</button>
+        <button class="primary-btn ai-fill-btn hidden" id="roomAiFillBtn" type="button">빈자리 AI 채워서 바로 시작</button>
       </div>
       <button class="primary-btn" id="roomStart" type="button">시작!</button>
       <p class="online-wait hidden" id="roomWait"></p>
@@ -270,8 +261,8 @@
       <button class="icon-btn" id="lobbyBack" type="button" aria-label="홈으로">←</button>
       <h2 id="lobbyTitle">1:1 배틀</h2>
       <div class="sound-group">
-        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
-        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header>
 
@@ -317,32 +308,32 @@
       <button class="icon-btn" id="gameBack" type="button" aria-label="홈으로">←</button>
       <h2 id="gameTitle">싱글</h2>
       <div class="sound-group">
-        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true">🎵</button>
-        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
+        <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header>
 
     <!-- 싱글 전용 -->
     <div id="singleHeader" class="header-stack">
       <div class="seg seg2 single-mode-seg" id="singleModeSeg">
-        <button type="button" data-smode="free">🧩 자유</button>
-        <button type="button" data-smode="race">⏱ 3분 타임어택</button>
+        <button type="button" data-smode="free">자유</button>
+        <button type="button" data-smode="race">3분 타임어택</button>
       </div>
       <div class="stats-row" id="singleStatsRow">
-        <span class="stat-pill">⭐ <b id="solvedCount">0/0</b></span>
-        <span class="stat-pill">🧩 푼 퍼즐 <b id="clearedCount">0개</b></span>
+        <span class="stat-pill">맞힌 단어 <b id="solvedCount">0/0</b></span>
+        <span class="stat-pill">푼 퍼즐 <b id="clearedCount">0개</b></span>
       </div>
       <div class="theme-chips" id="stageTabs" aria-label="주제 고르기"></div>
       <div class="race-hud hidden" id="dailyHud">
         <div class="timer" id="dailyTimer">0:00</div>
-        <span class="race-pill">⭐ <b id="dailySolved">0/0</b></span>
-        <span class="race-pill">💡 <b id="dailyHints">0</b></span>
+        <span class="race-pill">맞힘 <b id="dailySolved">0/0</b></span>
+        <span class="race-pill">힌트 <b id="dailyHints">0</b></span>
       </div>
       <div class="race-hud hidden" id="raceHud">
         <div class="timer" id="raceTimer">3:00</div>
         <span class="race-pill"><b id="raceRound">1</b>라운드</span>
-        <span class="race-pill clear">🏁 클리어 <b id="raceClear">0</b></span>
-        <span class="race-pill score">⭐ <b id="raceScore">0</b></span>
+        <span class="race-pill clear">클리어 <b id="raceClear">0</b></span>
+        <span class="race-pill score">점수 <b id="raceScore">0</b></span>
       </div>
     </div>
 
@@ -352,7 +343,7 @@
         <div class="timer" id="timer">3:00</div>
         <div class="battle-rounds" id="battleRoundHud">
           <span class="race-pill"><b id="battleRound">1</b>라운드</span>
-          <span class="race-pill clear">🏁 클리어 <b id="battleClears">0</b></span>
+          <span class="race-pill clear">클리어 <b id="battleClears">0</b></span>
         </div>
         <!-- 친구와 대전: 이모지 반응 -->
         <button class="emote-toggle hidden" id="emoteToggle" type="button" aria-label="이모지 반응 보내기">😀</button>
@@ -374,7 +365,7 @@
         <div class="clue-desc" id="clueText"></div>
       </div>
       <button class="dir-toggle-btn" id="dirBtn" type="button">
-        <span id="dirIcon">↔️</span> <span id="dirText">방향 전환</span>
+        <span id="dirText">방향 전환</span>
       </button>
     </div>
 
@@ -387,9 +378,9 @@
         <button class="submit-btn" id="submitBtn" type="submit">확인</button>
       </form>
       <div class="answer-tools">
-        <button class="action-btn hint-btn" id="hintBtn" type="button">💡 힌트</button>
+        <button class="action-btn hint-btn" id="hintBtn" type="button">힌트</button>
         <button class="action-btn" id="skipBtn" type="button">다음 단어 ›</button>
-        <button class="action-btn" id="resetBtn" type="button">🎲 새 퍼즐</button>
+        <button class="action-btn" id="resetBtn" type="button">새 퍼즐</button>
       </div>
     </div>
 
@@ -401,16 +392,16 @@
     <!-- 전체 힌트 목록 -->
     <div class="clues-drawer">
       <div class="drawer-header" id="drawerHeader">
-        <span>📖 전체 뜻풀이 목록</span>
+        <span>전체 뜻풀이 목록</span>
         <span id="drawerArrow">▼</span>
       </div>
       <div class="clues-lists" id="cluesList">
         <div class="clue-col">
-          <h3>➡️ 가로 열쇠</h3>
+          <h3>가로 열쇠</h3>
           <div id="acrossClues"></div>
         </div>
         <div class="clue-col">
-          <h3>⬇️ 세로 열쇠</h3>
+          <h3>세로 열쇠</h3>
           <div id="downClues"></div>
         </div>
       </div>
@@ -456,7 +447,7 @@
   <div class="modal-overlay rank-overlay" id="rankModal" role="dialog" aria-label="랭킹">
     <div class="modal-card rank-card">
       <div class="rank-head">
-        <div class="rank-head-title">🏆 랭킹</div>
+        <div class="rank-head-title">랭킹</div>
         <button class="rank-close" id="rankClose" type="button" aria-label="닫기">✕</button>
       </div>
       <div class="rank-me" id="rankMe"></div>
@@ -489,6 +480,6 @@
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261210h"></script>
+  <script src="js/app.js?v=20261211a"></script>
 </body>
 </html>

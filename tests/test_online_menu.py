@@ -45,7 +45,7 @@ def main():
     check("홈 카드는 그대로 두 개짜리 큰 카드", 'class="mode-grid home-2btn"' in INDEX)
 
     # ---------- 온라인 대전 화면 ----------
-    check("온라인 화면 제목", "<h2>🌐 온라인 대전</h2>" in INDEX)
+    check("온라인 화면 제목 (이모지 없이)", "<h2>온라인 대전</h2>" in INDEX)
     check("두 갈래 카드 묶음", 'id="onlineModeTabs"' in INDEX and INDEX.count('data-omode="') == 2)
     check(
         "갈래 이름·설명",
@@ -58,8 +58,8 @@ def main():
     )
     check("두 패널이 따로 있고 빠른 대전 패널은 처음에 숨김", 'class="card hidden" id="panelQuick"' in INDEX and 'class="stack" id="panelFriend"' in INDEX)
     check(
-        "Tossface 이모지 그대로 (⚡ · 🤝)",
-        '<span class="omode-icon">⚡</span>' in INDEX and '<span class="omode-icon">🤝</span>' in INDEX,
+        "갈래 카드에 이모지 아이콘을 두지 않는다",
+        'class="omode-icon"' not in INDEX,
     )
 
     # ---------- 기존 기능이 그대로 있는지 ----------
@@ -94,8 +94,8 @@ def main():
     check("두꺼운 색 띠·군더더기 점 없이", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")] and "::after" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")])
 
     # ---------- 캐시 버스터 · 앱 사본 ----------
-    check("style.css 캐시 버스터", "css/style.css?v=20261210e" in INDEX and "css/style.css?v=20261210e" in WWW)
-    check("app.js 캐시 버스터", "js/app.js?v=20261210h" in INDEX and "js/app.js?v=20261210h" in WWW)
+    check("style.css 캐시 버스터", "css/style.css?v=20261211a" in INDEX and "css/style.css?v=20261211a" in WWW)
+    check("app.js 캐시 버스터", "js/app.js?v=20261211a" in INDEX and "js/app.js?v=20261211a" in WWW)
     check("www 사본에도 새 메뉴", 'id="onlineModeTabs"' in WWW and "온라인 대전" in WWW)
 
     # ---------- 문서 ----------

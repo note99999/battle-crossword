@@ -640,3 +640,10 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - 결과 창 `📋 복사` → `📋 결과 복사`. 홈 `카카오로 저장`·`Google로 저장` → `카카오 로그인`·`Google 로그인`, 안내 문구도 "로그인하면 내 점수·전적이 계정에 저장돼요"로 바꿨다 (`guide.html` 포함).
   - 시험: quickjs 없이 도는 5개(`test_android_patch`·`test_online_menu`·`test_privacy_policy`·`test_server_sql`·`test_share_card_ui`) 통과, `standalone/battle-crossword.html` 재생성.
 - 2026-12-10 **온라인 대전 첫 화면을 친구와 대전으로** (`app.js?v=20261210h`): 빠른 대전 패널은 내용이 적어 첫 화면이 휑해 보여서, 들어오면 항상 `🤝 친구와 대전`(방 만들기·코드 입장)이 먼저 보이고 `⚡ 빠른 대전` 카드를 누르면 빠른 대전 패널로 바뀐다. 카드 순서는 그대로.
+- 2026-12-11 **"AI 티" 걷어내기: 이모지·테두리·강조색 정리, 글꼴 교체** (`style.css?v=20261211a`, `app.js?v=20261211a`, `fonts.css?v=20261211a`, `pages.css?v=20261211a`):
+  - **이모지**: 버튼·제목·안내문·토스트·알약에 붙어 있던 이모지를 걷어냈다 (`index.html` 58개 → 3개). 남긴 것은 캐릭터 아바타, 이모지 반응, 배틀 아이템 4종 아이콘, 승패 결과 창 아이콘, 밖으로 나가는 공유 글. 🎵·🔊 버튼은 SVG 아이콘으로, 순위 메달은 숫자로 바꿨다. 홈·싱글 선택·온라인 갈래 카드의 아이콘 칸과 `BATTLE` 배지도 없앴다.
+  - **테두리**: `--card-border`를 투명으로 두고 면의 밝기(`--bg` → `--card-bg` → `--surface-2`)로 구역을 나눈다. 꼭 필요한 구분선·점선만 `--line`. 퍼즐판의 막힌 칸은 그리지 않고 글자 칸만 보인다.
+  - **강조색**: 주황·노랑·초록·분홍·보라를 걷어내고 파랑(`#3182f6`) 하나만 쓴다. 틀림·경고는 빨강, 카카오 버튼은 브랜드 노랑, 참가자 구분 색은 그대로. 계급 배지는 색을 나누지 않는다. 배경은 남색 → 중립 회색(다크 `#17171c`, 라이트 `#f2f4f6`).
+  - **글꼴**: 그동안 `font-family`에 Pretendard를 적어만 두고 파일을 불러오지 않아 기기 기본 글꼴(윈도우는 맑은 고딕)로 보이고 있었다. Pretendard Variable(본문)과 배민 도현체(홈 제목·모드 이름·창 제목)를 `assets/fonts/`에 넣고 `css/fonts.css`로 불러온다. 둘 다 SIL OFL 1.1, 글자 범위별 조각이라 쓰인 글자만 내려받는다 (합계 약 3.9MB).
+  - 가이드·개인정보·계정 삭제 페이지(`css/pages.css`)도 같은 팔레트로 맞췄다.
+  - 시험: 11개 전부 통과 (바뀐 문구에 맞춰 `test_online_menu`·`test_share_card_ui`·`test_share_result` 5항목 수정), `standalone/battle-crossword.html` 재생성.

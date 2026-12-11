@@ -128,7 +128,7 @@ def main():
 
     # ---------- 복사 완료 피드백 ----------
     check("버튼 글자 잠깐 바꾸기", "function flashButtonLabel(" in APP and "1500" in APP)
-    check("복사 완료 문구", "✅ 복사 완료!" in APP)
+    check("복사 완료 문구", '"복사 완료!"' in APP)
     check("복사 성공 때만 버튼 글자를 바꾼다", "if (ok) flashButtonLabel(btn" in APP)
     # 배틀·싱글은 서버 RP를 붙인 글(withServerRp)을, 타임어택은 copyText 를, 오늘의 퍼즐은 text 를 넘긴다
     copy_calls = re.findall(r"copyResultShare\([^\n]*e\.currentTarget\)", APP)
@@ -139,7 +139,7 @@ def main():
     snd = APP[APP.index('document.querySelectorAll(".sound-toggle").forEach((btn) =>'):APP.index('document.querySelectorAll(".bgm-toggle").forEach((btn) =>')]
     check("🔊 를 누르면 🎵 버튼도 다시 그린다", "Sound.toggle();" in snd and "refreshBgmButtons();" in snd)
     bgm = APP[APP.index('document.querySelectorAll(".bgm-toggle").forEach((btn) =>'):APP.index("// 정답 입력창")]
-    check("소리가 꺼져 있으면 🎵 는 설정을 바꾸지 않고 안내", bgm.index("Sound.isMuted()") < bgm.index("Sound.toggleBgm()") and "🔊를 먼저 켜 주세요" in bgm)
+    check("소리가 꺼져 있으면 🎵 는 설정을 바꾸지 않고 안내", bgm.index("Sound.isMuted()") < bgm.index("Sound.toggleBgm()") and "소리 버튼을 먼저 켜 주세요" in bgm)
     check("🎵 켜짐 = 배경음악 켜짐 + 소리 안 꺼짐", "Sound.isBgmOn() && !Sound.isMuted()" in APP)
 
     # ---------- 키보드 (viewport.js) ----------

@@ -156,7 +156,7 @@ def main():
     # ---------- app.js 결선 ----------
     check("index.html 이 js/share.js 를 싣는다", 'src="js/share.js' in INDEX)
     check("index.html 이 js/quickwait.js 를 싣는다", 'src="js/quickwait.js' in INDEX)
-    check("결과 자랑 복사 버튼 문구", "📋 결과 자랑 복사" in APP)
+    check("결과 자랑 복사 버튼 문구", ">결과 자랑 복사</button>" in APP)
     check("배틀 결과 창에 복사 버튼", 'id="resCopyBtn"' in APP and "battleShareText" in APP)
     check("타임어택 결과 창에 복사 버튼", "raceShareText(" in APP)
     check("싱글 자유 완성 창에 복사 버튼", "singleShareText(" in APP)
