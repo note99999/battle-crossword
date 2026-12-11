@@ -194,6 +194,7 @@ def main():
     check("픽셀 캐릭터 파일 · 8종 (예전 id 그대로)", all(f'"{i}":' in av_js for i in ("baechu", "mu", "frog", "chick", "rabbit", "cat", "panda", "fox")))
     check("index 가 avatars.js 를 app.js 보다 먼저 부른다", INDEX_HTML.index("js/avatars.js") < INDEX_HTML.index("js/app.js"))
     check("CPU 도 픽셀 캐릭터 · 이모지는 픽셀로 바꿔 그림", '{ name: "판다", avatar: "panda" }' in APP and "function pixAvatarFor(" in APP)
+    check("4인 점수판: 캐릭터 + 이름은 윗줄 (미니 판을 가리지 않는다)", 'grid-template-areas: "name name" "mid score" "badges badges";' in ARC and "left: 26px;\n  top: 26px;" not in ARC)
     check("방 만들기 초록 · 카톡 공유 말풍선", "#createRoomBtn {\n  --g1: #7ff0bd;" in ARC and 'id="entryShareBtn" type="button"><span class="kakao-ico"' in INDEX_HTML)
     check("뜻풀이 목록은 잘리지 않고 다 펼친다", ".clues-lists {\n  max-height: none;" in ARC)
     check("오늘 퍼즐을 풀면 카드를 접고 대전 카드를 키운다", '$("homeModes").classList.toggle("daily-done", !!entry);' in APP and ".home-2btn.daily-done" in ARC)

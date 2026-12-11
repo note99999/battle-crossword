@@ -2667,20 +2667,39 @@ body::after {
   image-rendering: pixelated;
 }
 
-/* 4인 점수판에도 캐릭터: 미니 판 오른쪽 아래 모서리에 겹쳐 (이름 자리를 안 먹게) */
+/* 4인 점수판에도 캐릭터: 맨 윗줄에 캐릭터 + 이름 (칩 전체 폭), 그 아래 미니 판 | 점수.
+   미니 판을 가리지 않고, 이름 자리도 넓어져 긴 닉네임이 덜 잘린다 */
 :root:root:root .scoreboard.many .score-chip {
-  position: relative;
+  grid-template-areas: "name name" "mid score" "badges badges";
+  row-gap: 2px;
+}
+
+:root:root:root .scoreboard.many .score-chip .sc-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+:root:root:root .scoreboard.many .score-chip .sc-name .sc-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :root:root:root .scoreboard.many .score-chip .sc-name .avatar-badge {
   display: block;
-  position: absolute;
-  z-index: 2;
-  left: 26px;
-  top: 26px;
-  width: 22px;
-  height: 22px;
-  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+}
+
+:root:root:root .scoreboard.many .score-chip .sc-num {
+  align-self: center;
+  justify-self: center;
+  font-size: 17px;
 }
 
 :root:root:root .scoreboard .score-chip .avatar-badge {
