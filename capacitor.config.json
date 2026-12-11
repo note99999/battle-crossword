@@ -15,7 +15,7 @@
       "launchShowDuration": 1500,
       "launchAutoHide": true,
       "launchFadeOutDuration": 300,
-      "backgroundColor": "#FFFFFF",
+      "backgroundColor": "#1D368B",
       "androidScaleType": "CENTER_CROP",
       "splashFullScreen": true,
       "splashImmersive": false,
