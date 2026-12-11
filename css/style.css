@@ -17,8 +17,6 @@
   --cell-highlight: rgba(49, 130, 246, 0.22);
   --block-bg: #1b1b21;
   --block-strong: transparent;
-  /* 제목용 글꼴(배민 도현체). 굵기가 한 가지(400)뿐이라 제목에는 font-weight: 400 을 같이 준다 */
-  --font-title: "Tossface", "Do Hyeon", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   color-scheme: dark;
 }
 
@@ -268,20 +266,15 @@ html {
   border-radius: 999px;
 }
 
-.hero-title,
-.hero-title * {
-  font-family: var(--font-title);
-  font-weight: 400;
-}
-
 .hero-title {
-  font-size: 34px;
-  line-height: 1.15;
-  letter-spacing: -0.5px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -1px;
 }
 
 .hero-title .accent {
-  font-size: 50px;
+  font-size: 44px;
   color: var(--primary);
 }
 
@@ -354,9 +347,9 @@ html {
 
 
 .mode-name {
-  font-family: var(--font-title);
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
   color: var(--text-main);
 }
 
@@ -1196,9 +1189,9 @@ html {
 }
 
 .modal-title {
-  font-family: var(--font-title);
-  font-size: 26px;
-  font-weight: 400;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 .modal-desc {
@@ -2240,9 +2233,8 @@ html {
 
 .clear-word {
   margin: 2px 0 2px;
-  font-family: var(--font-title);
-  font-size: 52px;
-  font-weight: 400;
+  font-size: 46px;
+  font-weight: 800;
   letter-spacing: 1px;
   line-height: 1.05;
   color: #ffffff;
@@ -2624,7 +2616,7 @@ html {
 .mode-card-big .mode-name {
   grid-area: name;
   align-self: end;
-  font-size: 23px;
+  font-size: 20px;
 }
 
 .mode-card-big .mode-desc {
