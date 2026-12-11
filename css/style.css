@@ -1,8 +1,11 @@
 /* 레트로 아케이드 콘셉트: 남색 줄무늬 무대 위에 크림색 패널, 굵은 먹색 외곽선과 눌리는 입체 버튼. 화면은 이 한 가지뿐이다 (다크 모드 없음). */
 :root {
-  --navy: #151a3d; /* 무대(바탕) */
-  --navy-2: #1c2350;
-  --ink: #0d1130; /* 외곽선 · 입체 그림자 */
+  --navy: #1f5cd6; /* 무대(바탕): 밝은 파랑 */
+  --navy-2: #12235c; /* HUD · 어두운 패널 */
+  --sky: #5b97ff; /* 어두운 패널의 밝은 테두리 */
+  --wood: #8a4513;
+  --display: "Tossface", "Cafe24 Ssurround", "Pretendard Variable", Pretendard, sans-serif;
+  --ink: #0b1640; /* 외곽선 · 입체 그림자 */
   --yellow: #ffd23f;
   --orange: #f59e0b;
   --teal: #0d9488;
@@ -3466,4 +3469,304 @@ body {
   background: var(--ink);
   color: #ffffff;
   border: 2px solid var(--yellow);
+}
+
+/* ============================================================
+   아케이드 2차 (2026-12-11): 밝은 파랑 무대 · 카페24 써라운드 제목 · 젤 버튼 · 원목 테두리 판
+   ============================================================ */
+body {
+  background-color: var(--navy);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.14) 1.3px, transparent 1.7px),
+    linear-gradient(180deg, #2a6cec 0%, #1a4fc2 100%);
+  background-size: 22px 22px, 100% 100%;
+  background-attachment: fixed;
+}
+
+/* 써라운드는 제목·버튼·숫자에만 */
+.hero-title,
+.hero-title *,
+.hero-badge,
+.mode-name,
+.omode-name,
+.bar h2,
+.timer,
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn,
+.modal-btn,
+.modal-title,
+.rank-head-title,
+.score-chip .sc-score,
+.score-chip .sc-score * {
+  font-family: var(--display);
+  font-weight: 400;
+}
+
+.hero-title {
+  font-size: 44px;
+  letter-spacing: -0.5px;
+  color: var(--yellow);
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink);
+}
+
+.hero-title .hero-kicker {
+  -webkit-text-stroke: 0;
+  font-size: 15px;
+  letter-spacing: 5px;
+  margin-top: 10px;
+}
+
+.hero-badge {
+  padding: 6px 26px;
+  background: #e02424;
+  border: none;
+  border-radius: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+}
+
+/* 젤 버튼: 위쪽 절반에 광택 */
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn,
+.modal-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.14) 48%, rgba(255, 255, 255, 0) 50%), var(--primary);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.kakao-share-btn.home-secondary,
+.kakao-share-btn.small,
+.copy-share-btn,
+.invite-btn,
+.action-btn,
+.action-btn.hint-btn,
+.modal-btn.secondary {
+  background: linear-gradient(180deg, #ffffff 0 50%, #e8edf8 100%);
+  color: #0b1640;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+  font-family: "Tossface", "Pretendard Variable", Pretendard, sans-serif;
+  font-weight: 800;
+}
+
+.mode-card,
+.mode-card:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12) 44%, rgba(255, 255, 255, 0) 46%), var(--mc, var(--primary));
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.mode-card .mode-name {
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+}
+
+/* 홈 카드: 가운데 정렬, 영문 꼬리표 없음 */
+.mode-grid.home-2btn .mode-card-big {
+  padding: 20px 12px 18px;
+  min-height: 128px;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+}
+
+.mode-grid.home-2btn .mode-card-big::before,
+.mode-card[data-home="online"]::before {
+  content: none;
+}
+
+.mode-grid.home-2btn .mode-card-big .mode-name {
+  font-size: 22px;
+}
+
+.mode-card[data-home="daily"] { --mc: #10b981; }
+.mode-card[data-home="single"] { --mc: #3b82f6; }
+
+.mode-card[data-home="online"] {
+  padding: 22px 14px 18px !important;
+  min-height: 138px !important;
+  row-gap: 8px;
+}
+
+.mode-card[data-home="online"] .mode-name {
+  font-size: 29px;
+  color: #4a2500;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mode-card[data-home="online"] .mode-desc {
+  max-width: none;
+}
+
+.mode-card[data-home="online"]::after {
+  position: static;
+  content: "지금 바로 대결 ▶";
+  justify-self: center;
+  padding: 6px 22px;
+  border-radius: 999px;
+}
+
+/* 홈의 어두운 패널 (닉네임 · 프로필) */
+#screenHome .name-field,
+#screenHome .profile-card,
+#screenHome .auth-box,
+.clues-drawer,
+.score-chip,
+.score-chip.me {
+  background: var(--navy-2);
+  border: 2px solid var(--sky);
+  border-radius: 18px;
+  box-shadow: none;
+  --text-main: #ffffff;
+  --text-muted: #b9c6f5;
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --card-bg: #12235c;
+  --accent: #ffd23f;
+  --accent-ink: #ffd23f;
+  --primary: #ffd23f;
+  color: #ffffff;
+}
+
+#screenHome .name-field input {
+  color: #ffffff;
+}
+
+#screenHome .name-field input::placeholder {
+  color: #8fa3e6;
+}
+
+.home-top .rank-btn,
+.home-top .icon-btn,
+.bar .icon-btn {
+  background: var(--navy-2);
+  border: 2px solid var(--sky);
+  box-shadow: none;
+}
+
+.record,
+.hero-sub {
+  color: #ffffff;
+}
+
+.home-footer,
+.home-footer a,
+.home-footer .footer-link {
+  color: #cfdcff;
+}
+
+/* ---------- 게임 화면: 패널 없이 무대 위에 바로 ---------- */
+#screenGame.screen {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  --text-main: #ffffff;
+  --text-muted: #cfdcff;
+  --surface-2: rgba(255, 255, 255, 0.16);
+  --card-bg: #12235c;
+  color: #ffffff;
+}
+
+#screenGame .bar {
+  margin: 0;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+}
+
+#screenGame .bar h2 {
+  font-size: 18px;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.timer {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%), #e02424;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.score-chip.me {
+  border-color: var(--yellow);
+  box-shadow: none;
+}
+
+.clue-banner,
+.item-slot:not(.empty),
+#answerInput,
+.dir-toggle-btn {
+  --text-main: #0b1640;
+  --text-muted: #636a8c;
+  --surface-2: #f1ecdf;
+  --card-bg: #fffaf0;
+  color: #0b1640;
+}
+
+.clue-banner {
+  background: #fffaf0;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.item-slot:not(.empty) {
+  background: linear-gradient(180deg, #ffffff 0 50%, #e8edf8 100%);
+}
+
+.clues-drawer {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* 퍼즐판: 원목 테두리 + 파란 판 + 크림색 타일 */
+.grid-wrapper {
+  padding: 7px;
+  background: #153487;
+  border: 6px solid var(--wood);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink), inset 0 0 0 2px #5b2c09;
+}
+
+.grid-cell {
+  background: #fff7e0;
+  border: 1.5px solid var(--ink);
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #cdb679;
+  color: #0b1640;
+}
+
+.grid-cell.block {
+  background: #1e45ab;
+  border: none;
+  box-shadow: none;
+}
+
+.grid-cell.highlight {
+  background: #dbe7ff;
+  box-shadow: 0 3px 0 #9fb6f0;
+}
+
+.grid-cell.active {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px #2563eb, 0 3px 0 #9fb6f0;
+}
+
+/* 판 안의 글자·번호는 밝은 타일 위에 놓이므로 먹색으로 되돌린다 */
+.grid-wrapper {
+  --text-main: #0b1640;
+  --text-muted: #636a8c;
+  color: #0b1640;
+}
+
+#screenGame.screen {
+  margin-bottom: 0;
+}
+
+#screenGame #answerInput {
+  border-color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
 }

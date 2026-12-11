@@ -8,7 +8,7 @@
   const BATTLE_HINTS = 2;
   const POINTS_PER_LETTER = 10;
   const NEUTRAL_COLOR = "#64748b";
-  const SINGLE_COLOR = "#2563eb";
+  const SINGLE_COLOR = "#3b9dff";
 
   // ---- 배틀 아이템 ----
   // 단어를 2개 맞힐 때마다 아이템 1개, 3·6·9콤보마다 1개 더. 아이템은 배틀에서만 쓴다
@@ -29,9 +29,9 @@
     ffa4: { title: "1:1:1:1 개인전", teams: [0, 1, 2, 3] },
     team22: { title: "2:2 팀전", teams: [0, 0, 1, 1], teamMode: true },
   };
-  const FFA_COLORS = ["#2563eb", "#f97316", "#0d9488", "#9333ea"];
+  const FFA_COLORS = ["#3b9dff", "#f97316", "#10b981", "#c084fc"];
   const TEAM_INFO = [
-    { name: "블루팀", colors: ["#2563eb", "#0891b2"] },
+    { name: "블루팀", colors: ["#3b9dff", "#22d3ee"] },
     { name: "레드팀", colors: ["#f97316", "#e11d48"] },
   ];
   const BOT_PROFILES = [
