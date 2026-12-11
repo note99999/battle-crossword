@@ -903,26 +903,6 @@ body.in-game {
   color: #ffffff;
 }
 
-/* 계정 삭제는 아이콘 없이 글자만 있는 버튼이라 다른 줄과 왼쪽을 맞춘다 */
-#screenMenu #deleteServerDataBtn {
-  position: relative;
-  padding-left: 46px;
-}
-
-/* 아이콘은 글자(이모지) 대신 배경으로 그린다 — 화면이 숨겨져 있어도 읽어 주는 프로그램이
-   숨은 메뉴 안의 이모지까지 읽지 않게 (생성 콘텐츠는 숨은 요소에서도 접근성 트리에 남는다) */
-#screenMenu #deleteServerDataBtn::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  margin-top: -9px;
-  background: no-repeat center / contain
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe2ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'/></svg>");
-}
-
 #screenMenu .home-footer {
   flex-direction: column;
   align-items: stretch;
