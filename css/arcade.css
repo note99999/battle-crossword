@@ -2356,3 +2356,271 @@ body::after {
   background: #33509f;
   box-shadow: var(--px2), inset 0 0 0 3px var(--gold);
 }
+
+/* =========================================================
+   홈 손질 2: 오늘의 퍼즐 = 노랑(판 미리보기 + 주제), 친구와 대전 = 초록, 싱글 = 가운데 정렬
+   ========================================================= */
+:root:root:root .daily-card {
+  --g1: #ffe07a;
+  --g2: #fbb82b;
+  --g3: #e8820c;
+  --edge: #93450a;
+  --gt: #4a2200;
+}
+
+:root:root:root .home-2btn .daily-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px 14px 18px;
+}
+
+.daily-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+:root:root:root .home-2btn .daily-card .mode-name {
+  font-size: 28px;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root:root:root .home-2btn .daily-card .mode-desc {
+  color: #6b3a05;
+}
+
+.daily-theme {
+  position: relative;
+  padding: 3px 8px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  color: #fff7e0;
+  background: #93450a;
+  box-shadow: var(--px2);
+}
+
+:root:root:root .home-2btn .daily-card .mode-cta {
+  color: #6b3a05;
+  box-shadow: var(--px2), inset 0 -3px 0 0 #f0e2c0;
+}
+
+/* 오늘 판 모양 미리보기: 7×7 칸 (글자 없음) */
+.daily-mini {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(7, 12px);
+  grid-auto-rows: 12px;
+  gap: 2px;
+  padding: 5px;
+  background: #0b1d55;
+  box-shadow: var(--px3), inset 0 0 0 2px #5c2c05;
+}
+
+.daily-mini i {
+  display: block;
+  background: #13296b;
+}
+
+.daily-mini i.open {
+  background: #fff7e0;
+}
+
+.daily-mini i.on {
+  background: #22c55e;
+}
+
+/* 연속 기록 스티커: 노란 카드 위라 빨강으로 */
+:root:root:root .home-2btn .daily-card .daily-streak {
+  background: #ef4444;
+  color: #ffffff;
+  box-shadow: var(--px2), inset 0 -2px 0 0 #b91c1c;
+}
+
+/* 오늘 다 풀면: 미리보기 · 주제는 접는다 */
+:root:root:root .home-2btn.daily-done .daily-card :is(.daily-mini, .daily-theme) {
+  display: none;
+}
+
+:root:root:root .home-2btn.daily-done .daily-card {
+  justify-content: stretch;
+}
+
+:root:root:root .home-2btn.daily-done .daily-body {
+  flex: 1;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+/* 친구와 대전 = 초록 */
+:root:root:root .friend-card {
+  --g1: #7ff0bd;
+  --g2: #1fc488;
+  --g3: #0c9463;
+  --edge: #075c3d;
+  --gt: #ffffff;
+}
+
+:root:root:root .home-2btn .friend-card .mode-desc {
+  color: #eafff5;
+}
+
+/* 싱글 모드 카드: 이름 · 설명 가운데 */
+:root:root:root .home-2btn .single-card {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 13px 18px 14px;
+  text-align: center;
+}
+
+/* 싱글 화면: 내 기록 · 팁 */
+#screenSingle .single-stats,
+#screenSingle .single-tip {
+  margin-top: 14px;
+  padding: 14px 14px 16px;
+}
+
+#screenSingle .single-stats .card-label,
+#screenSingle .single-tip .card-label {
+  margin-bottom: 10px;
+  color: var(--gold);
+}
+
+.single-tip-text {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 1.7;
+  color: #e6edff;
+  word-break: keep-all;
+}
+
+/* =========================================================
+   1:1 점수판: 캐릭터 + 미니 판을 다시 (위 줄), 이름 · 점수는 아래
+   ========================================================= */
+:root:root:root .scoreboard.vs .vs-side {
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+:root:root:root .scoreboard.vs .vs-side.right {
+  flex-direction: column;
+}
+
+.vs-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vs-side.right .vs-top {
+  flex-direction: row-reverse;
+}
+
+:root:root:root .vs-av {
+  width: 42px;
+  height: 42px;
+}
+
+:root:root:root .vs-av .avatar-badge,
+:root:root:root .vs-av .avatar-badge.sm {
+  width: 36px;
+  height: 36px;
+}
+
+.vs-mm {
+  position: relative;
+  width: 48px;
+  flex: 0 0 auto;
+}
+
+.vs-mm .mm {
+  width: 48px;
+  padding: 2px;
+  gap: 1px;
+  border-radius: 0;
+}
+
+.vs-side.inked .vs-mm .mm {
+  filter: brightness(0.45) blur(1.2px);
+}
+
+.vs-mm .mm-fx {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:root:root:root .scoreboard.vs .vs-info,
+:root:root:root .scoreboard.vs .vs-side.right .vs-info {
+  align-items: center;
+  max-width: 100%;
+}
+
+/* =========================================================
+   홈 최종: 오늘의 퍼즐(노랑, 크게) → 온라인 대전(초록) | 싱글 모드(보라) 반반
+   ========================================================= */
+:root:root:root .home-2btn .online-card {
+  --g1: #7ff0bd;
+  --g2: #1fc488;
+  --g3: #0c9463;
+  --edge: #075c3d;
+  --gt: #ffffff;
+}
+
+:root:root:root .home-2btn .single-card {
+  grid-column: auto;
+}
+
+:root:root:root .home-2btn :is(.online-card, .single-card) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  min-height: 118px;
+  padding: 18px 8px 16px;
+}
+
+:root:root:root .home-2btn :is(.online-card, .single-card) .mode-name {
+  font-size: 22px;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--edge) 70%, transparent);
+}
+
+:root:root:root .home-2btn :is(.online-card, .single-card) .mode-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+:root:root:root .home-2btn .online-card .mode-desc {
+  color: #eafff5;
+}
+
+:root:root:root .home-2btn .single-card .mode-desc {
+  color: #ede7ff;
+}
+
+:root:root:root .home-2btn.daily-done :is(.online-card, .single-card) {
+  min-height: 160px;
+}
+
+:root:root:root .home-2btn.daily-done :is(.online-card, .single-card) .mode-name {
+  font-size: 24px;
+}
+
+/* 뜻풀이 목록: 안쪽 스크롤(220px)로 잘려 보이던 것 → 다 펼쳐서 페이지로 스크롤 */
+:root:root:root .clues-lists {
+  max-height: none;
+  overflow: visible;
+}
