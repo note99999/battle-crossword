@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="배틀 가로세로 낱말맞추기">
   <meta property="og:title" content="배틀 가로세로 낱말맞추기">
   <meta property="og:description" content="3분 낱말 대결 한 판. 친구랑 붙어보자. 링크 누르면 바로 들어와짐">
-  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v4.png?v=20261208ac">
+  <meta property="og:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v5.png?v=20261211">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="배틀 가로세로 — 3분 실시간 낱말 대결">
@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="배틀 가로세로 낱말맞추기">
   <meta name="twitter:description" content="3분 낱말 대결 한 판. 친구랑 붙어보자">
-  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v4.png?v=20261208ac">
+  <meta name="twitter:image" content="https://note99999.github.io/battle-crossword/assets/og-card-v5.png?v=20261211">
   <!-- 앱 아이콘 · 홈 화면 추가(PWA) · 앱 패키징(Capacitor) -->
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261211g">
   <link rel="stylesheet" href="css/style.css?v=20261211b">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261211g">
+  <link rel="stylesheet" href="css/arcade.css?v=20261211h">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -46,13 +46,15 @@
   <section class="screen" id="screenHome">
     <!-- 맨 위: 내 캐릭터 · 이름 · 기록 + 랭킹 · 배경음악 · 소리 -->
     <div class="home-top">
-      <div class="me-bar">
+      <!-- 누르면 "내 정보" 창(닉네임 · 캐릭터 · 누적 기록)이 열린다 -->
+      <button class="me-bar" id="meBarBtn" type="button" aria-label="내 정보 · 닉네임과 캐릭터 바꾸기">
         <span class="avatar-hero" id="profileAvatar"></span>
-        <div class="me-info">
+        <span class="me-info">
           <b class="profile-name" id="profileName">나</b>
-          <span class="profile-stats" id="profileStats">새싹 · 0점 · 클리어 0</span>
-        </div>
-      </div>
+          <span class="profile-stats" id="profileStats">0승 0패</span>
+        </span>
+        <span class="me-edit" aria-hidden="true"></span>
+      </button>
       <button class="rank-btn" id="rankBtn" type="button" aria-label="랭킹 보기">랭킹</button>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
@@ -66,39 +68,36 @@
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <!-- 홈은 큰 버튼만: 온라인 대전(크게) / 오늘의 퍼즐 · 싱글 모드(반반) -->
-    <div class="mode-grid home-2btn">
-      <button class="mode-card mode-card-big online-card" data-home="online" type="button" style="--mc:#f59e0b">
-        <span class="mode-name">실시간 온라인 배틀</span>
-        <span class="mode-desc">빠른 대전 · 친구 방 · 최대 4명</span>
-        <span class="mode-cta" aria-hidden="true">지금 바로 대결 ▶</span>
-      </button>
+    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 친구와 대전 | 빠른 대전 → 싱글 모드 -->
+    <div class="mode-grid home-2btn" id="homeModes">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
       <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#10b981">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-        <span class="mode-desc" id="dailyDesc">하루 한 판
-모두 같은 문제</span>
+        <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 문제</span>
+        <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card mode-card-big single-card" data-home="single" type="button" style="--mc:#3b82f6">
+      <button class="mode-card online-card friend-card" data-home="friend" type="button" style="--mc:#f59e0b">
+        <span class="mode-name">친구와 대전</span>
+        <span class="mode-desc">카톡 초대 · 최대 4명</span>
+      </button>
+      <button class="mode-card online-card quick-card" data-home="quick" type="button" style="--mc:#ef4444">
+        <span class="mode-name">빠른 대전</span>
+        <span class="mode-desc">아무나 바로 한 판</span>
+      </button>
+      <button class="mode-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
         <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">3분 타임어택
-AI 대결</span>
+        <span class="mode-desc">3분 타임어택 · AI 대결</span>
       </button>
     </div>
 
-    <!-- 내 계급 · 닉네임 · 캐릭터 -->
+    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지 -->
     <div class="profile-card">
       <div class="rank-line-top">
-        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> 등급 <span class="rank-total" id="profileTotal">· 누적 0점</span></span>
-        <span class="rank-next" id="profileRankNext">다음 입문까지 1,000점</span>
+        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
+        <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
       </div>
       <div class="rank-track"><i id="rankBar"></i></div>
-      <label class="name-field">
-        <span>닉네임</span>
-        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
-      </label>
-      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
     </div>
 
     <div class="record" id="homeRecord"></div>
@@ -106,7 +105,7 @@ AI 대결</span>
     <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
     <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">카톡으로 친구 초대하고 한 판 붙기</button>
+    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 친구 초대하기</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -117,6 +116,23 @@ AI 대결</span>
       <button class="footer-link" id="deleteServerDataBtn" type="button">계정 삭제</button>
     </footer>
   </section>
+
+  <!-- 내 정보: 닉네임 · 캐릭터 · 누적 기록 (홈 맨 위 프로필 줄을 누르면 열린다) -->
+  <div class="sheet-overlay hidden" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileSheetTitle">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <b id="profileSheetTitle">내 정보</b>
+        <button class="icon-btn" id="profileSheetClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <label class="name-field">
+        <span>닉네임</span>
+        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
+      </label>
+      <div class="sheet-label">캐릭터</div>
+      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
+      <div class="sheet-stats" id="profileSheetStats"></div>
+    </div>
+  </div>
 
   <!-- ===== 싱글 모드 선택 ===== -->
   <section class="screen hidden" id="screenSingle">
@@ -486,6 +502,6 @@ AI 대결</span>
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261211f"></script>
+  <script src="js/app.js?v=20261211g"></script>
 </body>
 </html>

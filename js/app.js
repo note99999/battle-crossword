@@ -26,7 +26,7 @@
   // 한 글자 = 한 칸. "." 은 빈칸, 나머지 글자는 팔레트 색
   const PIX_PAL = {
     K: "#1a1030", Y: "#ffd23f", W: "#fff7c2", G: "#9aa3b5", O: "#ff8a1f", R: "#ef3b3b",
-    P: "#8b5cf6", L: "#c4b5fd", C: "#7dd3fc", B: "#2563eb", S: "#ffffff",
+    P: "#8b5cf6", L: "#c4b5fd", C: "#7dd3fc", B: "#2563eb", S: "#ffffff", D: "#3c1e1e",
   };
   const PIX_ART = {
     hint: ["..KKKK..", ".KWWYYK.", "KWYYYYYK", "KYYYYYYK", ".KYYYYK.", "..KGGK..", "..KGGK..", "...KK..."],
@@ -34,6 +34,8 @@
     ink: ["..KKKK..", ".KPLLPK.", "KPPPPPPK", "KPSKPSKK", "KPPPPPPK", "KPKPPKPK", "KP.KK.PK", "K......K"],
     freeze: ["...C....", ".C.C.C..", "..CSC...", "CCSSSCC.", "..CSC...", ".C.C.C..", "...C....", "........"],
     fire: ["...R....", "..RR....", ".RROR...", ".ROORR..", "RROYORR.", "ROYYYOR.", ".RYYYR..", "..RRR..."],
+    pencil: ["......KK", ".....KRK", "....KOK.", "...KOK..", "..KOK...", ".KWK....", ".KK.....", "K......."],
+    talk: ["........", ".DDDDDD.", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD", ".DDDDDD.", ".DD.....", "D......."],
   };
   function pixIcon(name, cls = "") {
     const rows = PIX_ART[name];
@@ -220,6 +222,7 @@
     const res = validateNameValue(raw, allowEmpty);
     if (!res.ok) {
       toast(res.reason, "var(--danger)");
+      if (el && el.id === "nickname") openProfileSheet();
       if (el) el.focus();
       return null;
     }
@@ -369,6 +372,7 @@
   }
 
   function showScreen(name) {
+    $("profileSheet").classList.add("hidden");
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
       const el = $("screen" + n);
       el.classList.toggle("hidden", n !== name);
@@ -794,7 +798,7 @@
       const onlyGoogle = linked.indexOf("kakao") < 0;
       return `<div class="auth-linked">
           <span class="auth-badge${onlyGoogle ? " is-google" : ""}"><i class="auth-dot" aria-hidden="true"></i>${badge} 연동됨</span>
-          <span class="auth-who">${who} · 기록이 저장되고 있어요</span>
+          <span class="auth-who">${who} · 기록 저장 중</span>
           <button class="auth-logout" type="button" data-auth="logout">로그아웃</button>
         </div>`;
     }
@@ -1111,12 +1115,32 @@
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
-    // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
+    // 맨 위 줄은 이름 · 배틀 전적만 (계급은 아래 계급 카드에 한 번만)
     const rec = readRecord();
-    $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
-    $("profileTotal").textContent = `· 누적 ${p.score.toLocaleString()}점`;
+    const recText = `${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("profileStats").textContent = recText;
+    // 계급은 명성으로 정해진다 (누적 점수와 다른 숫자라 단위를 "명성"으로 붙인다)
+    $("profileTotal").textContent = `명성 ${info.pts.toLocaleString()}`;
     $("rankBar").style.width = `${info.pct}%`;
-    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
+    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 명성 ${info.need.toLocaleString()}`;
+    // 내 정보 창: 누적 기록
+    $("profileSheetStats").innerHTML =
+      `<span><b>${esc(info.rank)}</b>계급</span>` +
+      `<span><b>${info.pts.toLocaleString()}</b>명성</span>` +
+      `<span><b>${p.score.toLocaleString()}</b>누적 점수</span>` +
+      `<span><b>${esc(recText)}</b>배틀 전적</span>`;
+  }
+  // ---------- 내 정보 창 (닉네임 · 캐릭터 · 누적 기록) ----------
+  function openProfileSheet() {
+    renderProfile();
+    renderAvatarStrip();
+    $("profileSheet").classList.remove("hidden");
+  }
+  function closeProfileSheet() {
+    const el = $("nickname");
+    // 고치다 만 닉네임은 닫을 때 확정한다 (change 이벤트가 안 날 수도 있어서)
+    if (document.activeElement === el) el.blur();
+    $("profileSheet").classList.add("hidden");
   }
   function renderAvatarStrip() {
     const cur = readProfile().avatar;
@@ -2672,11 +2696,15 @@
     const prog = Store.getJSON(DAILY_PROGRESS, null);
     const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
     $("dailyDesc").textContent = entry
-      ? `완료 ${fmtClock(entry.ms)} · 힌트 ${entry.hints || 0} · 다음 퍼즐까지 ${untilNextDaily()}`
+      ? `${fmtClock(entry.ms)} · 결과 보기 ›`
       : started
-        ? `풀던 판 이어 풀기 · ${fmtClock(prog.ms)}`
-        : "하루 한 판\n모두 같은 문제";
+        ? `풀던 판 · ${fmtClock(prog.ms)}`
+        : "하루 한 판 · 모두 같은 문제";
+    $("dailyCta").textContent = started ? "이어 풀기 ▶" : "오늘 문제 풀기 ▶";
+    $("dailyName").textContent = entry ? "✓ 오늘 퍼즐 완료" : "오늘의 퍼즐";
     card.classList.toggle("done", !!entry);
+    // 오늘 풀었으면 퍼즐 카드는 얇은 줄로 접고, 대전 카드 둘을 크게 키운다
+    $("homeModes").classList.toggle("daily-done", !!entry);
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
     badge.classList.toggle("hidden", streak < 1);
@@ -4162,8 +4190,8 @@
   // ---------- 공유 (카톡 카드 · 링크) ----------
   const SHARE_TITLE = "배틀 가로세로";
   const SHARE_DESC = "3분 낱말 대결 한 판. 친구랑 붙어보자";
-  // 새 파일명(og-card-v4)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
-  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ac";
+  // 새 파일명(og-card-v5, 도트 카드)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v5.png?v=20261211";
   const SHARE_IMG_W = 1200;
   const SHARE_IMG_H = 630;
 
@@ -4814,11 +4842,16 @@
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
-      if (card.dataset.home === "single") openSingleMenu();
-      else if (card.dataset.home === "daily") {
+      const home = card.dataset.home;
+      if (home === "single") openSingleMenu();
+      else if (home === "daily") {
         startDaily();
         if (S.daily) focusInput();
-      } else openOnline();
+      } else {
+        // 친구와 대전 / 빠른 대전: 온라인 화면을 그 탭으로 연다
+        openOnline();
+        if (home === "quick") setOnlineTab("quick");
+      }
     })
   );
 
@@ -4837,6 +4870,19 @@
   );
   $("singleBack").addEventListener("click", goHome);
 
+  $("meBarBtn").addEventListener("click", () => {
+    Sound.play("select");
+    openProfileSheet();
+  });
+  $("profileSheetClose").addEventListener("click", closeProfileSheet);
+  $("profileSheet").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeProfileSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("profileSheet").classList.contains("hidden")) closeProfileSheet();
+  });
+  $("homeShareBtn").querySelector(".kakao-ico").innerHTML = pixIcon("talk");
+  document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
   $("nickname").addEventListener("change", (e) => finishNameInput(e.target));

@@ -3253,13 +3253,15 @@ body.kb-open {
   <section class="screen" id="screenHome">
     <!-- 맨 위: 내 캐릭터 · 이름 · 기록 + 랭킹 · 배경음악 · 소리 -->
     <div class="home-top">
-      <div class="me-bar">
+      <!-- 누르면 "내 정보" 창(닉네임 · 캐릭터 · 누적 기록)이 열린다 -->
+      <button class="me-bar" id="meBarBtn" type="button" aria-label="내 정보 · 닉네임과 캐릭터 바꾸기">
         <span class="avatar-hero" id="profileAvatar"></span>
-        <div class="me-info">
+        <span class="me-info">
           <b class="profile-name" id="profileName">나</b>
-          <span class="profile-stats" id="profileStats">새싹 · 0점 · 클리어 0</span>
-        </div>
-      </div>
+          <span class="profile-stats" id="profileStats">0승 0패</span>
+        </span>
+        <span class="me-edit" aria-hidden="true"></span>
+      </button>
       <button class="rank-btn" id="rankBtn" type="button" aria-label="랭킹 보기">랭킹</button>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
@@ -3273,39 +3275,36 @@ body.kb-open {
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <!-- 홈은 큰 버튼만: 온라인 대전(크게) / 오늘의 퍼즐 · 싱글 모드(반반) -->
-    <div class="mode-grid home-2btn">
-      <button class="mode-card mode-card-big online-card" data-home="online" type="button" style="--mc:#f59e0b">
-        <span class="mode-name">실시간 온라인 배틀</span>
-        <span class="mode-desc">빠른 대전 · 친구 방 · 최대 4명</span>
-        <span class="mode-cta" aria-hidden="true">지금 바로 대결 ▶</span>
-      </button>
+    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 친구와 대전 | 빠른 대전 → 싱글 모드 -->
+    <div class="mode-grid home-2btn" id="homeModes">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
       <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#10b981">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-        <span class="mode-desc" id="dailyDesc">하루 한 판
-모두 같은 문제</span>
+        <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 문제</span>
+        <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card mode-card-big single-card" data-home="single" type="button" style="--mc:#3b82f6">
+      <button class="mode-card online-card friend-card" data-home="friend" type="button" style="--mc:#f59e0b">
+        <span class="mode-name">친구와 대전</span>
+        <span class="mode-desc">카톡 초대 · 최대 4명</span>
+      </button>
+      <button class="mode-card online-card quick-card" data-home="quick" type="button" style="--mc:#ef4444">
+        <span class="mode-name">빠른 대전</span>
+        <span class="mode-desc">아무나 바로 한 판</span>
+      </button>
+      <button class="mode-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
         <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">3분 타임어택
-AI 대결</span>
+        <span class="mode-desc">3분 타임어택 · AI 대결</span>
       </button>
     </div>
 
-    <!-- 내 계급 · 닉네임 · 캐릭터 -->
+    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지 -->
     <div class="profile-card">
       <div class="rank-line-top">
-        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> 등급 <span class="rank-total" id="profileTotal">· 누적 0점</span></span>
-        <span class="rank-next" id="profileRankNext">다음 입문까지 1,000점</span>
+        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
+        <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
       </div>
       <div class="rank-track"><i id="rankBar"></i></div>
-      <label class="name-field">
-        <span>닉네임</span>
-        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
-      </label>
-      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
     </div>
 
     <div class="record" id="homeRecord"></div>
@@ -3313,7 +3312,7 @@ AI 대결</span>
     <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
     <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">카톡으로 친구 초대하고 한 판 붙기</button>
+    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 친구 초대하기</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -3324,6 +3323,23 @@ AI 대결</span>
       <button class="footer-link" id="deleteServerDataBtn" type="button">계정 삭제</button>
     </footer>
   </section>
+
+  <!-- 내 정보: 닉네임 · 캐릭터 · 누적 기록 (홈 맨 위 프로필 줄을 누르면 열린다) -->
+  <div class="sheet-overlay hidden" id="profileSheet" role="dialog" aria-modal="true" aria-labelledby="profileSheetTitle">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <b id="profileSheetTitle">내 정보</b>
+        <button class="icon-btn" id="profileSheetClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <label class="name-field">
+        <span>닉네임</span>
+        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
+      </label>
+      <div class="sheet-label">캐릭터</div>
+      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
+      <div class="sheet-stats" id="profileSheetStats"></div>
+    </div>
+  </div>
 
   <!-- ===== 싱글 모드 선택 ===== -->
   <section class="screen hidden" id="screenSingle">
@@ -8859,7 +8875,7 @@ class BotRunner {
   // 한 글자 = 한 칸. "." 은 빈칸, 나머지 글자는 팔레트 색
   const PIX_PAL = {
     K: "#1a1030", Y: "#ffd23f", W: "#fff7c2", G: "#9aa3b5", O: "#ff8a1f", R: "#ef3b3b",
-    P: "#8b5cf6", L: "#c4b5fd", C: "#7dd3fc", B: "#2563eb", S: "#ffffff",
+    P: "#8b5cf6", L: "#c4b5fd", C: "#7dd3fc", B: "#2563eb", S: "#ffffff", D: "#3c1e1e",
   };
   const PIX_ART = {
     hint: ["..KKKK..", ".KWWYYK.", "KWYYYYYK", "KYYYYYYK", ".KYYYYK.", "..KGGK..", "..KGGK..", "...KK..."],
@@ -8867,6 +8883,8 @@ class BotRunner {
     ink: ["..KKKK..", ".KPLLPK.", "KPPPPPPK", "KPSKPSKK", "KPPPPPPK", "KPKPPKPK", "KP.KK.PK", "K......K"],
     freeze: ["...C....", ".C.C.C..", "..CSC...", "CCSSSCC.", "..CSC...", ".C.C.C..", "...C....", "........"],
     fire: ["...R....", "..RR....", ".RROR...", ".ROORR..", "RROYORR.", "ROYYYOR.", ".RYYYR..", "..RRR..."],
+    pencil: ["......KK", ".....KRK", "....KOK.", "...KOK..", "..KOK...", ".KWK....", ".KK.....", "K......."],
+    talk: ["........", ".DDDDDD.", "DDDDDDDD", "DDDDDDDD", "DDDDDDDD", ".DDDDDD.", ".DD.....", "D......."],
   };
   function pixIcon(name, cls = "") {
     const rows = PIX_ART[name];
@@ -9053,6 +9071,7 @@ class BotRunner {
     const res = validateNameValue(raw, allowEmpty);
     if (!res.ok) {
       toast(res.reason, "var(--danger)");
+      if (el && el.id === "nickname") openProfileSheet();
       if (el) el.focus();
       return null;
     }
@@ -9202,6 +9221,7 @@ class BotRunner {
   }
 
   function showScreen(name) {
+    $("profileSheet").classList.add("hidden");
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
       const el = $("screen" + n);
       el.classList.toggle("hidden", n !== name);
@@ -9627,7 +9647,7 @@ class BotRunner {
       const onlyGoogle = linked.indexOf("kakao") < 0;
       return `<div class="auth-linked">
           <span class="auth-badge${onlyGoogle ? " is-google" : ""}"><i class="auth-dot" aria-hidden="true"></i>${badge} 연동됨</span>
-          <span class="auth-who">${who} · 기록이 저장되고 있어요</span>
+          <span class="auth-who">${who} · 기록 저장 중</span>
           <button class="auth-logout" type="button" data-auth="logout">로그아웃</button>
         </div>`;
     }
@@ -9944,12 +9964,32 @@ class BotRunner {
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
-    // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
+    // 맨 위 줄은 이름 · 배틀 전적만 (계급은 아래 계급 카드에 한 번만)
     const rec = readRecord();
-    $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
-    $("profileTotal").textContent = `· 누적 ${p.score.toLocaleString()}점`;
+    const recText = `${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("profileStats").textContent = recText;
+    // 계급은 명성으로 정해진다 (누적 점수와 다른 숫자라 단위를 "명성"으로 붙인다)
+    $("profileTotal").textContent = `명성 ${info.pts.toLocaleString()}`;
     $("rankBar").style.width = `${info.pct}%`;
-    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
+    $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 명성 ${info.need.toLocaleString()}`;
+    // 내 정보 창: 누적 기록
+    $("profileSheetStats").innerHTML =
+      `<span><b>${esc(info.rank)}</b>계급</span>` +
+      `<span><b>${info.pts.toLocaleString()}</b>명성</span>` +
+      `<span><b>${p.score.toLocaleString()}</b>누적 점수</span>` +
+      `<span><b>${esc(recText)}</b>배틀 전적</span>`;
+  }
+  // ---------- 내 정보 창 (닉네임 · 캐릭터 · 누적 기록) ----------
+  function openProfileSheet() {
+    renderProfile();
+    renderAvatarStrip();
+    $("profileSheet").classList.remove("hidden");
+  }
+  function closeProfileSheet() {
+    const el = $("nickname");
+    // 고치다 만 닉네임은 닫을 때 확정한다 (change 이벤트가 안 날 수도 있어서)
+    if (document.activeElement === el) el.blur();
+    $("profileSheet").classList.add("hidden");
   }
   function renderAvatarStrip() {
     const cur = readProfile().avatar;
@@ -11505,11 +11545,15 @@ class BotRunner {
     const prog = Store.getJSON(DAILY_PROGRESS, null);
     const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
     $("dailyDesc").textContent = entry
-      ? `완료 ${fmtClock(entry.ms)} · 힌트 ${entry.hints || 0} · 다음 퍼즐까지 ${untilNextDaily()}`
+      ? `${fmtClock(entry.ms)} · 결과 보기 ›`
       : started
-        ? `풀던 판 이어 풀기 · ${fmtClock(prog.ms)}`
-        : "하루 한 판\n모두 같은 문제";
+        ? `풀던 판 · ${fmtClock(prog.ms)}`
+        : "하루 한 판 · 모두 같은 문제";
+    $("dailyCta").textContent = started ? "이어 풀기 ▶" : "오늘 문제 풀기 ▶";
+    $("dailyName").textContent = entry ? "✓ 오늘 퍼즐 완료" : "오늘의 퍼즐";
     card.classList.toggle("done", !!entry);
+    // 오늘 풀었으면 퍼즐 카드는 얇은 줄로 접고, 대전 카드 둘을 크게 키운다
+    $("homeModes").classList.toggle("daily-done", !!entry);
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
     badge.classList.toggle("hidden", streak < 1);
@@ -12995,8 +13039,8 @@ class BotRunner {
   // ---------- 공유 (카톡 카드 · 링크) ----------
   const SHARE_TITLE = "배틀 가로세로";
   const SHARE_DESC = "3분 낱말 대결 한 판. 친구랑 붙어보자";
-  // 새 파일명(og-card-v4)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
-  const SHARE_IMG = SHARE_BASE + "assets/og-card-v4.png?v=20261208ac";
+  // 새 파일명(og-card-v5, 도트 카드)으로 바꿔 카톡 CDN에 예전 카드가 남는 문제를 피한다
+  const SHARE_IMG = SHARE_BASE + "assets/og-card-v5.png?v=20261211";
   const SHARE_IMG_W = 1200;
   const SHARE_IMG_H = 630;
 
@@ -13647,11 +13691,16 @@ class BotRunner {
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
-      if (card.dataset.home === "single") openSingleMenu();
-      else if (card.dataset.home === "daily") {
+      const home = card.dataset.home;
+      if (home === "single") openSingleMenu();
+      else if (home === "daily") {
         startDaily();
         if (S.daily) focusInput();
-      } else openOnline();
+      } else {
+        // 친구와 대전 / 빠른 대전: 온라인 화면을 그 탭으로 연다
+        openOnline();
+        if (home === "quick") setOnlineTab("quick");
+      }
     })
   );
 
@@ -13670,6 +13719,19 @@ class BotRunner {
   );
   $("singleBack").addEventListener("click", goHome);
 
+  $("meBarBtn").addEventListener("click", () => {
+    Sound.play("select");
+    openProfileSheet();
+  });
+  $("profileSheetClose").addEventListener("click", closeProfileSheet);
+  $("profileSheet").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeProfileSheet();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("profileSheet").classList.contains("hidden")) closeProfileSheet();
+  });
+  $("homeShareBtn").querySelector(".kakao-ico").innerHTML = pixIcon("talk");
+  document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
   $("nickname").addEventListener("change", (e) => finishNameInput(e.target));

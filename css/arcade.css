@@ -2041,3 +2041,318 @@ body::after {
   font-weight: 400;
   font-size: 12px;
 }
+
+/* =========================================================
+   홈 재배치: 오늘의 퍼즐(크게) → 친구와 대전 | 빠른 대전 → 싱글 모드
+   오늘 퍼즐을 풀면(.daily-done) 퍼즐 카드는 얇은 줄로 접고 대전 카드 둘을 키운다
+   ========================================================= */
+:root:root:root .home-2btn {
+  grid-template-columns: 1fr 1fr;
+}
+
+:root:root:root .home-2btn .daily-card,
+:root:root:root .home-2btn .single-card {
+  grid-column: 1 / -1;
+}
+
+:root:root:root .home-2btn .online-card {
+  grid-column: auto;
+}
+
+/* 오늘의 퍼즐: 크게 · 초록 */
+:root:root:root .home-2btn .daily-card {
+  padding: 22px 14px 20px;
+  gap: 10px;
+}
+
+:root:root:root .home-2btn .daily-card .mode-name {
+  font-size: 30px;
+}
+
+:root:root:root .home-2btn .daily-card .mode-desc {
+  font-size: 12px;
+  color: #eafff5;
+}
+
+:root:root:root .home-2btn .daily-card .mode-cta {
+  color: #075c3d;
+  box-shadow: var(--px2), inset 0 -3px 0 0 #c9f2df;
+}
+
+/* 친구와 대전(주황) · 빠른 대전(빨강): 반반 */
+:root:root:root .home-2btn :is(.friend-card, .quick-card) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 96px;
+  padding: 16px 8px 14px;
+}
+
+:root:root:root .home-2btn :is(.friend-card, .quick-card) .mode-name {
+  font-size: 21px;
+  text-shadow: none;
+}
+
+:root:root:root .home-2btn :is(.friend-card, .quick-card) .mode-desc {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+:root:root:root .home-2btn .friend-card .mode-desc {
+  color: #6b3a05;
+}
+
+:root:root:root .quick-card {
+  --g1: #ff9b8f;
+  --g2: #ef4444;
+  --g3: #c42525;
+  --edge: #6e0f16;
+  --gt: #ffffff;
+}
+
+:root:root:root .home-2btn .quick-card .mode-desc {
+  color: #ffe4e1;
+}
+
+/* 싱글 모드: 보라 · 한 줄짜리 넓은 카드 */
+:root:root:root .single-card {
+  --g1: #c4b5fd;
+  --g2: #8b5cf6;
+  --g3: #6431d6;
+  --edge: #2e1470;
+  --gt: #ffffff;
+}
+
+:root:root:root .home-2btn .single-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px 15px;
+  min-height: 0;
+}
+
+:root:root:root .home-2btn .single-card .mode-name {
+  font-size: 20px;
+}
+
+:root:root:root .home-2btn .single-card .mode-desc {
+  font-size: 12px;
+  color: #ede7ff;
+  white-space: nowrap;
+}
+
+/* 오늘 다 풀었으면: 퍼즐 카드 → 얇은 줄, 대전 카드 → 크게 */
+:root:root:root .home-2btn.daily-done .daily-card {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px 13px;
+  gap: 10px;
+}
+
+:root:root:root .home-2btn.daily-done .daily-card .mode-name {
+  font-size: 16px;
+  font-family: var(--pixel);
+  text-shadow: none;
+}
+
+:root:root:root .home-2btn.daily-done .daily-card .mode-cta {
+  display: none;
+}
+
+:root:root:root .home-2btn.daily-done .daily-card .mode-desc {
+  white-space: nowrap;
+}
+
+:root:root:root .home-2btn.daily-done :is(.friend-card, .quick-card) {
+  min-height: 150px;
+  gap: 10px;
+}
+
+:root:root:root .home-2btn.daily-done :is(.friend-card, .quick-card) .mode-name {
+  font-size: 24px;
+}
+
+/* 계급 카드: 계급 + 명성 + 진행 바만 */
+:root:root:root .profile-card {
+  padding-bottom: 16px;
+}
+
+:root:root:root .profile-card .rank-total {
+  color: #ffffff;
+}
+
+/* 맨 위 프로필 줄 = 버튼 (누르면 내 정보 창) */
+:root:root:root .home-top .me-bar {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-top .me-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-top .me-edit {
+  margin-left: -4px;
+  color: var(--gold);
+  font-size: 14px;
+  align-self: flex-start;
+}
+
+/* 카톡 초대: 카카오 노랑 + 도트 말풍선 */
+:root:root:root .kakao-share-btn.home-secondary {
+  --g1: #fff27a;
+  --g2: #fee500;
+  --g3: #d9c200;
+  --edge: #5c4a00;
+  --gt: #191919;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+:root:root:root .kakao-share-btn.home-secondary::before {
+  content: none;
+}
+
+.kakao-ico .px-ico {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+/* =========================================================
+   내 정보 창 (닉네임 · 캐릭터 · 누적 기록)
+   ========================================================= */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 10px max(14px, env(safe-area-inset-bottom));
+  background: rgba(3, 9, 36, 0.72);
+}
+
+.sheet-overlay.hidden {
+  display: none;
+}
+
+.sheet-card {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 20px;
+  background: var(--navy);
+  box-shadow: var(--px3), inset 0 0 0 2px var(--navy-line), inset 0 -5px 0 0 rgba(0, 0, 0, 0.22);
+  animation: sheetUp 0.18s steps(4) both;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--gold);
+}
+
+.sheet-label {
+  font-family: var(--pixel);
+  font-size: 12px;
+  color: #cfdcff;
+  margin-bottom: -4px;
+}
+
+/* 캐릭터 8개: 4칸씩 두 줄, 다 보인다 (옆으로 밀 필요 없음) */
+:root:root:root .sheet-card .avatar-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  overflow: visible;
+  padding: 2px;
+}
+
+:root:root:root .sheet-card .avatar-choice {
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 6px;
+  transform: none;
+}
+
+.sheet-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sheet-stats span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  font-family: var(--pixel);
+  font-size: 12px;
+  color: #9fb4ec;
+  background: #0b1a4a;
+  box-shadow: var(--px2), inset 0 0 0 2px var(--line);
+}
+
+.sheet-stats b {
+  font-weight: 400;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-card {
+    animation: none;
+  }
+}
+
+:root:root:root .sheet-stats b {
+  font-family: var(--pixel);
+}
+
+.home-top .me-edit .px-ico {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+:root:root:root .home-2btn.daily-done .daily-card .mode-name {
+  white-space: nowrap;
+}
+
+:root:root:root .sheet-card .avatar-choice.active {
+  background: #33509f;
+  box-shadow: var(--px2), inset 0 0 0 3px var(--gold);
+}

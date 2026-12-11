@@ -34,15 +34,10 @@ def check(name, cond, detail=""):
 
 def main():
     # ---------- 홈 ----------
-    home_card = INDEX[INDEX.index('data-home="online"') - 200 : INDEX.index('data-home="online"') + 400]
-    check("홈 온라인 카드 이름 = 실시간 온라인 배틀 (아케이드 시안)", '<span class="mode-name">실시간 온라인 배틀</span>' in home_card)
-    check(
-        "홈 카드 설명에 두 갈래가 다 보인다 (짧게: 빠른 대전 · 친구 방)",
-        "빠른 대전" in home_card and "친구 방" in home_card,
-        home_card[:400],
-    )
-    check("홈에서 예전 이름(친구와 대결)이 사라졌다", "친구와 대결" not in INDEX)
-    check("홈 카드는 그대로 두 개짜리 큰 카드", 'class="mode-grid home-2btn"' in INDEX)
+    # 홈: 오늘의 퍼즐(크게) → 친구와 대전 | 빠른 대전 → 싱글 모드
+    check("홈 카드 묶음", 'class="mode-grid home-2btn" id="homeModes"' in INDEX)
+    check("홈에 친구와 대전 · 빠른 대전 카드", 'data-home="friend"' in INDEX and 'data-home="quick"' in INDEX and 'data-home="online"' not in INDEX)
+    check("빠른 대전 카드는 온라인 화면을 빠른 대전 탭으로 연다", 'if (home === "quick") setOnlineTab("quick");' in APP)
 
     # ---------- 온라인 대전 화면 ----------
     check("온라인 화면 제목 (이모지 없이)", "<h2>온라인 대전</h2>" in INDEX)

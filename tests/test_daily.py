@@ -151,7 +151,7 @@ def main():
     # ---------- 화면 연결 ----------
     check("홈에 오늘의 퍼즐 카드", 'data-home="daily"' in INDEX and 'id="dailyCard"' in INDEX and 'id="dailyStreak"' in INDEX)
     check("게임 화면에 오늘의 퍼즐 HUD", all(f'id="{i}"' in INDEX for i in ("dailyHud", "dailyTimer", "dailySolved", "dailyHints")))
-    check("홈 카드 누르면 startDaily", 'card.dataset.home === "daily"' in APP and "startDaily();" in APP)
+    check("홈 카드 누르면 startDaily", 'home === "daily"' in APP and "startDaily();" in APP)
     check("?daily 링크로 들어오면 바로 오늘의 퍼즐", "/[?&]daily(=|&|$)/.test(location.search)" in APP)
     check("홈으로 가면 카드 다시 그림", "renderDailyCard();" in APP[APP.index("function goHome()"):APP.index("function buildPlayers(")])
     for fn in ("function goHome()", "function startSingle(", "function startSingleRace("):
