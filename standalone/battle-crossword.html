@@ -7357,7 +7357,9 @@ const Sound = (() => {
   let bgmVol = savedVol("bcw_bgm_vol");
 
   // 모바일 스피커에서도 들리도록 전체 게인을 올린다 (컴프레서가 과한 피크를 눌러 준다)
-  const VOL_BOOST = 1.9;
+  //  폰 스피커는 작은 소리를 거의 못 내서, 1.9로는 정답음·버튼음이 BGM에 묻혔다.
+  //  3.1까지 올리고 컴프레서 임계값을 -2dB로 조여 피크만 눌러 둔다.
+  const VOL_BOOST = 3.1;
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -7374,11 +7376,11 @@ const Sound = (() => {
     master = ctx.createGain();
     master.gain.value = VOL_BOOST * sfxVol;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -3;
-    comp.knee.value = 6;
-    comp.ratio.value = 4;
+    comp.threshold.value = -2;
+    comp.knee.value = 4;
+    comp.ratio.value = 6;
     comp.attack.value = 0.002;
-    comp.release.value = 0.2;
+    comp.release.value = 0.18;
     master.connect(comp).connect(ctx.destination);
     return ctx;
   }
@@ -7477,9 +7479,9 @@ const Sound = (() => {
   const bellSeq = (notes, gap, opts) =>
     notes.forEach((f, i) => bell(f, opts.dur, { ...opts, delay: (opts.delay || 0) + i * gap }));
 
-  // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 480→300Hz로 떨어지는 몸통 (총 0.05초)
-  //  컴프레서를 0dB 쪽으로 완화해 같은 값이면 전보다 커지므로, 버튼음은 예전과 같은 크기가 되게 기여를 낮춰 두었다.
-  //  (자주 나는 소리라 조금만 커져도 화면이 시끄럽게 느껴진다)
+  // 짧고 쫀득한 클릭음: 아주 짧은 노이즈 "딱" + 680→360Hz로 떨어지는 몸통 (총 0.05초)
+  //  버튼음은 화면을 누를 때마다 나지만, 폰 스피커에서 "안 들린다"는 지적이 있어
+  //  0.094 → 0.24로 올리고 몸통 대역도 폰 스피커가 잘 내는 600~400Hz 쪽으로 옮겼다.
   let tapNoise = null;
   function tapPop() {
     withRunningCtx((a) => {
@@ -7498,18 +7500,18 @@ const Sound = (() => {
       bp.frequency.value = 2100;
       bp.Q.value = 1.1;
       const ng = a.createGain();
-      ng.gain.value = 0.23;
+      ng.gain.value = 0.2;
       src.connect(bp).connect(ng).connect(master);
       src.start(t0);
-      // 2) 몸통: 살짝 올라갔다 빠르게 떨어지는 톤 (우드블록 느낌)
+      // 2) 몸통: 살짝 올라갔다 빠르게 떨어지는 톤 (우드블록 느낌) — 680→360Hz
       const osc = a.createOscillator();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(520, t0);
-      osc.frequency.exponentialRampToValueAtTime(300, t0 + 0.045);
+      osc.frequency.setValueAtTime(680, t0);
+      osc.frequency.exponentialRampToValueAtTime(360, t0 + 0.045);
       const g = a.createGain();
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.094, t0 + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.24, t0 + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
       osc.connect(g).connect(master);
       osc.start(t0);
       osc.stop(t0 + 0.06);
@@ -7520,19 +7522,20 @@ const Sound = (() => {
     tap: tapPop,
     select: tapPop, // 버튼 선택음도 같은 "톡" — 화면 어디를 눌러도 같은 느낌이 나게 한다
 
-    erase: () => tone(330, 0.08, { type: "triangle", vol: 0.08, slide: 200 }),
+    erase: () => tone(330, 0.08, { type: "triangle", vol: 0.12, slide: 200 }),
     // 정답: 맞춘 순간 묵직하고 찰진 타격음("퍽-탁!") + 곧바로 맑은 벨(C6-E6-G6)
     correct: () => {
       withRunningCtx((a) => {
         const t0 = a.currentTime;
-        // 1) 저음 펀치 임팩트 (185Hz -> 48Hz 급강하)
+        // 1) 펀치 임팩트 (260Hz -> 95Hz 급강하)
+        //    예전 185→48Hz는 폰 스피커가 재생하지 못하는 저역이라 "퍽" 소리가 사라졌다.
         const osc = a.createOscillator();
         const og = a.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(185, t0);
-        osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.095);
+        osc.frequency.setValueAtTime(260, t0);
+        osc.frequency.exponentialRampToValueAtTime(95, t0 + 0.095);
         og.gain.setValueAtTime(0.0001, t0);
-        og.gain.exponentialRampToValueAtTime(0.34, t0 + 0.004);
+        og.gain.exponentialRampToValueAtTime(0.36, t0 + 0.004);
         og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
         osc.connect(og).connect(master);
         osc.start(t0);
@@ -7550,51 +7553,54 @@ const Sound = (() => {
         bp.frequency.value = 1800;
         bp.Q.value = 1.6;
         const ng = a.createGain();
-        ng.gain.value = 0.22;
+        ng.gain.value = 0.36;
         ns.connect(bp).connect(ng).connect(master);
         ns.start(t0);
       });
-      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.19, delay: 0.018 });
-      bell(2093, 0.45, { vol: 0.05, delay: 0.2, bright: 0.3 });
+      bellSeq([1046.5, 1318.5, 1568], 0.07, { dur: 0.34, vol: 0.38, delay: 0.018 });
+      bell(2093, 0.45, { vol: 0.12, delay: 0.2, bright: 0.3 });
     },
     wrong: () => {
-      tone(180, 0.18, { type: "sawtooth", vol: 0.06 });
-      tone(140, 0.22, { type: "sawtooth", vol: 0.06, delay: 0.09 });
+      // 낮은 톱니만으로는 폰 스피커에서 웅웅거리기만 해서, 중역 사각파를 살짝 얹어 "삐-뿅"을 또렷하게
+      tone(180, 0.18, { type: "sawtooth", vol: 0.09 });
+      tone(300, 0.16, { type: "square", vol: 0.035 });
+      tone(140, 0.22, { type: "sawtooth", vol: 0.09, delay: 0.09 });
+      tone(240, 0.2, { type: "square", vol: 0.03, delay: 0.09 });
     },
-    hint: () => tone(1046, 0.14, { vol: 0.1, slide: 1568 }),
-    item: () => seq([784, 988, 1319], 0.06, { dur: 0.13, type: "triangle", vol: 0.11 }),
+    hint: () => tone(1046, 0.14, { vol: 0.16, slide: 1568 }),
+    item: () => seq([784, 988, 1319], 0.06, { dur: 0.13, type: "triangle", vol: 0.17 }),
     attack: () => {
-      tone(440, 0.12, { type: "triangle", vol: 0.14, slide: 980 });
-      tone(980, 0.09, { type: "sine", vol: 0.1, delay: 0.06, slide: 1320 });
+      tone(440, 0.12, { type: "triangle", vol: 0.2, slide: 980 });
+      tone(980, 0.09, { type: "sine", vol: 0.15, delay: 0.06, slide: 1320 });
     },
     ink: () => {
-      tone(240, 0.32, { type: "sawtooth", vol: 0.05, slide: 90 });
-      tone(150, 0.26, { type: "sine", vol: 0.05, delay: 0.1, slide: 70 });
+      tone(240, 0.32, { type: "sawtooth", vol: 0.08, slide: 90 });
+      tone(150, 0.26, { type: "sine", vol: 0.08, delay: 0.1, slide: 70 });
     },
     freeze: () => {
-      tone(1568, 0.1, { type: "sine", vol: 0.08 });
-      tone(2093, 0.16, { type: "sine", vol: 0.06, delay: 0.07 });
-      tone(1046, 0.2, { type: "sine", vol: 0.05, delay: 0.16 });
+      tone(1568, 0.1, { type: "sine", vol: 0.12 });
+      tone(2093, 0.16, { type: "sine", vol: 0.1, delay: 0.07 });
+      tone(1046, 0.2, { type: "sine", vol: 0.08, delay: 0.16 });
     },
     // 콤보: 정답 벨(90ms 뒤) 위로 얹히는 짧은 고음 반짝임 — 정답음보다 작고 짧게
-    combo: () => bellSeq([1568, 1976, 2637], 0.05, { dur: 0.16, vol: 0.11, bright: 0.8 }),
+    combo: () => bellSeq([1568, 1976, 2637], 0.05, { dur: 0.16, vol: 0.2, bright: 0.8 }),
     clear: () => {
       // CLEAR! 팡파레: 정답 벨과 같은 음색으로 한 옥타브씩 올라가고, 마지막에 화음으로 받친다
-      bellSeq([784, 1046.5, 1318.5, 1568], 0.085, { dur: 0.3, vol: 0.16 });
-      bellSeq([1318.5, 1568, 2093], 0.085, { dur: 0.42, vol: 0.12, delay: 0.36 });
-      bell(1046.5, 0.6, { vol: 0.09, delay: 0.36 });
-      bell(1318.5, 0.6, { vol: 0.07, delay: 0.36 });
-      bell(2093, 0.5, { vol: 0.045, delay: 0.78 });
+      bellSeq([784, 1046.5, 1318.5, 1568], 0.085, { dur: 0.3, vol: 0.26 });
+      bellSeq([1318.5, 1568, 2093], 0.085, { dur: 0.42, vol: 0.2, delay: 0.36 });
+      bell(1046.5, 0.6, { vol: 0.15, delay: 0.36 });
+      bell(1318.5, 0.6, { vol: 0.12, delay: 0.36 });
+      bell(2093, 0.5, { vol: 0.08, delay: 0.78 });
     },
-    rankUp: () => seq([659, 784, 988, 1319, 1568], 0.075, { dur: 0.16, type: "triangle", vol: 0.1 }),
-    opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.045 }),
-    ally: () => seq([587, 880], 0.07, { dur: 0.12, type: "triangle", vol: 0.1 }),
-    count: () => tone(587, 0.14, { type: "square", vol: 0.06 }),
-    go: () => tone(1175, 0.35, { type: "square", vol: 0.07 }),
-    tick: () => tone(1320, 0.03, { type: "square", vol: 0.035 }),
-    win: () => seq([523, 659, 784, 1046, 784, 1046], 0.11, { dur: 0.22, type: "triangle", vol: 0.14 }),
-    lose: () => seq([392, 349, 311, 262], 0.16, { dur: 0.26, type: "triangle", vol: 0.12 }),
-    draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.12 }),
+    rankUp: () => seq([659, 784, 988, 1319, 1568], 0.075, { dur: 0.16, type: "triangle", vol: 0.16 }),
+    opponent: () => seq([466, 349], 0.08, { dur: 0.12, type: "square", vol: 0.07 }),
+    ally: () => seq([587, 880], 0.07, { dur: 0.12, type: "triangle", vol: 0.16 }),
+    count: () => tone(587, 0.14, { type: "square", vol: 0.1 }),
+    go: () => tone(1175, 0.35, { type: "square", vol: 0.12 }),
+    tick: () => tone(1320, 0.03, { type: "square", vol: 0.06 }),
+    win: () => seq([523, 659, 784, 1046, 784, 1046], 0.11, { dur: 0.22, type: "triangle", vol: 0.2 }),
+    lose: () => seq([392, 349, 311, 262], 0.16, { dur: 0.26, type: "triangle", vol: 0.18 }),
+    draw: () => seq([523, 523, 659], 0.14, { dur: 0.18, type: "triangle", vol: 0.18 }),
   };
 
   // ---------- 승패 보이스 (mp3) ----------
@@ -7789,11 +7795,13 @@ const Sound = (() => {
   // ---------- 진동(햅틱) ----------
   //  웹: 안드로이드 크롬의 navigator.vibrate 만 동작한다 (iOS 사파리는 애플 정책상 막혀 있다).
   //  앱(Capacitor): @capacitor/haptics 가 있으면 아이폰 앱에서도 네이티브 햅틱이 온다.
+  //  값은 ms. capHaptics가 가장 긴 값을 보고 세기를 정한다 (90ms 이상 = HEAVY).
+  //  정답·클리어는 "묵직하게 두 번" — 폰이 주머니에 있어도 느껴지게 110ms까지 올렸다.
   const HAPTIC = {
-    correct: [40, 25, 65],
+    correct: [70, 35, 110],
     wrong: 70,
     combo: [18, 20, 32],
-    clear: [30, 25, 50],
+    clear: [80, 40, 130],
     hint: 28,
     item: [25, 20, 40],
     attack: [32, 18, 52],
