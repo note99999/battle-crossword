@@ -83,6 +83,14 @@ def main():
     except Exception as e:  # noqa: BLE001
         check("고친 매니페스트가 올바른 XML", False, e)
 
+    # 앱 이름: strings.xml 의 app_name 을 capacitor.config.json 과 맞춘다
+    STRINGS = '<resources>\n    <string name="app_name">Old Name</string>\n    <string name="title_activity_main">Old Name</string>\n</resources>\n'
+    fixed = P.patch_app_name(STRINGS, "가로세로 낱말배틀")
+    check("앱 이름을 strings.xml app_name 에 넣는다", '<string name="app_name">가로세로 낱말배틀</string>' in fixed, fixed)
+    check("다른 문자열은 그대로", fixed.count("Old Name") == 1 and 'name="title_activity_main"' in fixed)
+    check("앱 이름도 두 번 돌려도 한 번만", P.patch_app_name(fixed, "가로세로 낱말배틀") == fixed)
+    check("capacitor.config.json 의 appName 을 읽는다", P.app_name() == "가로세로 낱말배틀", P.app_name())
+
     # 릴리스 서명: 비밀번호는 파일이 아니라 환경 변수로
     GRADLE = "apply plugin: 'com.android.application'\n\nandroid {\n    buildTypes { release { minifyEnabled true } }\n}\n"
     g = P.patch_gradle(GRADLE)
