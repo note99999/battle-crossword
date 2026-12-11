@@ -1341,7 +1341,7 @@
       const color = cfg.teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i];
       if (i === 0) return { id: "me", name: nickname(), avatar: readProfile().avatar, team, color, isBot: false, score: 0 };
       const p = profiles[i - 1];
-      return { id: "bot" + i, name: "CPU " + p.name, avatar: p.avatar, team, color, isBot: true, score: 0 };
+      return { id: "bot" + i, name: "AI " + p.name, avatar: p.avatar, team, color, isBot: true, score: 0 };
     });
   }
 
@@ -1414,7 +1414,7 @@
       const row = document.createElement("div");
       row.className = "slot";
       row.style.setProperty("--pc", p.color);
-      const tag = cfg.teamMode ? TEAM_INFO[p.team].name : p.isBot ? "CPU" : "나";
+      const tag = cfg.teamMode ? TEAM_INFO[p.team].name : p.isBot ? "AI" : "나";
       const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
       row.innerHTML = `<span class="slot-avatar">${avatarHtml(p)}</span><span class="slot-name">${displayName(p)}</span>${rank ? rankBadge(rank, "sm slot-rank") : ""}<span class="slot-tag">${tag}</span>`;
       el.appendChild(row);
@@ -3162,7 +3162,7 @@
     const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
     return `<div class="${cls}" style="--pc:${p.color}">
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? `<span class="mm-fx">${pixIcon("ink")}</span>` : ""}${frozen ? `<span class="mm-fx">${pixIcon("freeze")}</span>` : ""}</div>
-      <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
+      <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^(?:AI|CPU) /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
       <span class="sc-score"><span class="sc-num">${p.score}</span>${badgesHtml(p)}</span>
     </div>`;
   }
@@ -3188,7 +3188,7 @@
       .filter(Boolean)
       .join(" ");
     const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
-    const name = esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name);
+    const name = esc(p.isBot ? p.name.replace(/^(?:AI|CPU) /, "") : p.name);
     const fx = inked ? `<span class="mm-fx">${pixIcon("ink")}</span>` : frozen ? `<span class="mm-fx">${pixIcon("freeze")}</span>` : "";
     return `<div class="${cls}" style="--pc:${p.color}">
       <span class="vs-top"><span class="vs-av">${avatarHtml(p, "sm")}</span><span class="vs-mm">${miniBoardHtml(p)}${fx}</span></span>
@@ -4119,10 +4119,10 @@
     if (seat < 0) return toast("빈 자리가 없어요");
     const used = new Set(ON.seats.filter((s) => s && s.bot).map((s) => s.name));
     const pool = shuffle([...BOT_PROFILES]);
-    const pick = pool.find((b) => !used.has("CPU " + b.name)) || pool[0];
+    const pick = pool.find((b) => !used.has("AI " + b.name) && !used.has("CPU " + b.name)) || pool[0];
     ON.seats[seat] = {
       id: "bot" + seat + "_" + Math.random().toString(36).slice(2, 5),
-      name: "CPU " + pick.name,
+      name: "AI " + pick.name,
       avatar: pick.avatar,
       rank: "",
       bot: true,
@@ -5262,6 +5262,15 @@
     }
     if ($("modal").classList.contains("open")) {
       closeModal();
+      return;
+    }
+    // 내 정보 창·이모지 반응 창이 열려 있으면 그것부터 닫는다 (안 그러면 "한 번 더 누르면 종료"로 넘어가 앱이 꺼진다)
+    if (!$("profileSheet").classList.contains("hidden")) {
+      closeProfileSheet();
+      return;
+    }
+    if (!$("emotePop").classList.contains("hidden")) {
+      $("emotePop").classList.add("hidden");
       return;
     }
     if (!$("screenGame").classList.contains("hidden")) {

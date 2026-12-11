@@ -233,6 +233,28 @@ def main():
         line = next((l for l in APP.splitlines() if msg in l), "")
         check(f"경고 알림은 --warn: {msg}", '"var(--warn)"' in line, line.strip()[:80])
 
+    # 출시 전 다듬기: 뒤로가기 · 이모지 폰트 · AI 표기 · 가이드
+    back = APP[APP.index("function handleAndroidBack()"):APP.index('toast("한 번 더 누르면 종료됩니다")')]
+    check("뒤로가기: 내 정보 창부터 닫는다", 'if (!$("profileSheet").classList.contains("hidden")) {\n      closeProfileSheet();' in back)
+    check("뒤로가기: 이모지 반응 창도 닫는다", '$("emotePop").classList.add("hidden");' in back)
+    check("뒤로가기: 창 닫기가 게임 나가기 확인보다 먼저", back.index("closeProfileSheet()") < back.index("대전을 나갈까요?"))
+    face = (ROOT / "css" / "tossface.css").read_text(encoding="utf-8")
+    ranges = re.findall(r"unicode-range:\s*(.*?);", face, re.S)
+    tokens = [t.strip().upper() for r in ranges for t in r.split(",")]
+    check("Tossface 12벌", len(ranges) == 12)
+    for bad in ("U+FE0F", "U+200D", "U+1F3FB-1F3FF", "U+2640", "U+2642"):
+        check(f"Tossface 범위에 결합용 글자가 없다: {bad}", bad not in tokens)
+    check("닫힌 결과 창에 기본 이모지가 없다 (홈에서 폰트를 안 받는다)", '<div class="modal-icon" id="modalIcon"></div>' in INDEX)
+    for page in ("guide.html", "privacy.html", "delete-account.html"):
+        text = (ROOT / page).read_text(encoding="utf-8")
+        check(f"{page}: 이모지 폰트를 안 받는다", "tossface" not in text.lower() and "jsdelivr" not in text)
+    check("문서 페이지 글꼴에 Tossface 가 없다", "Tossface" not in (ROOT / "css" / "pages.css").read_text(encoding="utf-8").split("font-family:", 1)[1].split(";", 1)[0])
+    check("대기실: AI 난이도", '<div class="card-label">AI 난이도</div>' in INDEX and "CPU 난이도" not in INDEX)
+    check("AI 이름은 'AI ' 로 시작하고, 예전 'CPU ' 도 떼어 보여준다", 'name: "AI " + p.name' in APP and APP.count('replace(/^(?:AI|CPU) /, "")') == 2)
+    check("가이드: CPU 표기가 없다", "CPU" not in GUIDE)
+    check("가이드: 닉네임·캐릭터는 내 정보 창에서", "내 정보 창이 열립니다" in GUIDE and "홈 화면 맨 위 닉네임 칸" not in GUIDE)
+    check("가이드: 랭킹은 오른쪽 위", "홈 화면 오른쪽 위 <b>랭킹</b>" in GUIDE and "왼쪽 위" not in GUIDE)
+
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
         sys.exit(1)

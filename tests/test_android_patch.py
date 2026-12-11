@@ -66,6 +66,23 @@ def main():
     except ValueError:
         check("MainActivity 가 없으면 오류", True)
 
+    # 세로 고정: 폰을 눕히면 퍼즐판이 화면 아래로 밀린다
+    o = P.patch_orientation(out)
+    o_main = o[o.index('android:name=".MainActivity"'):o.index("</activity>")]
+    o_tag = o_main[:o_main.index(">")]
+    check("MainActivity 를 세로로 고정한다", 'android:screenOrientation="portrait"' in o_tag, o_tag)
+    check("다른 activity 는 그대로", o.count("android:screenOrientation") == 1)
+    check("세로 고정도 두 번 돌려도 한 번만", P.patch_orientation(o) == o)
+    check("딥링크·singleTask 는 그대로", 'android:launchMode="singleTask"' in o_tag and o.count("auth-callback") == 1)
+    keep = TEMPLATE.replace('android:name=".MainActivity"', 'android:name=".MainActivity"\n            android:screenOrientation="sensorPortrait"')
+    check("이미 방향이 정해져 있으면 건드리지 않는다", P.patch_orientation(keep) == keep)
+    try:
+        import xml.dom.minidom
+        xml.dom.minidom.parseString(o.encode("utf-8"))
+        check("고친 매니페스트가 올바른 XML", True)
+    except Exception as e:  # noqa: BLE001
+        check("고친 매니페스트가 올바른 XML", False, e)
+
     # 릴리스 서명: 비밀번호는 파일이 아니라 환경 변수로
     GRADLE = "apply plugin: 'com.android.application'\n\nandroid {\n    buildTypes { release { minifyEnabled true } }\n}\n"
     g = P.patch_gradle(GRADLE)

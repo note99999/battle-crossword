@@ -8,6 +8,8 @@ android/ 는 .gitignore 라서 저장소에 없고, `npx cap add android` 가 �
   - AndroidManifest.xml: 카카오·Google 로그인 딥링크
       io.github.note99999.battlecrossword://auth-callback
     외부 브라우저(Custom Tab)에서 로그인이 끝나면 이 주소로 앱이 다시 열린다 (js/sb.js NATIVE_AUTH_URL).
+  - AndroidManifest.xml: 세로 고정 (android:screenOrientation="portrait")
+    판·뜻풀이·입력칸이 세로로 쌓이는 화면이라, 폰을 눕히면 퍼즐판이 화면 아래로 밀려 안 보인다.
   - app/build.gradle: 릴리스 서명 설정 (스토어 업로드용 AAB)
       키 파일 경로·별칭은 android/keystore.properties(git 에 안 올라감)의 storeFile·keyAlias,
       비밀번호는 파일에 적지 않고 빌드할 때 환경 변수 BCW_KEYSTORE_PASSWORD 로 받는다.
@@ -48,6 +50,25 @@ def patch_manifest(text):
         raise ValueError("MainActivity 의 </activity> 를 찾지 못했어요")
     line_start = text.rfind("\n", 0, end) + 1
     return text[:line_start] + DEEPLINK_FILTER + text[line_start:]
+
+
+ORIENT_ATTR = 'android:screenOrientation="portrait"'
+
+
+def patch_orientation(text):
+    """MainActivity 를 세로로 고정한다. 이미 방향이 정해져 있으면 그대로 돌려준다."""
+    name = 'android:name=".MainActivity"'
+    if name not in text:
+        raise ValueError("MainActivity 를 찾지 못했어요")
+    start = text.index(name)
+    tag_start = text.rfind("<activity", 0, start)
+    tag_end = text.find(">", start)
+    if "android:screenOrientation=" in text[tag_start:tag_end]:
+        return text
+    line_start = text.rfind("\n", 0, start) + 1
+    indent = text[line_start:start] if text[line_start:start].strip() == "" else " "
+    sep = "\n" + indent if indent != " " else " "
+    return text[: start + len(name)] + sep + ORIENT_ATTR + text[start + len(name):]
 
 
 GRADLE = ROOT / "android" / "app" / "build.gradle"
@@ -94,7 +115,11 @@ def main():
         print("[건너뜀] android/ 가 없어요 — 먼저 npx cap add android")
         return 0
     need = 0
-    for path, fn, label in ((MANIFEST, patch_manifest, f"로그인 딥링크 {SCHEME}://{HOST}"), (GRADLE, patch_gradle, "릴리스 서명 설정")):
+    for path, fn, label in (
+        (MANIFEST, patch_manifest, f"로그인 딥링크 {SCHEME}://{HOST}"),
+        (MANIFEST, patch_orientation, "세로 고정"),
+        (GRADLE, patch_gradle, "릴리스 서명 설정"),
+    ):
         text = path.read_text(encoding="utf-8")
         patched = fn(text)
         if patched == text:
