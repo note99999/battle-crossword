@@ -255,6 +255,14 @@ def main():
     check("가이드: 닉네임·캐릭터는 내 정보 창에서", "내 정보 창이 열립니다" in GUIDE and "홈 화면 맨 위 닉네임 칸" not in GUIDE)
     check("가이드: 랭킹은 오른쪽 위", "홈 화면 오른쪽 위 <b>랭킹</b>" in GUIDE and "왼쪽 위" not in GUIDE)
 
+    # 홈의 카톡 초대 버튼은 남색 (바로 위 카카오 로그인과 같은 노랑이 겹치지 않게)
+    arcade = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
+    home_invite = arcade[arcade.index(":root:root:root .kakao-share-btn.home-secondary {"):]
+    home_invite = home_invite[:home_invite.index("}")]
+    check("홈 카톡 초대 버튼은 노랑이 아니다", "#fee500" not in home_invite and "--g2: #1f3a9a" in home_invite, home_invite)
+    check("홈 카톡 초대 말풍선은 카카오 노랑", ".kakao-share-btn.home-secondary .kakao-ico rect {\n  fill: #fee500;" in arcade)
+    check("카카오 로그인 버튼은 카카오 노랑 그대로", "--g2: #fee500" in arcade[arcade.index(".auth-kakao {"):arcade.index(".auth-google {")])
+
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
         sys.exit(1)
