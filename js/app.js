@@ -607,13 +607,13 @@
         const row = res.row || {};
         if (Number.isFinite(Number(row.rp_delta))) ticket.rp = Math.max(0, Math.floor(Number(row.rp_delta)));
         if (row.flag === "too_fast") {
-          toast("너무 빨리 끝나 이 판은 랭킹 점수에 안 들어갔어요");
+          toast("너무 빨리 끝나 이 판은 랭킹 점수에 안 들어갔어요", "var(--warn)");
         } else if (row.flag === "daily_cap") {
-          toast("오늘 랭킹 점수 상한을 다 채웠어요", "var(--accent)");
+          toast("오늘 랭킹 점수 상한을 다 채웠어요", "var(--warn)");
         }
         applyServerRow(row);
       } else if (res && res.reason === "offline") {
-        toast("로그인 전이라 이 판은 랭킹에 못 올렸어요", "var(--accent)");
+        toast("로그인 전이라 이 판은 랭킹에 못 올렸어요", "var(--warn)");
       } else {
         toast("점수 저장 실패 · 네트워크를 확인해 주세요", "var(--danger)");
       }
@@ -707,7 +707,7 @@
       if (plan === "error") {
         // 서버가 답하지 못했다: 로컬 기록 보존 + 복원 성공 안내 금지
         if (switched) markSwitchPending();
-        toast("서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--accent)");
+        toast("서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--warn)");
         renderAuth();
         if (ev) afterAuthEvent(ev, { cloudOk: false });
         return;
@@ -869,7 +869,7 @@
           resetLocalProgress();
           if (res && res.ok) pushCloud(0);
           renderAuth();
-          toast(res && res.ok ? "로그아웃했어요 · 다시 로그인하면 기록을 불러와요" : "로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+          toast(res && res.ok ? "로그아웃했어요 · 다시 로그인하면 기록을 불러와요" : "로그아웃하지 못했어요. 잠시 뒤 다시 시도해 주세요", res && res.ok ? undefined : "var(--warn)");
         },
       },
       secondary: { label: "취소", onClick: closeModal },
@@ -917,7 +917,7 @@
               renderAuth();
               if (!res.account) {
                 // 서버 함수가 예전 것이거나 계정 줄을 지우지 못했다: 기록만 지워졌다고 정확히 알린다
-                toast("서버 기록은 지웠어요 · 계정 삭제는 끝내지 못했으니 개인정보처리방침의 문의처로 알려 주세요", "var(--accent)");
+                toast("서버 기록은 지웠어요 · 계정 삭제는 끝내지 못했으니 개인정보처리방침의 문의처로 알려 주세요", "var(--warn)");
               } else if (!res.fresh) {
                 toast("계정과 서버 기록을 지웠어요 · 앱을 다시 열면 새로 시작해요", "var(--primary)");
               } else {
@@ -969,12 +969,12 @@
     } else if (ev.type === "switched") {
       toast(
         cloudOk ? `${label} 계정의 기록을 불러왔어요` : `${label} 계정으로 바뀌었지만 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요`,
-        cloudOk ? "var(--primary)" : "var(--accent)"
+        cloudOk ? "var(--primary)" : "var(--warn)"
       );
     } else if (ev.type === "link_conflict") {
       askRestoreConfirm(ev.provider, "conflict");
     } else if (ev.type === "error") {
-      toast(`${label} 로그인을 마치지 못했어요 · ` + (ev.message || "다시 시도해 주세요"));
+      toast(`${label} 로그인을 마치지 못했어요 · ` + (ev.message || "다시 시도해 주세요"), "var(--warn)");
     }
   }
 
@@ -1904,7 +1904,7 @@
     const myRank = rankOf(S.me);
     const tiedTop = S.players.filter((p) => p.score === sorted[0].score).length > 1;
     const outcome = myRank === 1 ? (tiedTop ? "draw" : "win") : "lose";
-        const html = sorted.map((p) => row(p, `${rankOf(p)}위`)).join("");
+    const html = sorted.map((p) => row(p, `${rankOf(p)}위`)).join("");
     let title;
     if (S.players.length > 2) title = outcome === "win" ? "1위! 우승" : outcome === "draw" ? "공동 1위!" : `${myRank}위`;
     else title = { win: "승리!", lose: "패배...", draw: "무승부" }[outcome];
@@ -2981,7 +2981,7 @@
     return `<div class="${cls}" style="--pc:${p.color}">
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
       <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
-      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
+      <span class="sc-score"><span class="sc-num">${p.score}</span><span class="sc-badges">${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span></span>
     </div>`;
   }
 

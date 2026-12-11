@@ -94,9 +94,11 @@ def main():
     check("두꺼운 색 띠·군더더기 점 없이", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")] and "::after" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")])
 
     # ---------- 캐시 버스터 · 앱 사본 ----------
-    check("style.css 캐시 버스터", "css/style.css?v=20261211a" in INDEX and "css/style.css?v=20261211a" in WWW)
-    check("app.js 캐시 버스터", "js/app.js?v=20261211a" in INDEX and "js/app.js?v=20261211a" in WWW)
-    check("www 사본에도 새 메뉴", 'id="onlineModeTabs"' in WWW and "온라인 대전" in WWW)
+    # www/ 는 git에 없는 앱 빌드 사본(npm run prepare:www)이라 있을 때만 맞는지 본다
+    ver = lambda html, f: (re.search(re.escape(f) + r"\?v=([0-9a-z]+)", html) or [None, None])[1]
+    check("style.css 캐시 버스터", ver(INDEX, "css/style.css") is not None and (not WWW or ver(WWW, "css/style.css") == ver(INDEX, "css/style.css")), "www/ 가 예전 것이면 python3 tools/sync_www.py")
+    check("app.js 캐시 버스터", ver(INDEX, "js/app.js") is not None and (not WWW or ver(WWW, "js/app.js") == ver(INDEX, "js/app.js")), "www/ 가 예전 것이면 python3 tools/sync_www.py")
+    check("www 사본에도 새 메뉴", not WWW or ('id="onlineModeTabs"' in WWW and "온라인 대전" in WWW))
 
     # ---------- 문서 ----------
     check("가이드: 두 갈래 설명", "🌐 온라인 대전" in GUIDE and "⚡ 빠른 대전</b>(랜덤 매칭)" in GUIDE and "🤝 친구와 대전</b>(방 만들기 · 코드 입장)" in GUIDE)
