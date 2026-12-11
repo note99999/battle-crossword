@@ -3229,6 +3229,15 @@ body.kb-open {
   opacity: 0.85;
 }
 
+/* 결과 창 공유 버튼 위 한 줄 안내 (버튼이 무엇을 하는지) */
+.res-share-label {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+
   </style>
 </head>
 <body>
@@ -11124,9 +11133,10 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       bodyHtml:
         res.html +
         // 자랑 두 개는 한 줄에 나란히 둔다 (세로로 길어지면 모바일에서 결과가 안 보인다)
-        `<div class="res-actions two">
-          <button type="button" class="kakao-share-btn small" id="resShareBtn">카톡 자랑</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 복사</button>
+        `<p class="res-share-label">이번 판 결과를 친구에게 자랑해 보세요</p>
+        <div class="res-actions two">
+          <button type="button" class="kakao-share-btn small" id="resShareBtn">카톡으로 보내기</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">글로 복사하기</button>
         </div>`,
       // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
       primary: online
@@ -11738,9 +11748,10 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
         `기록 <b>${fmtClock(entry.ms)}</b> · 힌트 <b>${entry.hints || 0}번</b><br><b>${streak}일 연속</b>` +
         `<br><small>다음 퍼즐까지 ${untilNextDaily()}</small>` +
         (overHintLimit !== null ? `<br><small>힌트를 ${entry.hints}번 써서 계급 점수에는 안 들어가요 (${overHintLimit}번까지 인정)</small>` : ""),
-      bodyHtml: `<div class="res-actions two">
-          <button type="button" class="kakao-share-btn small" id="resKakaoBtn">카톡 도전장</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 복사</button>
+      bodyHtml: `<p class="res-share-label">내 기록을 친구에게 보내고 같은 판으로 겨뤄 보세요</p>
+        <div class="res-actions two">
+          <button type="button" class="kakao-share-btn small" id="resKakaoBtn">카톡으로 보내기</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">글로 복사하기</button>
         </div>`,
       primary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
       secondary: justDone ? { label: "판 다시 보기", onClick: () => { closeModal(); renderAll(); } } : { label: "닫기", onClick: closeModal },

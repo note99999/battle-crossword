@@ -3061,3 +3061,12 @@ body.kb-open {
   color: var(--text-main);
   opacity: 0.85;
 }
+
+/* 결과 창 공유 버튼 위 한 줄 안내 (버튼이 무엇을 하는지) */
+.res-share-label {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  word-break: keep-all;
+}
