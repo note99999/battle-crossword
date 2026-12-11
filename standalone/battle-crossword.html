@@ -13862,9 +13862,9 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
+  $("nickname").addEventListener("change", (e) => finishNameInput(e.target));
+  // 고친 이름이 그대로 저장돼 있으면 저장 표시 (위 확인이 끝난 뒤에 본다)
   $("nickname").addEventListener("change", (e) => {
-    finishNameInput(e.target);
-    // 고친 이름이 그대로 저장돼 있으면 저장 표시
     const v = String(e.target.value || "").trim();
     if (v && v === (Store.get("bcw_name", "") || "")) flashSaved(`✓ 닉네임 '${v}' 저장됐어요`);
   });
