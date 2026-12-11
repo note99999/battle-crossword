@@ -2707,3 +2707,78 @@ body::after {
   height: 22px;
   vertical-align: middle;
 }
+
+/* =========================================================
+   내 정보 창 고침: iPhone Safari 에서 캐릭터 칸이 창보다 넓어져 4번째 칸이 잘리고 아래 기록을 덮던 것.
+   원인 = 칸 크기가 서로 물려 있었다 (1fr 칸의 최소폭 auto ↔ 버튼 aspect-ratio ↔ SVG height:100%).
+   → 칸 폭은 창 폭에서만 정하고(minmax(0,1fr)), 높이는 SVG 의 viewBox 비율(height:auto)에서만 나오게 한다
+   ========================================================= */
+:root:root:root .sheet-card {
+  max-height: calc(100dvh - 20px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:root:root:root .sheet-card .avatar-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  overflow: visible;
+}
+
+:root:root:root .sheet-card .avatar-choice {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 5px;
+  line-height: 0;
+  overflow: hidden;
+  transform: none;
+}
+
+:root:root:root .sheet-card .avatar-choice svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+/* 저장 표시: 고르면 바로 저장된다는 안내 → 저장되면 초록 ✓ 로 잠깐 바뀜 */
+.sheet-saved {
+  margin: -4px 0 0;
+  font-family: var(--pixel);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #9fb4ec;
+}
+
+.sheet-saved.on {
+  color: #5ff0a8;
+}
+
+:root:root:root .sheet-card #profileSheetDone {
+  margin-top: 2px;
+}
+
+/* 좁은 화면에서 "32승 12패 1무" 가 두 줄로 넘어가지 않게 */
+:root:root:root .sheet-stats span {
+  min-width: 0;
+}
+
+:root:root:root .sheet-stats b {
+  font-size: clamp(13px, 4.4vw, 18px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
