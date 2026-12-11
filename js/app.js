@@ -61,13 +61,16 @@
     { name: "블루팀", colors: ["#3182f6", "#06b6d4"] },
     { name: "레드팀", colors: ["#f04452", "#f97316"] },
   ];
+  // CPU 상대: 픽셀 캐릭터(AVATARS id)를 하나씩 쓴다
   const BOT_PROFILES = [
-    { name: "번개", avatar: "⚡" },
-    { name: "거북", avatar: "🐢" },
-    { name: "올빼미", avatar: "🦉" },
-    { name: "여우", avatar: "🦊" },
-    { name: "판다", avatar: "🐼" },
-    { name: "호랑이", avatar: "🐯" },
+    { name: "개굴", avatar: "frog" },
+    { name: "삐약", avatar: "chick" },
+    { name: "깡총", avatar: "rabbit" },
+    { name: "냥냥", avatar: "cat" },
+    { name: "판다", avatar: "panda" },
+    { name: "여우", avatar: "fox" },
+    { name: "배추", avatar: "baechu" },
+    { name: "무무", avatar: "mu" },
   ];
 
   // ---------- 캐릭터 아바타 & 계급 ----------
@@ -114,6 +117,29 @@
       svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 22l2-12 10 6z" fill="#f97316"/><path d="M37 22l-2-12-10 6z" fill="#f97316"/><path d="M13 21l1.5-8 7 4z" fill="#fde68a"/><path d="M35 21l-1.5-8-7 4z" fill="#fde68a"/><circle cx="24" cy="29" r="13.5" fill="#fb923c"/><path d="M24 24c-5 0-9 3.6-9 8.5 0 5.3 4 8.5 9 8.5s9-3.2 9-8.5c0-4.9-4-8.5-9-8.5z" fill="#fff7ed"/><circle cx="19" cy="27" r="1.7" fill="#431407"/><circle cx="29" cy="27" r="1.7" fill="#431407"/><path d="M22.5 33h3l-1.5 2z" fill="#431407"/><path d="M24 34.5q-2 1.6-3.5 0M24 34.5q2 1.6 3.5 0" stroke="#431407" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
     },
   ];
+
+  // 캐릭터 그림: js/avatars.js (tools/gen_avatars.py 가 만든 24×24 픽셀 · 동물 후드 꼬마)가 있으면 그걸로 바꿔 그린다.
+  // id 는 그대로라 예전에 고른 캐릭터가 이어진다. 파일이 없으면 위의 옛 SVG 를 쓴다
+  (function usePixelAvatars() {
+    const pix = window.BCW_AVATAR_PIX || {};
+    AVATARS.forEach((a) => {
+      const d = pix[a.id];
+      if (!d || !Array.isArray(d.rows) || !d.rows.length) return;
+      let rects = "";
+      d.rows.forEach((row, y) => {
+        // 같은 색이 가로로 이어지면 한 칸으로 묶어 <rect> 수를 줄인다
+        let x = 0;
+        while (x < row.length) {
+          const ch = row[x];
+          let w = 1;
+          while (x + w < row.length && row[x + w] === ch) w++;
+          if (ch !== "." && d.pal[ch]) rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${d.pal[ch]}"/>`;
+          x += w;
+        }
+      });
+      a.svg = `<svg class="px-av" viewBox="0 0 ${d.rows[0].length} ${d.rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+    });
+  })();
 
   // 계급: 누적 점수 + 클리어×100 + 배틀 승×300 (명성) 기준
   const RANKS = ["새싹", "입문", "초보I", "초보II", "중수I", "중수II", "고수I", "고수II", "달인", "영웅", "전설"];
@@ -1097,9 +1123,19 @@
     }
     noteEl.textContent = `RP = 누적 점수 + 클리어×100 + 배틀 승×300${total ? ` · 참가자 ${total.toLocaleString()}명` : ""}`;
   }
-  // 내 아바타는 SVG, CPU·예전 온라인 참가자는 이모지 그대로 보여준다
+  // 캐릭터는 모두 픽셀 그림 (이모지로 온 것도 픽셀 캐릭터로 바꿔 그린다)
+  // 예전 버전·다른 기기에서 온 이모지 캐릭터도 픽셀 캐릭터로 바꿔 보여준다
+  const EMOJI_AVATAR = { "🐸": "frog", "🐥": "chick", "🐤": "chick", "🐰": "rabbit", "🐱": "cat", "🐼": "panda", "🦊": "fox", "🥬": "baechu" };
+  function pixAvatarFor(v) {
+    if (!v) return null;
+    if (EMOJI_AVATAR[v]) return avatarById(EMOJI_AVATAR[v]);
+    // 그 밖의 이모지(🐯 🐻 😎 🤖 …)는 글자 코드로 캐릭터 하나를 고정해 고른다
+    let h = 0;
+    for (const ch of String(v)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return AVATARS[h % AVATARS.length];
+  }
   function avatarHtml(p, cls = "") {
-    const a = avatarById(p && p.avatar);
+    const a = avatarById(p && p.avatar) || pixAvatarFor(p && p.avatar);
     if (a) return `<span class="avatar-badge ${cls}" title="${esc(a.name)}">${a.svg}</span>`;
     return `<span class="avatar-emoji">${esc((p && p.avatar) || "🙂")}</span>`;
   }
@@ -1279,7 +1315,9 @@
   // ---------- 대기실 ----------
   function buildPlayers(mode) {
     const cfg = MODES[mode];
-    const profiles = shuffle([...BOT_PROFILES]);
+    // 내 캐릭터와 같은 CPU 는 빼서 누가 누군지 헷갈리지 않게
+    const mine = readProfile().avatar;
+    const profiles = shuffle(BOT_PROFILES.filter((b) => b.avatar !== mine));
     return cfg.teams.map((team, i) => {
       const idxInTeam = cfg.teams.slice(0, i).filter((t) => t === team).length;
       const color = cfg.teamMode ? TEAM_INFO[team].colors[idxInTeam] : FFA_COLORS[i];
@@ -4933,7 +4971,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("profileSheet").classList.contains("hidden")) closeProfileSheet();
   });
-  $("homeShareBtn").querySelector(".kakao-ico").innerHTML = pixIcon("talk");
+  document.querySelectorAll(".kakao-ico").forEach((el) => (el.innerHTML = pixIcon("talk")));
   document.querySelector("#meBarBtn .me-edit").innerHTML = pixIcon("pencil");
   $("nickname").addEventListener("beforeinput", guardNameInput);
   $("nickname").addEventListener("input", (e) => applyNameInput(e.target, e.target.value));
