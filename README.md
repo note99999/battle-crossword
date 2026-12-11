@@ -647,3 +647,7 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
   - **글꼴**: 그동안 `font-family`에 Pretendard를 적어만 두고 파일을 불러오지 않아 기기 기본 글꼴(윈도우는 맑은 고딕)로 보이고 있었다. Pretendard Variable을 `assets/fonts/pretendard/`에 넣고 `css/fonts.css`로 불러온다 (SIL OFL 1.1, 글자 범위별 조각이라 쓰인 글자만 내려받는다, 약 3.1MB). 제목도 같은 글꼴의 굵기 800.
   - 가이드·개인정보·계정 삭제 페이지(`css/pages.css`)도 같은 팔레트로 맞췄다.
   - 시험: 11개 전부 통과 (바뀐 문구에 맞춰 `test_online_menu`·`test_share_card_ui`·`test_share_result` 5항목 수정), `standalone/battle-crossword.html` 재생성.
+- 2026-12-11 **4인 점수판 배지 · 경고 알림 색** (`app.js?v=20261211b`, `style.css?v=20261211b`):
+  - 4명(1:1:1:1 · 2:2)일 때 점수 옆 배지(×2 · 클리어 N · 🔥콤보)가 칸 밖으로 밀려 하나도 안 보였다 → 점수(`sc-num`)와 배지(`sc-badges`)를 나누고, 4명일 때 배지는 칩 아래 한 줄(칩 전체 폭)로. 줄은 늘 잡아 두어 배지가 생겨도 판이 밀리지 않는다.
+  - 강조색이 파랑 하나가 되면서 경고 알림(서버 기록 확인 못 함 · 랭킹에 못 올림 · 상한 · 계정 삭제 못 끝냄 · 너무 빨리 끝남 · 로그인 못 마침)도 성공 알림과 같은 파랑이었다 → 경고 색 `--warn`(주황) 따로.
+  - `test_online_menu` 캐시 버스터 검사가 날짜를 박아 두어 버전마다 깨지던 것 → index.html 과 www/ 사본 버전이 같은지만 본다 (www/ 가 없으면 건너뜀). 시험 `test_share_card_ui` 66.

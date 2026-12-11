@@ -11,6 +11,7 @@
   --accent-ink: #4593fc; /* 틴트 배경 위에 얹는 강조 글자색 */
   --success: #3182f6;
   --danger: #f04452;
+  --warn: #ffa31a; /* 경고 알림(못 했어요·확인 못 함) — 강조색(파랑)·성공과 구분 */
   --cell-bg: #2c2c35;
   --cell-border: transparent;
   --cell-active: #3182f6;
@@ -35,6 +36,7 @@
     --accent-ink: #1b64da;
     --success: #3182f6;
     --danger: #f04452;
+    --warn: #d97706;
     --cell-bg: #eceff2;
     --cell-border: transparent;
     --cell-active: #3182f6;
@@ -58,6 +60,7 @@
   --accent-ink: #1b64da;
   --success: #3182f6;
   --danger: #f04452;
+  --warn: #d97706;
   --cell-bg: #eceff2;
   --cell-border: transparent;
   --cell-active: #3182f6;
@@ -2355,6 +2358,12 @@ html {
   line-height: 1.15;
 }
 
+.score-chip .sc-badges {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
 .score-chip .sc-score .pclear,
 .score-chip .sc-score .combo {
   font-size: 9.5px;
@@ -2384,6 +2393,41 @@ html {
 
 .scoreboard.many .score-chip .sc-score {
   font-size: 15px;
+}
+
+/* 4명일 때 점수 옆 배지(×2 · 클리어 N · 🔥콤보)는 들어갈 폭이 없어 잘렸다(보이는 폭 0).
+   배지는 칩 아래 한 줄(미니보드 밑까지 칩 전체 폭)로 내린다. 줄은 늘 잡아 두어 배지가 생겨도 판이 밀리지 않는다 */
+.scoreboard.many .score-chip {
+  grid-template-areas: "mid name" "mid score" "badges badges";
+}
+
+.scoreboard.many .score-chip .sc-score {
+  display: contents;
+}
+
+.scoreboard.many .score-chip .sc-num {
+  grid-area: score;
+}
+
+.scoreboard.many .bump .sc-num {
+  display: inline-block;
+  animation: bump 0.45s ease;
+}
+
+.scoreboard.many .score-chip .sc-badges {
+  grid-area: badges;
+  display: flex;
+  gap: 4px;
+  min-height: 12px;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 9.5px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.scoreboard.many .score-chip .sc-badges .x2 {
+  margin-left: 0;
 }
 
 /* ---------- 결과 화면: 자랑하기 · 대기실 ---------- */

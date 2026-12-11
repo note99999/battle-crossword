@@ -163,6 +163,17 @@ def main():
     check("스토어 그래픽 이미지 1024×500", len(head) == 26 and struct.unpack(">II", head[16:24]) == (1024, 500))
     check("스토어 그래픽 이미지는 투명 없음(24비트 RGB)", len(head) == 26 and head[24] == 8 and head[25] == 2)
 
+    # ---------- 4인 점수판 배지 · 경고 알림 색 ----------
+    check("점수와 배지를 따로 감싼다 (sc-num · sc-badges)", '<span class="sc-num">${p.score}</span><span class="sc-badges">' in APP)
+    many = CSS[CSS.index('.scoreboard.many .score-chip {\n  grid-template-areas'):]
+    many = many[:many.index("/* ---------- 결과 화면")]
+    check("4명일 때 배지는 칩 아래 줄 (잘리지 않게)", '"badges badges"' in many and "grid-area: badges;" in many and "display: contents;" in many)
+    check("배지 줄은 늘 잡아 둔다 (판이 밀리지 않게)", "min-height: 12px;" in many)
+    check("경고 색(--warn) 세 테마 모두", CSS.count("--warn:") == 3)
+    for msg in ("서버 기록을 확인하지 못했어요", "로그인 전이라 이 판은 랭킹에 못 올렸어요", "오늘 랭킹 점수 상한을 다 채웠어요", "계정 삭제는 끝내지 못했으니", "너무 빨리 끝나", "로그인을 마치지 못했어요"):
+        line = next((l for l in APP.splitlines() if msg in l), "")
+        check(f"경고 알림은 --warn: {msg}", '"var(--warn)"' in line, line.strip()[:80])
+
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
         sys.exit(1)
