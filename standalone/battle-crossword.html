@@ -11792,6 +11792,7 @@ class BotRunner {
     const el = $("raceTimer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", t <= 30);
+    el.classList.toggle("final", t > 0 && t <= 10);
     // 타임어택도 막판 30초는 피버 트랙
     Sound.setBgmScene(t <= 30 ? "fever" : "play");
     $("raceRound").textContent = r.round;
@@ -11812,6 +11813,8 @@ class BotRunner {
     const el = $("timer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", S.running && t <= 30);
+    // 마지막 10초는 전광판처럼 깜빡인다 (30초부터는 색만 주황)
+    el.classList.toggle("final", S.running && t > 0 && t <= 10);
     // 막판 30초는 피버 트랙으로 긴장을 올린다. 경기 중일 때만 바꾼다
     // (끝난 뒤 결과 화면에서 다시 그릴 때 로비 음악을 플레이 음악으로 되돌리지 않게)
     if (S.running) Sound.setBgmScene(t <= 30 ? "fever" : "play");
