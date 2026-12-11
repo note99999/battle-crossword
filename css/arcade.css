@@ -2211,13 +2211,14 @@ body::after {
   align-self: flex-start;
 }
 
-/* 카톡 초대: 카카오 노랑 + 도트 말풍선 */
+/* 카톡 초대: 남색 판 + 노란 도트 말풍선
+   (바로 위 카카오 로그인이 카카오 노랑이라, 같은 노랑 두 개가 붙어 보이지 않게 여기는 남색으로 둔다) */
 :root:root:root .kakao-share-btn.home-secondary {
-  --g1: #fff27a;
-  --g2: #fee500;
-  --g3: #d9c200;
-  --edge: #5c4a00;
-  --gt: #191919;
+  --g1: #3d62d6;
+  --g2: #1f3a9a;
+  --g3: #162b78;
+  --edge: #0a1846;
+  --gt: #fffaea;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2232,6 +2233,10 @@ body::after {
   width: 24px;
   height: 24px;
   display: block;
+}
+
+.kakao-share-btn.home-secondary .kakao-ico rect {
+  fill: #fee500;
 }
 
 /* =========================================================
