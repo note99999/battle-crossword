@@ -163,6 +163,31 @@ def main():
     check("스토어 그래픽 이미지 1024×500", len(head) == 26 and struct.unpack(">II", head[16:24]) == (1024, 500))
     check("스토어 그래픽 이미지는 투명 없음(24비트 RGB)", len(head) == 26 and head[24] == 8 and head[25] == 2)
 
+    # ---------- 도트 앱 아이콘 (사용자 시안: VS 리본 + 십자 칸) ----------
+    def png_head(rel):
+        f = ROOT / rel
+        h = f.read_bytes()[:26] if f.exists() else b""
+        return (struct.unpack(">II", h[16:24]), h[25]) if len(h) == 26 else (None, None)
+
+    for rel, size, ctype in [
+        ("assets/icon-512.png", (512, 512), 2),
+        ("assets/icon-192.png", (192, 192), 2),
+        ("assets/icon-maskable-512.png", (512, 512), 2),
+        ("assets/apple-touch-icon.png", (180, 180), 2),
+        ("resources/icon-only.png", (1024, 1024), 2),
+        ("resources/icon-background.png", (1024, 1024), 2),
+        ("resources/icon-foreground.png", (1024, 1024), 6),
+        ("resources/splash.png", (2732, 2732), 2),
+        ("assets/splash.png", (1280, 1920), 2),
+    ]:
+        check(f"{rel} {size[0]}×{size[1]} {'투명' if ctype == 6 else '불투명'}", png_head(rel) == (size, ctype), png_head(rel))
+    ICON_GEN = (ROOT / "tools" / "gen_app_icons.py").read_text(encoding="utf-8")
+    check("아이콘 생성기는 도트 격자 + NEAREST 확대 + 안전 원 검사", "GRID = 128" in ICON_GEN and "Image.Resampling.NEAREST" in ICON_GEN and "def check_safe" in ICON_GEN)
+    CAP = (ROOT / "capacitor.config.json").read_text(encoding="utf-8")
+    check("앱 스플래시 바탕색이 아이콘 파랑", '"backgroundColor": "#1D368B"' in CAP)
+    MAN = (ROOT / "manifest.json").read_text(encoding="utf-8")
+    check("PWA 바탕색 · 테마색도 파랑", '"background_color": "#1d368b"' in MAN and '"theme_color": "#1d4fc0"' in MAN)
+
     # ---------- 4인 점수판 배지 · 경고 알림 색 ----------
     check(
         "점수와 배지를 따로 감싼다 (sc-num · sc-badges)",

@@ -1,86 +1,73 @@
 """
-Play 스토어 그래픽 이미지(피처 그래픽) 생성기 — 1024×500, 앱 아이콘과 같은 토스 스타일.
+Play 스토어 그래픽 이미지(피처 그래픽) 생성기 — 1024×500, 앱 아이콘과 같은 도트 그림.
 
-  python3 tools/gen_feature_graphic.py   → store/feature-graphic-1024x500.png
+  python3 tools/gen_feature_graphic.py   → store/feature-graphic-1024x500.png   (Pillow 필요)
 
 스토어 등록정보 맨 위에 걸리는 가로 배너다 (필수, 1024×500 JPG/24비트 PNG, 투명 없음).
-가장자리는 기기마다 잘리거나 재생 버튼이 얹힐 수 있어서 글자는 가운데 쪽에 둔다.
-글꼴: .tmp/fonts/Pretendard-*.otf (gen_app_icons.py 와 같은 글꼴), 없으면 macOS Apple SD Gothic Neo.
+가장자리는 기기마다 잘리거나 재생 버튼이 얹힐 수 있어서 그림과 글자는 가운데 쪽에 둔다.
+도트·글자 모양은 gen_app_icons.py 의 것을 그대로 쓴다 (글꼴 파일 필요 없음).
 """
 import pathlib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-from gen_app_icons import BG_WHITE, DEEP_BLUE, SOFT_BLUE, TEXT_DARK, TEXT_SUB, TOSS_BLUE, draw_tiles
+from gen_app_icons import (
+    CLEAR, GLYPHS, INK, NAVY, RED, RED_DARK, RED_LIGHT, WHITE,
+    blit, dot_background, emblem, glyph_size, rect, title_block, up,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 W, H = 1024, 500
-SS = 2  # 2배로 그려서 줄인다 (글자 가장자리를 매끄럽게)
-
-PRETENDARD_BLACK = ROOT / ".tmp" / "fonts" / "Pretendard-Black.otf"
-PRETENDARD_BOLD = ROOT / ".tmp" / "fonts" / "Pretendard-Bold.otf"
-APPLE_SD = pathlib.Path("/System/Library/Fonts/AppleSDGothicNeo.ttc")
+DOT_PX = 4  # 바탕 점 한 칸 = 4px (아이콘 512px 과 같은 크기)
 
 
-def font(size, black=True):
-    path = PRETENDARD_BLACK if black else PRETENDARD_BOLD
-    if path.exists():
-        return ImageFont.truetype(str(path), size)
-    return ImageFont.truetype(str(APPLE_SD), size, index=14 if black else 6)
-
-
-def pill(draw, x, y, text, f, bg, fg, pad_x, pad_y):
-    bb = draw.textbbox((0, 0), text, font=f)
-    tw, th = bb[2] - bb[0], bb[3] - bb[1]
-    w, h = tw + pad_x * 2, th + pad_y * 2
-    draw.rounded_rectangle([x, y, x + w, y + h], radius=h / 2, fill=bg)
-    draw.text((x + pad_x - bb[0], y + pad_y - bb[1]), text, font=f, fill=fg)
-    return w
+def ribbon_label(rows, k):
+    """빨간 리본 이름표 (계단 모서리 + 테두리), 글자 k배."""
+    gw, gh = glyph_size(rows)
+    w, h = gw + 10, gh + 6
+    img = Image.new("RGBA", (w, h), CLEAR)
+    rect(img, 1, 0, w - 1, h, INK)
+    rect(img, 0, 1, w, h - 1, INK)
+    rect(img, 1, 1, w - 1, h - 1, RED)
+    rect(img, 1, 1, w - 1, 2, RED_LIGHT)
+    blit(img, rows, 5 + 1, 3 + 1, RED_DARK)
+    blit(img, rows, 5, 3, WHITE)
+    return up(img, k)
 
 
 def render():
-    w, h = W * SS, H * SS
-    img = Image.new("RGB", (w, h), (242, 246, 252))
-    draw = ImageDraw.Draw(img)
+    bg = up(dot_background(W // DOT_PX, H // DOT_PX + 1), DOT_PX).crop((0, 0, W, H)).convert("RGBA")
 
-    # 오른쪽 가장자리에 옅은 낱말판 무늬 (배경 장식, 글자와 겹치지 않게 x ≥ 920)
-    cell, gap = 46 * SS, 8 * SS
-    ox, oy = 924 * SS, 24 * SS
-    pattern = ["##", "#.", "##", ".#", "##", "#.", "##", "..", "##"]
-    for r, row in enumerate(pattern):
-        for c, ch in enumerate(row):
-            y0 = oy + r * (cell + gap)
-            if ch == "#" and y0 + cell <= h:
-                x0 = ox + c * (cell + gap)
-                draw.rounded_rectangle([x0, y0, x0 + cell, y0 + cell], radius=cell * 0.22, fill=(226, 235, 248))
+    em = up(emblem(), 3)
+    bb = em.getbbox()
+    em_w, em_h = bb[2] - bb[0], bb[3] - bb[1]
+    em_cx = 262
+    bg.alpha_composite(em, (em_cx - em_w // 2 - bb[0], (H - em_h) // 2 - bb[1]))
 
-    # 왼쪽: 앱 아이콘 타일 (흰 카드 위)
-    card = 300 * SS
-    cx, cy = 96 * SS, (h - card) // 2
-    draw.rounded_rectangle([cx, cy, cx + card, cy + card], radius=card * 0.22, fill=BG_WHITE)
-    pad = card * 0.14
-    draw_tiles(draw, cx + pad, cy + pad, card - pad * 2, ss=SS)
+    label = ribbon_label(GLYPHS["RIBBON"], 2)
+    title = title_block(5, 3)
+    tag_rows = GLYPHS["TAG"]
+    tw, th = glyph_size(tag_rows, 2)
+    tag = Image.new("RGBA", (tw + 2, th + 2), CLEAR)
+    blit(tag, tag_rows, 2, 2, NAVY, 2)
+    blit(tag, tag_rows, 0, 0, (255, 232, 140), 2)
 
-    # 오른쪽: 제목 · 한 줄 설명 · 모드 칩
-    tx = cx + card + 56 * SS
-    f_title = font(70 * SS)
-    draw.text((tx, 118 * SS), "배틀 가로세로", font=f_title, fill=TEXT_DARK)
-    draw.text((tx, 200 * SS), "낱말맞추기", font=f_title, fill=TOSS_BLUE)
-    draw.text((tx, 296 * SS), "사전 뜻풀이 보고 먼저 맞히는 한글 낱말 배틀", font=font(25 * SS, black=False), fill=TEXT_SUB)
-
-    f_chip = font(22 * SS, black=False)
-    x = tx
-    for label in ("오늘의 퍼즐", "AI 배틀", "친구와 실시간 대전"):
-        x += pill(draw, x, 348 * SS, label, f_chip, SOFT_BLUE, DEEP_BLUE, 16 * SS, 9 * SS) + 10 * SS
-
-    return img.resize((W, H), Image.Resampling.LANCZOS)
+    gap1, gap2 = 22, 26
+    block_h = label.height + gap1 + title.height + gap2 + tag.height
+    y = (H - block_h) // 2
+    text_cx = 680
+    bg.alpha_composite(label, (text_cx - label.width // 2, y))
+    y += label.height + gap1
+    bg.alpha_composite(title, (text_cx - title.width // 2, y))
+    y += title.height + gap2
+    bg.alpha_composite(tag, (text_cx - tag.width // 2, y))
+    return bg.convert("RGB")
 
 
 def main():
-    out = ROOT / "store"
-    out.mkdir(exist_ok=True)
-    path = out / "feature-graphic-1024x500.png"
-    render().save(path, "PNG", optimize=True)
-    print(f"[OK] {path.relative_to(ROOT)} ({W}×{H})")
+    out = ROOT / "store" / "feature-graphic-1024x500.png"
+    out.parent.mkdir(exist_ok=True)
+    render().save(out, optimize=True)
+    print("wrote", out)
 
 
 if __name__ == "__main__":
