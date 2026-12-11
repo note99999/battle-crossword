@@ -2,7 +2,7 @@
 """카톡 공유 카드·공유 문구·결과 창 버튼 배치 시험.
 
 확인하는 것
-  - 카드 그림: assets/og-card-v4.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
+  - 카드 그림: assets/og-card-v5.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
   - 카드 색: 토스 스타일인지(라이트 그레이 바탕·토스 블루·연한 블루) / 어두운 네이비·빨강·노랑 액센트가 없는지
   - 공유 문구: 친구에게 말하듯 쓴 새 문구가 들어 있고, 번역투·AI 티 나던 예전 문구는 사라졌는지
   - 결과 창: 자랑 버튼 두 개는 한 줄(2열), 나가는 버튼 두 개도 한 줄 → 세로 4단 이하
@@ -26,8 +26,8 @@ INDEX = (ROOT / "index.html").read_text(encoding="utf-8")
 GUIDE = (ROOT / "guide.html").read_text(encoding="utf-8")
 CSS = (ROOT / "css" / "style.css").read_text(encoding="utf-8")
 GEN = (ROOT / "tools" / "gen_og_card.py").read_text(encoding="utf-8")
-CARD = ROOT / "assets" / "og-card-v4.png"
-OLD = [ROOT / "assets" / "og-card-v3.png", ROOT / "assets" / "og-card-v2.png", ROOT / "assets" / "og-thumb.png"]
+CARD = ROOT / "assets" / "og-card-v5.png"
+OLD = [ROOT / "assets" / "og-card-v4.png", ROOT / "assets" / "og-card-v3.png", ROOT / "assets" / "og-card-v2.png", ROOT / "assets" / "og-thumb.png"]
 
 FAILED = []
 COUNT = [0]
@@ -54,18 +54,18 @@ def main():
     if CARD.exists():
         size = png_size(CARD)
         check("카드는 1200×630 PNG", size == (1200, 630), size)
-        check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 20_000, CARD.stat().st_size)
+        check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 4_000, CARD.stat().st_size)  # 도트 그림은 잘 압축돼서 작다
     check("예전 파일명도 같은 카드로 맞춰 둔다",
           all(p.exists() and p.stat().st_size == CARD.stat().st_size for p in OLD), [p.name for p in OLD])
-    check("index.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in INDEX)
-    check("index.html twitter:image = og-card-v4", INDEX.count("og-card-v4.png") >= 2, INDEX.count("og-card-v4.png"))
-    check("guide.html og:image = og-card-v4", "assets/og-card-v4.png?v=20261208ac" in GUIDE)
-    check("app.js 카톡 카드 그림 = og-card-v4", 'assets/og-card-v4.png?v=20261208ac' in APP)
+    check("index.html og:image = og-card-v5", "assets/og-card-v5.png?v=20261211" in INDEX)
+    check("index.html twitter:image = og-card-v5", INDEX.count("og-card-v5.png") >= 2, INDEX.count("og-card-v5.png"))
+    check("guide.html og:image = og-card-v5", "assets/og-card-v5.png?v=20261211" in GUIDE)
+    check("app.js 카톡 카드 그림 = og-card-v5", 'assets/og-card-v5.png?v=20261211' in APP)
     check("공유 카드 규격이 1200×630 으로 넘어간다", "SHARE_IMG_W = 1200" in APP and "SHARE_IMG_H = 630" in APP)
-    check("생성기가 v4 파일명으로 저장한다", 'OUT_V4 = ROOT / "assets" / "og-card-v4.png"' in GEN and "LANCZOS" in GEN)
-    check("생성기가 예전 파일명도 같이 갱신한다", "OUT_V3" in GEN and "OUT_V2" in GEN and "OUT_LEGACY" in GEN)
+    check("생성기가 v5 파일명으로 저장하고 예전 파일명도 같이 갱신한다", 'OUT_V5 = ROOT / "assets" / "og-card-v5.png"' in GEN and "og-card-v4.png" in GEN and "og-thumb.png" in GEN)
+    check("생성기는 앱 아이콘과 같은 도트 그림을 쓴다", "from gen_app_icons import" in GEN and "emblem()" in GEN)
 
-    # ---------- 카드 색 (토스 스타일) ----------
+    # ---------- 카드 색 (도트 · 앱 아이콘과 같은 파랑) ----------
     if CARD.exists():
         try:
             from PIL import Image
@@ -74,27 +74,12 @@ def main():
             Image = None
         if Image:
             im = Image.open(CARD).convert("RGB")
-            raw = im.tobytes()  # RGB 3바이트씩 (getdata 는 Pillow 14에서 사라진다)
-            px = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
-            n = len(px)
-
-            def near(c, target, tol=6):
-                return all(abs(c[i] - target[i]) <= tol for i in range(3))
-
             corners = [im.getpixel(p) for p in ((2, 2), (1197, 2), (2, 627), (1197, 627))]
-            check("바탕은 토스 라이트 그레이(#F2F4F6) 한 색",
-                  all(near(c, (242, 244, 246)) for c in corners), corners)
-            blue = sum(1 for c in px if near(c, (49, 130, 246), 4))
-            soft = sum(1 for c in px if near(c, (232, 243, 255), 4))
-            white = sum(1 for c in px if near(c, (255, 255, 255), 2))
-            check("토스 블루(#3182F6) 칸이 있다", blue > 20_000, blue)
-            check("연한 블루(#E8F3FF) 칸이 있다", soft > 10_000, soft)
-            check("오른쪽 흰 카드가 있다", white > 40_000, white)
-            check("빨강·노랑 원색 액센트가 없다",
-                  not any(c[0] > 200 and c[1] < 90 and c[2] < 90 for c in px)
-                  and not any(c[0] > 230 and 140 < c[1] < 210 and c[2] < 70 for c in px))
-            dark = sum(1 for c in px if c[0] < 45 and c[1] < 55 and c[2] < 85)
-            check("어두운 남색 바탕이 아니다(어두운 픽셀 = 글자뿐)", dark / n < 0.06, round(dark / n, 4))
+            check("바탕은 아이콘 파랑(#1D368B)", all(c == (29, 54, 139) for c in corners), corners)
+            mid = im.crop((285, 0, 915, 630)).convert("RGB")
+            raw = mid.tobytes()
+            px = [(raw[i], raw[i + 1], raw[i + 2]) for i in range(0, len(raw), 3)]
+            check("가운데 1:1 안에 노란 칸 · 빨간 리본 · 금색 제목", (255, 220, 18) in px and (217, 60, 63) in px and (255, 200, 40) in px)
 
     # ---------- 공유 문구 ----------
     check("온라인 승리 문구", "🏆 ${score}점으로 1등 함" in APP)
@@ -201,7 +186,15 @@ def main():
     check("아케이드 스킨을 style.css 다음에 읽는다", INDEX_HTML.index("css/style.css?v=") < INDEX_HTML.index("css/arcade.css?v="))
     check("제목 글꼴(카페24 써라운드) 파일과 라이선스", (ROOT / "assets/fonts/cafe24/Cafe24Ssurround.woff2").exists() and (ROOT / "assets/fonts/cafe24/LICENSE.txt").exists())
     check("fonts.css 에 카페24 써라운드", "font-family: 'Cafe24 Ssurround'" in FONTS and "cafe24/Cafe24Ssurround.woff2" in FONTS)
-    check("홈 카드 순서: 온라인 → 오늘의 퍼즐 → 싱글", INDEX_HTML.index('data-home="online"') < INDEX_HTML.index('data-home="daily"') < INDEX_HTML.index('data-home="single"'))
+    check("홈 카드 순서: 오늘의 퍼즐 → 친구와 대전 → 빠른 대전 → 싱글", INDEX_HTML.index('data-home="daily"') < INDEX_HTML.index('data-home="friend"') < INDEX_HTML.index('data-home="quick"') < INDEX_HTML.index('data-home="single"'))
+    check("오늘 퍼즐을 풀면 카드를 접고 대전 카드를 키운다", '$("homeModes").classList.toggle("daily-done", !!entry);' in APP and ".home-2btn.daily-done" in ARC)
+    check("계급은 명성 단위로 표시", "`명성 ${info.pts.toLocaleString()}`" in APP and "까지 명성 ${info.need.toLocaleString()}" in APP)
+    check("맨 위 줄은 이름 · 전적만 (계급 · 점수 중복 없음)", '$("profileStats").textContent = recText;' in APP)
+    check("닉네임 · 캐릭터는 내 정보 창으로", 'id="profileSheet"' in INDEX_HTML and INDEX_HTML.index('id="profileSheet"') < INDEX_HTML.index('id="nickname"') and 'id="meBarBtn"' in INDEX_HTML)
+    check("닉네임이 틀리면 내 정보 창을 연다", 'if (el && el.id === "nickname") openProfileSheet();' in APP)
+    check("캐릭터 8개가 4칸 두 줄로 다 보인다", "grid-template-columns: repeat(4, 1fr);" in ARC)
+    check("카톡 초대는 카카오 노랑 + 도트 말풍선", "--g2: #fee500;" in ARC and 'pixIcon("talk")' in APP)
+    check("연동 줄 문구가 짧다", "· 기록 저장 중</span>" in APP and "기록이 저장되고 있어요" not in APP)
     for i in ("profileAvatar", "profileName", "profileStats", "profileRank", "profileRankNext", "rankBar", "nickname", "avatarStrip", "rankBtn"):
         check(f"홈 요소 id 유지: {i}", f'id="{i}"' in INDEX_HTML)
     check("1:1 은 VS 점수판 (나 | 타이머 | 상대)", "el.className = \"scoreboard vs\"" in APP and "vsSideHtml(me, \"left\")" in APP and "mid.append(timer, rounds)" in APP)
