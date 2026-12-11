@@ -1081,6 +1081,7 @@
     // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
     const rec = readRecord();
     $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("profileTotal").textContent = `· 누적 ${p.score.toLocaleString()}점`;
     $("rankBar").style.width = `${info.pct}%`;
     $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }

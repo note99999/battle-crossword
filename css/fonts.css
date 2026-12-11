@@ -930,4 +930,6 @@
   font-display: swap;
   font-weight: 400 800;
   src: url(../assets/fonts/cafe24/Cafe24Ssurround.woff2) format('woff2');
+  /* 화살표 등 기호는 이 글꼴에 빈 글자로 들어 있어 사라진다 → 한글 · 영문 · 숫자 · 기본 문장부호 · 가운뎃점만 이 글꼴로, 나머지는 Pretendard */
+  unicode-range: U+0020-007E, U+00B7, U+1100-11FF, U+3130-318F, U+AC00-D7A3;
 }

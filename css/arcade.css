@@ -49,8 +49,9 @@ body {
   background-image:
     radial-gradient(rgba(255, 255, 255, 0.5) 1.15px, transparent 1.6px),
     radial-gradient(ellipse at 50% 0%, rgba(120, 170, 255, 0.35), transparent 60%);
-  background-size: 18px 18px, 100% 100%;
-  background-attachment: fixed;
+  background-size: 18px 18px, 100% 640px;
+  background-repeat: repeat, no-repeat;
+  /* background-attachment: fixed 는 저가형 안드로이드에서 스크롤할 때마다 바탕을 다시 그려 버벅인다 → 쓰지 않는다 */
 }
 
 /* ---------- 공통 패널: 남색 + 밝은 파랑 테두리 ---------- */
@@ -513,16 +514,29 @@ body {
   border-color: var(--edge);
 }
 
-.daily-card .daily-streak {
-  position: relative;
-  padding: 3px 10px;
+/* 연속 기록은 카드 오른쪽 위 모서리에 스티커처럼 (카드 높이가 싱글 카드와 같게) */
+.home-2btn .daily-card {
+  overflow: visible;
+}
+
+.home-2btn .daily-card .daily-streak {
+  position: absolute;
+  top: -9px;
+  right: 6px;
+  z-index: 2;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--gold);
   color: #4a2200;
   font-size: 11px;
   font-weight: 800;
   border: 1.5px solid #b07d00;
-  box-shadow: 0 2px 0 rgba(7, 92, 61, 0.6);
+  box-shadow: 0 2px 0 rgba(7, 92, 61, 0.7);
+  transform: rotate(4deg);
+}
+
+.home-2btn .daily-card .daily-streak.hidden {
+  display: none;
 }
 
 .daily-card.done .mode-desc {
@@ -549,6 +563,23 @@ body {
   font-size: 14px;
   font-weight: 800;
   color: #ffffff;
+}
+
+.profile-card .rank-badge {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffe680, #fbbf24);
+  color: #4a2200;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #9a6a00;
+}
+
+.rank-label .rank-total {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .profile-card .rank-next {
@@ -1004,17 +1035,29 @@ body {
   color: #2563eb;
 }
 
+/* 방향 전환: 바꿀 수 있을 때만 또렷한 파랑 알약. 한 방향뿐인 칸에서는 위 "가로 1"과 겹치므로 자리만 두고 숨긴다 */
 .dir-toggle-btn {
-  background: #f1ead2;
-  border: 1px solid var(--cream-edge);
-  color: #6e6650;
-  box-shadow: none;
+  background: #ffffff;
+  border: 2px solid #3d7bf2;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  box-shadow: 0 2px 0 #9db8ee;
+}
+
+.dir-toggle-btn:not(:disabled)::before {
+  content: "⇄";
+  font-size: 12px;
+}
+
+.dir-toggle-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #9db8ee;
 }
 
 .dir-toggle-btn:disabled {
-  background: transparent;
-  border-color: transparent;
-  color: #a79f88;
+  visibility: hidden;
 }
 
 .answer-section {
@@ -1383,4 +1426,38 @@ body {
 /* 고르지 않은 온라인 방식 카드는 반짝이를 약하게 */
 .omode-card:not(.active)::before {
   opacity: 0.25;
+}
+
+/* 알림: 남색 줄 위에 떠도 묻히지 않게 알림 색 테두리 + 조금 밝은 남색 */
+.toast {
+  background: #1a3a8f;
+  border: 2px solid var(--tc, var(--gold));
+}
+
+/* 계급 배지는 어디서나 노란 배지 (방 자리 · 랭킹 · 결과) */
+.rank-badge[data-rank] {
+  background: linear-gradient(180deg, #ffe680, #fbbf24);
+  color: #4a2200;
+  font-weight: 800;
+}
+
+/* 공개 방 표시 */
+.public-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* 랭킹: 내 줄은 노란 테두리 */
+.rank-row.me,
+.rank-me {
+  border: 1.5px solid var(--gold);
+}
+
+/* 아이템 이름은 노란 젤 위 진한 갈색 글씨 */
+.item-slot .it-name {
+  color: var(--gt);
+  font-weight: 800;
+  font-size: 11px;
 }

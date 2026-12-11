@@ -3297,7 +3297,7 @@ AI 연습 대결</span>
     <!-- 내 계급 · 닉네임 · 캐릭터 -->
     <div class="profile-card">
       <div class="rank-line-top">
-        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> 등급</span>
+        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> 등급 <span class="rank-total" id="profileTotal">· 누적 0점</span></span>
         <span class="rank-next" id="profileRankNext">다음 입문까지 1,000점</span>
       </div>
       <div class="rank-track"><i id="rankBar"></i></div>
@@ -9914,6 +9914,7 @@ class BotRunner {
     // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
     const rec = readRecord();
     $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("profileTotal").textContent = `· 누적 ${p.score.toLocaleString()}점`;
     $("rankBar").style.width = `${info.pct}%`;
     $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }
