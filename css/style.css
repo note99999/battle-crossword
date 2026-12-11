@@ -1,72 +1,28 @@
+/* 신문 콘셉트: 미색 종이 + 먹색 글자 + 파랑 하나. 화면은 밝은 한 가지뿐이다 (다크 모드 없음 — 기기가 다크여도 종이색 그대로). */
 :root {
-  --bg: #17171c;
-  --card-bg: #202027;
-  --surface-2: #2c2c35; /* 카드 안에 한 단계 더 들어간 면 (테두리 대신 면의 밝기로 구역을 나눈다) */
-  --line: #33333d; /* 꼭 필요한 구분선·점선에만 */
+  --bg: #f3efe4; /* 미색 종이 */
+  --card-bg: #f3efe4; /* 상자를 따로 칠하지 않는다. 구역은 괘선으로 나눈다 */
+  --paper-white: #fffdf8; /* 입력칸·퍼즐 글자 칸·팝업처럼 한 단계 밝아야 하는 면 */
+  --surface-2: #ebe6d8;
+  --line: #1c1b19; /* 굵은 괘선 (먹색) */
+  --hair: #cfc8b6; /* 가는 괘선 */
   --card-border: transparent;
-  --text-main: #ececef;
-  --text-muted: #9e9ea4;
-  --primary: #3182f6;
-  --accent: #3182f6; /* 강조색은 파랑 하나만 쓴다 */
-  --accent-ink: #4593fc; /* 틴트 배경 위에 얹는 강조 글자색 */
-  --success: #3182f6;
-  --danger: #f04452;
-  --warn: #ffa31a; /* 경고 알림(못 했어요·확인 못 함) — 강조색(파랑)·성공과 구분 */
-  --cell-bg: #2c2c35;
-  --cell-border: transparent;
-  --cell-active: #3182f6;
-  --cell-highlight: rgba(49, 130, 246, 0.22);
-  --block-bg: #1b1b21;
-  --block-strong: transparent;
-  color-scheme: dark;
-}
-
-/* 밝은 테마: 기기 설정이 라이트이거나, 화면에서 라이트를 직접 고른 경우 */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f2f4f6;
-    --card-bg: #ffffff;
-    --surface-2: #f2f4f6;
-    --line: #e5e8eb;
-    --card-border: transparent;
-    --text-main: #191f28;
-    --text-muted: #6b7684;
-    --primary: #3182f6;
-    --accent: #3182f6;
-    --accent-ink: #1b64da;
-    --success: #3182f6;
-    --danger: #f04452;
-    --warn: #d97706;
-    --cell-bg: #eceff2;
-    --cell-border: transparent;
-    --cell-active: #3182f6;
-    --cell-highlight: rgba(49, 130, 246, 0.14);
-    --block-bg: #e5e8eb;
-    --block-strong: transparent;
-    color-scheme: light;
-  }
-}
-
-:root[data-theme="light"] {
-  --bg: #f2f4f6;
-  --card-bg: #ffffff;
-  --surface-2: #f2f4f6;
-  --line: #e5e8eb;
-  --card-border: transparent;
-  --text-main: #191f28;
-  --text-muted: #6b7684;
-  --primary: #3182f6;
-  --accent: #3182f6;
-  --accent-ink: #1b64da;
-  --success: #3182f6;
-  --danger: #f04452;
-  --warn: #d97706;
-  --cell-bg: #eceff2;
-  --cell-border: transparent;
-  --cell-active: #3182f6;
-  --cell-highlight: rgba(49, 130, 246, 0.14);
-  --block-bg: #e5e8eb;
-  --block-strong: transparent;
+  --text-main: #1c1b19;
+  --text-muted: #6f6a5f;
+  --primary: #1f4fd8; /* 강조색은 잉크 파랑 하나 */
+  --accent: #1f4fd8;
+  --accent-ink: #1f4fd8;
+  --success: #1f4fd8;
+  --danger: #c0392b;
+  --cell-bg: #fffdf8;
+  --cell-border: #1c1b19;
+  --cell-active: #1f4fd8;
+  --cell-highlight: rgba(31, 79, 216, 0.14);
+  --hl: #dfe7fb; /* 지금 푸는 단어의 칸 */
+  --block-bg: #1c1b19;
+  --block-strong: #1c1b19; /* 막힌 칸은 신문 퍼즐처럼 먹색으로 채운다 */
+  /* 명조(본명조): 제호·제목·뜻풀이·퍼즐판 글자에만 쓴다. 굵기는 600·900 두 가지 */
+  --serif: "Tossface", "Noto Serif KR", "Pretendard Variable", Pretendard, serif;
   color-scheme: light;
 }
 
@@ -3060,4 +3016,385 @@ body.kb-open {
 .daily-card.done .mode-desc {
   color: var(--text-main);
   opacity: 0.85;
+}
+
+/* ============================================================
+   신문 콘셉트 (2026-12-11)
+   낱말퍼즐 = 신문. 상자 대신 괘선으로 구역을 나누고, 색은 먹색 + 잉크 파랑 하나,
+   명조는 제호·제목·뜻풀이·퍼즐판 글자에만 쓴다. 위쪽 규칙들의 모양(둥근 상자·면 색)을 여기서 한꺼번에 눕힌다.
+   ============================================================ */
+
+/* ---------- 제호 (홈 맨 위) ---------- */
+.paper-date {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px;
+  border-top: 2px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  letter-spacing: 0.2px;
+  color: var(--text-muted);
+}
+
+.hero {
+  gap: 6px;
+  padding: 14px 0 12px;
+  border-bottom: 3px double var(--line);
+}
+
+.hero-title,
+.hero-title * {
+  font-family: var(--serif);
+  font-weight: 900;
+}
+
+.hero-title {
+  font-size: 38px;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+
+.hero-title .hero-kicker {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 6px;
+  color: var(--text-muted);
+}
+
+.hero-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+/* ---------- 상자 대신 괘선 ---------- */
+.card,
+.profile-card,
+.name-field,
+.auth-box,
+.clues-drawer {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.name-field {
+  border-bottom-color: var(--line);
+}
+
+.icon-btn,
+.rank-btn,
+.sound-toggle.on,
+.bgm-toggle.on {
+  background: transparent;
+}
+
+.mode-grid {
+  gap: 0;
+}
+
+.mode-card,
+.mode-card-big {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  padding-left: 2px;
+}
+
+.mode-card:hover {
+  background: transparent;
+}
+
+.mode-name {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.record {
+  font-size: 12px;
+}
+
+.avatar-hero,
+.avatar-choice {
+  background: var(--paper-white);
+}
+
+/* ---------- 버튼·입력 ---------- */
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn {
+  background: var(--text-main);
+  color: var(--bg);
+  border-radius: 3px;
+}
+
+.modal-btn,
+.toast {
+  border-radius: 3px;
+}
+
+.kakao-share-btn.home-secondary,
+.kakao-share-btn.small,
+.copy-share-btn,
+.invite-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+.seg {
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.seg button {
+  border-radius: 0;
+}
+
+.seg button.active {
+  background: var(--text-main);
+  color: var(--bg);
+}
+
+.theme-chip {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.theme-chip.active {
+  background: var(--text-main);
+  border-color: var(--text-main);
+  color: var(--bg);
+}
+
+.slot,
+.res-row,
+.room-seat,
+.rank-row,
+.open-room {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+}
+
+.omode-card,
+.omode-card.active {
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+}
+
+.omode-card.active {
+  border-color: var(--line);
+}
+
+.omode-card.active .omode-name {
+  color: var(--text-main);
+}
+
+.omode-name {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.join-row input,
+#answerInput {
+  background: var(--paper-white);
+  border: 1.5px solid var(--line);
+  border-radius: 3px;
+}
+
+#answerInput:focus,
+.join-row input:focus {
+  border-color: var(--primary);
+}
+
+/* ---------- 게임 화면 ---------- */
+.bar {
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+}
+
+.bar h2 {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.timer {
+  padding: 0 2px;
+  background: transparent;
+  border-radius: 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.race-pill,
+.race-pill.clear,
+.stat-pill {
+  padding: 0 4px;
+  background: transparent;
+  border-radius: 0;
+  color: var(--text-muted);
+}
+
+.race-pill.clear b {
+  color: var(--text-main);
+}
+
+.score-chip,
+.score-chip.me {
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 0;
+}
+
+.score-chip.me {
+  border-color: var(--line);
+}
+
+.score-chip .mm {
+  background: transparent;
+  border-radius: 0;
+}
+
+.mmc {
+  border-radius: 0;
+}
+
+.item-slot {
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+}
+
+.item-bar-empty-hint {
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+}
+
+.clue-banner {
+  padding: 10px 2px;
+  background: transparent;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.clue-header {
+  letter-spacing: 0.5px;
+}
+
+.clue-desc {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.dir-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+}
+
+.action-btn,
+.action-btn.hint-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text-main);
+}
+
+/* 퍼즐판: 신문 낱말퍼즐처럼 먹색 막힌 칸 + 흰 글자 칸, 칸 사이는 틈 없이 괘선으로 */
+.grid-wrapper {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.crossword-grid {
+  gap: 0;
+  max-width: 366px;
+  background: var(--block-bg);
+  border: 2px solid var(--line);
+}
+
+.grid-cell {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.grid-cell.block {
+  background: var(--block-bg);
+  border-color: var(--block-bg);
+  border-radius: 0;
+}
+
+.grid-cell.highlight {
+  background: var(--hl);
+  border-color: var(--line);
+}
+
+.grid-cell.owned,
+.grid-cell.owned.highlight {
+  border-color: var(--line);
+}
+
+.grid-cell.active {
+  box-shadow: none;
+}
+
+.drawer-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.clues-drawer h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+/* ---------- 팝업·풋터 ---------- */
+.modal-card,
+.rank-card,
+.emote-pop,
+.toast {
+  background: var(--paper-white);
+  border: 1px solid var(--line);
+}
+
+.modal-card,
+.rank-card {
+  border-radius: 4px;
+}
+
+.modal-title,
+.rank-head-title {
+  font-family: var(--serif);
+  font-weight: 900;
+}
+
+.home-footer {
+  border-top: 1px solid var(--line);
 }

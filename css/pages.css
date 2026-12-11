@@ -4,35 +4,19 @@
    긴 글을 읽기 좋게 따로 만든 스타일. 게임 CSS와 서로 간섭하지 않는다.
    ============================================================ */
 :root {
-  --bg: #17171c;
-  --bg-soft: #1c1c22;
-  --card-bg: #202027;
-  --card-border: transparent;
-  --text-main: #ececef;
-  --text-muted: #9e9ea4;
-  --primary: #3182f6;
-  --accent: #4593fc; /* 강조색은 게임 화면과 같이 파랑 하나 */
-  --success: #3182f6;
-  --danger: #f04452;
-  --line: #33333d;
-  color-scheme: dark;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f2f4f6;
-    --bg-soft: #e9ecef;
-    --card-bg: #ffffff;
-    --card-border: transparent;
-    --text-main: #191f28;
-    --text-muted: #6b7684;
-    --primary: #3182f6;
-    --accent: #1b64da;
-    --success: #3182f6;
-    --danger: #f04452;
-    --line: #e5e8eb;
-    color-scheme: light;
-  }
+  /* 게임 화면과 같은 신문 콘셉트: 미색 종이 + 먹색 + 잉크 파랑. 다크 모드는 없다 */
+  --bg: #f3efe4;
+  --bg-soft: #ebe6d8;
+  --card-bg: #f3efe4;
+  --card-border: #cfc8b6;
+  --text-main: #1c1b19;
+  --text-muted: #6f6a5f;
+  --primary: #1f4fd8;
+  --accent: #1f4fd8;
+  --success: #1f4fd8;
+  --danger: #c0392b;
+  --line: #cfc8b6;
+  color-scheme: light;
 }
 
 * {
@@ -142,6 +126,7 @@ a:hover {
 }
 
 h1 {
+  font-family: "Tossface", "Noto Serif KR", "Pretendard Variable", Pretendard, serif;
   font-size: clamp(24px, 6.4vw, 34px);
   line-height: 1.32;
   font-weight: 900;
