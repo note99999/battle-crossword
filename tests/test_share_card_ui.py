@@ -164,7 +164,24 @@ def main():
     check("스토어 그래픽 이미지는 투명 없음(24비트 RGB)", len(head) == 26 and head[24] == 8 and head[25] == 2)
 
     # ---------- 4인 점수판 배지 · 경고 알림 색 ----------
-    check("점수와 배지를 따로 감싼다 (sc-num · sc-badges)", '<span class="sc-num">${p.score}</span><span class="sc-badges">' in APP)
+    check(
+        "점수와 배지를 따로 감싼다 (sc-num · sc-badges)",
+        '<span class="sc-num">${p.score}</span>${badgesHtml(p)}' in APP and 'return `<span class="sc-badges">' in APP,
+    )
+
+    # ---------- 아케이드 스킨 ----------
+    ARC = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
+    FONTS = (ROOT / "css" / "fonts.css").read_text(encoding="utf-8")
+    INDEX_HTML = (ROOT / "index.html").read_text(encoding="utf-8")
+    check("아케이드 스킨을 style.css 다음에 읽는다", INDEX_HTML.index("css/style.css?v=") < INDEX_HTML.index("css/arcade.css?v="))
+    check("제목 글꼴(카페24 써라운드) 파일과 라이선스", (ROOT / "assets/fonts/cafe24/Cafe24Ssurround.woff2").exists() and (ROOT / "assets/fonts/cafe24/LICENSE.txt").exists())
+    check("fonts.css 에 카페24 써라운드", "font-family: 'Cafe24 Ssurround'" in FONTS and "cafe24/Cafe24Ssurround.woff2" in FONTS)
+    check("홈 카드 순서: 온라인 → 오늘의 퍼즐 → 싱글", INDEX_HTML.index('data-home="online"') < INDEX_HTML.index('data-home="daily"') < INDEX_HTML.index('data-home="single"'))
+    for i in ("profileAvatar", "profileName", "profileStats", "profileRank", "profileRankNext", "rankBar", "nickname", "avatarStrip", "rankBtn"):
+        check(f"홈 요소 id 유지: {i}", f'id="{i}"' in INDEX_HTML)
+    check("1:1 은 VS 점수판 (나 | 타이머 | 상대)", "el.className = \"scoreboard vs\"" in APP and "vsSideHtml(me, \"left\")" in APP and "mid.append(timer, rounds)" in APP)
+    check("1:1 이 아니면 타이머를 위 줄로 되돌린다", "homeBattleClock(timer, rounds);" in APP)
+    check("VS 점수판 · 크림 문제 패널 · 원목 판 스타일", ".scoreboard.vs {" in ARC and ".clue-banner {" in ARC and ".grid-wrapper {" in ARC)
     many = CSS[CSS.index('.scoreboard.many .score-chip {\n  grid-template-areas'):]
     many = many[:many.index("/* ---------- 결과 화면")]
     check("4명일 때 배지는 칩 아래 줄 (잘리지 않게)", '"badges badges"' in many and "grid-area: badges;" in many and "display: contents;" in many)

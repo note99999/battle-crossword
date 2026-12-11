@@ -1078,7 +1078,9 @@
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
-    $("profileStats").textContent = `누적 ${p.score.toLocaleString()}점 · 클리어 ${p.clears} · 배틀 ${p.wins}승`;
+    // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
+    const rec = readRecord();
+    $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
     $("rankBar").style.width = `${info.pct}%`;
     $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }
@@ -2636,7 +2638,7 @@
       ? `완료 ${fmtClock(entry.ms)} · 힌트 ${entry.hints || 0} · 다음 퍼즐까지 ${untilNextDaily()}`
       : started
         ? `풀던 판 이어 풀기 · ${fmtClock(prog.ms)}`
-        : "하루 한 판 · 모두 같은 판으로 기록 겨루기";
+        : "하루 한 판\n전국 동일 문제";
     card.classList.toggle("done", !!entry);
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
@@ -2981,13 +2983,45 @@
     return `<div class="${cls}" style="--pc:${p.color}">
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
       <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
-      <span class="sc-score"><span class="sc-num">${p.score}</span><span class="sc-badges">${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span></span>
+      <span class="sc-score"><span class="sc-num">${p.score}</span>${badgesHtml(p)}</span>
     </div>`;
+  }
+
+  // 점수 옆 배지: 점수 2배 · 라운드 클리어 · 콤보
+  function badgesHtml(p) {
+    return `<span class="sc-badges">${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${
+      p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""
+    }</span>`;
+  }
+  // 1:1 대결 점수판 한쪽 (캐릭터 · 이름 · 점수). 상대 미니 판 대신 가운데에 타이머를 둔다
+  function vsSideHtml(p, side) {
+    const now = Date.now();
+    const inked = now < (p.inkUntil || 0);
+    const frozen = now < (p.freezeUntil || 0);
+    const cls = ["vs-side", side, isMe(p) ? "me" : "", p.offline ? "offline" : "", S.bump.has(p.id) ? "bump" : "", inked ? "inked" : "", frozen ? "frozen" : ""]
+      .filter(Boolean)
+      .join(" ");
+    const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
+    const name = esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name);
+    const fx = inked ? '<span class="mm-fx">🦑</span>' : frozen ? '<span class="mm-fx">❄️</span>' : "";
+    return `<div class="${cls}" style="--pc:${p.color}">
+      <span class="vs-av">${avatarHtml(p, "sm")}${fx}</span>
+      <span class="vs-info"><span class="vs-name">${name}${rank ? ` · ${rank}` : ""}</span><span class="vs-score"><span class="sc-num">${p.score}</span>점</span>${badgesHtml(p)}</span>
+    </div>`;
+  }
+  // 타이머·라운드는 평소 battle-top 에 있고, 1:1 대결일 때만 점수판 가운데(.vs-mid)로 옮긴다 (같은 요소를 옮기므로 id 그대로).
+  // 다시 그리면 옮겨 둔 요소가 문서에서 떨어져 $()로 못 찾으므로 요소를 직접 받는다
+  function homeBattleClock(timer, rounds) {
+    const top = document.querySelector("#battleHeader .battle-top");
+    if (top && timer && rounds && timer.parentElement !== top) top.prepend(timer, rounds);
   }
 
   function renderScoreboard() {
     const cfg = modeCfg();
     const el = $("scoreboard");
+    // innerHTML 로 다시 그리면 가운데에 옮겨 둔 타이머도 같이 떨어져 나가므로 먼저 잡아 둔다
+    const timer = $("timer");
+    const rounds = $("battleRoundHud");
     if (cfg.teamMode) {
       const totals = [0, 1].map((t) => S.players.filter((p) => p.team === t).reduce((s, p) => s + p.score, 0));
       const head = [0, 1]
@@ -3001,11 +3035,23 @@
       el.innerHTML = `<div class="team-totals">${head}</div><div class="team-players" style="grid-template-columns:repeat(${S.players.length}, 1fr)">${S.players
         .map((p) => playerChipHtml(p))
         .join("")}</div>`;
+    } else if (S.players.length === 2) {
+      // 1:1 대결: 나 | 타이머 | 상대
+      const me = S.players.find((p) => isMe(p)) || S.players[0];
+      const op = S.players.find((p) => p !== me);
+      el.className = "scoreboard vs";
+      el.style.gridTemplateColumns = "";
+      el.innerHTML = vsSideHtml(me, "left") + '<div class="vs-mid"></div>' + vsSideHtml(op, "right");
+      const mid = el.querySelector(".vs-mid");
+      if (timer && rounds) mid.append(timer, rounds);
+      S.bump.clear();
+      return;
     } else {
       el.className = "scoreboard" + (S.players.length >= 4 ? " many" : "");
       el.style.gridTemplateColumns = `repeat(${S.players.length}, 1fr)`;
       el.innerHTML = S.players.map((p) => playerChipHtml(p)).join("");
     }
+    homeBattleClock(timer, rounds);
     S.bump.clear();
   }
 

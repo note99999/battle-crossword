@@ -35,7 +35,7 @@ def check(name, cond, detail=""):
 def main():
     # ---------- 홈 ----------
     home_card = INDEX[INDEX.index('data-home="online"') - 200 : INDEX.index('data-home="online"') + 400]
-    check("홈 온라인 카드 이름 = 온라인 대전", '<span class="mode-name">온라인 대전</span>' in home_card)
+    check("홈 온라인 카드 이름 = 실시간 온라인 배틀 (아케이드 시안)", '<span class="mode-name">실시간 온라인 배틀</span>' in home_card)
     check(
         "홈 카드 설명에 두 갈래가 다 보인다",
         "빠른 대전" in home_card and "랜덤 매칭" in home_card and "친구와" in home_card and "코드 입장" in home_card,
