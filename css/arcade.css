@@ -1461,3 +1461,524 @@ body {
   font-weight: 800;
   font-size: 11px;
 }
+
+
+/* =========================================================
+   레트로 오락실 손질 — 둥근 모서리 · 반짝이 · 이모지를 걷어내고 8비트 느낌으로
+   - 모서리: 계단(도트) 모서리 (box-shadow 로 바깥 줄을 네 방향에 따로 그려 모서리 한 칸이 빈다)
+   - 버튼: 반짝이 그라데이션 대신 단색 + 위 밝은 줄 · 아래 어두운 줄 + 아래 두께
+   - 글씨: 점수 · 타이머 · 라벨 · 버튼은 도트 글꼴(갈무리), 뜻풀이 · 긴 글은 Pretendard
+   - 바탕: 아주 옅은 브라운관 줄무늬
+   ========================================================= */
+:root:root:root {
+  --pixel: "Galmuri11", "Pretendard Variable", Pretendard, sans-serif;
+  --px-ink: #06103a;
+  --px3: 0 -3px 0 0 var(--px-ink), 0 3px 0 0 var(--px-ink), -3px 0 0 0 var(--px-ink), 3px 0 0 0 var(--px-ink);
+  --px2: 0 -2px 0 0 var(--px-ink), 0 2px 0 0 var(--px-ink), -2px 0 0 0 var(--px-ink), 2px 0 0 0 var(--px-ink);
+}
+
+/* 브라운관 줄무늬 (누르기 · 스크롤에는 영향 없음) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 0, rgba(0, 0, 0, 0.07) 1px, transparent 1px, transparent 3px);
+}
+
+/* ---------- 큰 판: 계단 모서리 + 안쪽 밝은 줄 ---------- */
+:root:root:root :is(.card, .profile-card, .home-top, .clues-drawer, .auth-box, .scoreboard.vs, .modal-card, .clear-card, .team-total-box) {
+  border: none;
+  border-radius: 0;
+  box-shadow: var(--px3), inset 0 0 0 2px var(--navy-line), inset 0 -5px 0 0 rgba(0, 0, 0, 0.22);
+}
+
+:root:root:root .toast {
+  border: none;
+  border-radius: 0;
+  box-shadow: var(--px3), inset 0 0 0 2px var(--tc, var(--gold));
+  font-family: var(--pixel);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ---------- 작은 칸: 2px 계단 모서리 ---------- */
+:root:root:root :is(.name-field, .seg, .theme-chip, .icon-btn, .rank-btn, .rank-close, .res-row, .rank-row, .rank-me, .room-seat, .slot, .open-room, .stat-pill, .race-pill, .score-chip, .item-bar-empty-hint, .join-row input, #joinCode, .avatar-choice, .rank-badge, .public-tag, .mode-cta, .dir-toggle-btn) {
+  border: none;
+  border-radius: 0;
+  box-shadow: var(--px2), inset 0 0 0 2px var(--line);
+}
+
+:root:root:root :is(.score-chip.me, .res-row.me, .rank-row.me, .rank-me, .avatar-choice.active) {
+  box-shadow: var(--px2), inset 0 0 0 2px var(--gold);
+}
+
+:root:root:root :is(.theme-chip.active, .seg button.active) {
+  border: none;
+  border-radius: 0;
+  background: var(--g2);
+  color: #ffffff;
+  box-shadow: var(--px2), inset 0 2px 0 0 var(--g1), inset 0 -3px 0 0 var(--g3);
+}
+
+:root:root:root .room-seat.empty {
+  box-shadow: var(--px2), inset 0 0 0 2px var(--line);
+  opacity: 0.85;
+}
+
+:root:root:root :is(.rank-badge, .public-tag, .daily-streak) {
+  box-shadow: var(--px2), inset 0 -2px 0 0 #e09a00;
+}
+
+:root:root:root .mode-cta {
+  box-shadow: var(--px2), inset 0 -3px 0 0 #f0e2c0;
+  border: none;
+}
+
+/* ---------- 버튼: 단색 + 위아래 줄 + 아래 두께 (반짝이 없음) ---------- */
+:root:root:root :is(.mode-card, .primary-btn, .submit-btn, .action-btn, .modal-btn, .kakao-share-btn, .copy-share-btn, .invite-btn, .join-btn, .quick-btn, .omode-card, .auth-btn, .ai-fill-btn) {
+  border: none;
+  border-radius: 0;
+  background: var(--g2);
+  color: var(--gt);
+  box-shadow:
+    0 -3px 0 0 var(--edge), -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge), 0 7px 0 0 var(--edge),
+    inset 0 3px 0 0 var(--g1), inset 0 -4px 0 0 var(--g3);
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+:root:root:root :is(.mode-card, .primary-btn, .submit-btn, .action-btn, .modal-btn, .kakao-share-btn, .copy-share-btn, .invite-btn, .join-btn, .quick-btn, .omode-card, .auth-btn, .ai-fill-btn):active {
+  transform: translateY(4px);
+  box-shadow:
+    0 -3px 0 0 var(--edge), -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge), 0 3px 0 0 var(--edge),
+    inset 0 3px 0 0 var(--g1), inset 0 -4px 0 0 var(--g3);
+}
+
+:root:root:root :is(.mini-btn, .item-slot) {
+  border: none;
+  border-radius: 0;
+  background: var(--g2);
+  color: var(--gt);
+  box-shadow:
+    0 -2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge), 0 4px 0 0 var(--edge),
+    inset 0 2px 0 0 var(--g1), inset 0 -3px 0 0 var(--g3);
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+
+:root:root:root .item-slot.empty {
+  box-shadow: 0 0 0 2px var(--cream-edge);
+}
+
+/* 반짝이 띠는 큰 카드에만 아주 약하게, 나머지는 없앤다 */
+:root:root:root :is(.primary-btn, .submit-btn, .action-btn, .modal-btn, .kakao-share-btn, .copy-share-btn, .invite-btn, .join-btn, .omode-card, .mini-btn)::before {
+  content: none;
+}
+
+:root:root:root .mode-card::before {
+  left: 3px;
+  right: 3px;
+  top: 3px;
+  height: 40%;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* 큰 카드는 버튼 사이 간격을 조금 더 (아래 두께 + 바깥 줄) */
+.home-2btn {
+  gap: 16px;
+}
+
+/* ---------- 도트 글꼴 (6의 배수 크기에서 또렷) ---------- */
+:root:root:root :is(.card-label, .rank-label, .rank-next, .rank-total, .hero-ribbon, .mode-cta, .mode-desc, .omode-desc, .it-name, .seg button, .theme-chip, .stat-pill, .race-pill, .clue-header, .dir-toggle-btn, .profile-stats, .daily-streak, .public-tag, .slot-tag, .name-field span, .drawer-header, .clue-col h3, .home-footer a, .home-footer .footer-link, .rank-btn, .rank-no, .rank-rp, .rank-me-label, .rank-me-pos, .item-bar-empty-hint, .online-help, .label-note, .room-note, .vs-name, .rank-badge) {
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+:root:root:root :is(.card-label, .rank-label, .rank-next, .rank-total, .hero-ribbon, .mode-cta, .mode-desc, .omode-desc, .it-name, .seg button, .theme-chip, .stat-pill, .race-pill, .clue-header, .dir-toggle-btn, .profile-stats, .daily-streak, .public-tag, .slot-tag, .name-field span, .drawer-header, .clue-col h3, .home-footer a, .home-footer .footer-link, .rank-btn, .rank-me-label, .item-bar-empty-hint, .online-help, .label-note, .room-note, .vs-name, .rank-badge) {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+:root:root:root :is(.primary-btn, .submit-btn, .action-btn, .modal-btn, .quick-btn, .kakao-share-btn.home-secondary, .ai-fill-btn) {
+  font-size: 18px;
+}
+
+:root:root:root :is(.kakao-share-btn, .copy-share-btn, .invite-btn, .join-btn, .omode-name, .auth-btn) {
+  font-size: 18px;
+}
+
+:root:root:root :is(.kakao-share-btn.small, .res-actions.two .kakao-share-btn, .copy-share-btn, .mini-btn, .item-slot .it-name) {
+  font-size: 12px;
+}
+
+.home-2btn .online-card .mode-desc {
+  font-size: 12px;
+}
+
+/* 타이머 = 빨간 도트 전광판 */
+:root:root:root .timer {
+  border: none;
+  border-radius: 0;
+  font-family: var(--pixel);
+  font-weight: 400;
+  background: #d81f26;
+  box-shadow:
+    0 -3px 0 0 #4a0608, -3px 0 0 0 #4a0608, 3px 0 0 0 #4a0608, 0 6px 0 0 #4a0608,
+    inset 0 3px 0 0 #ff6b6b, inset 0 -4px 0 0 #9c1016;
+  text-shadow: 2px 2px 0 #5a0a0e;
+}
+
+:root:root:root .timer.urgent {
+  background: #ff8a00;
+  box-shadow:
+    0 -3px 0 0 #5a2a00, -3px 0 0 0 #5a2a00, 3px 0 0 0 #5a2a00, 0 6px 0 0 #5a2a00,
+    inset 0 3px 0 0 #ffc46b, inset 0 -4px 0 0 #c25a00;
+  animation: pxBlink 1s steps(2) infinite;
+}
+
+.vs-mid .timer {
+  font-size: 24px;
+  padding: 8px 12px 18px;
+  min-width: 90px;
+}
+
+.vs-mid .battle-rounds .race-pill {
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.vs-mid .battle-rounds {
+  margin-top: -18px;
+}
+
+/* 1P · 2P + 0을 채운 점수 */
+.vs-tag {
+  margin-right: 4px;
+  padding: 0 3px;
+  font-weight: 400;
+  color: #0a1846;
+  background: var(--gold);
+}
+
+.vs-side.right .vs-tag {
+  background: #ffad4d;
+}
+
+:root:root:root .vs-score .sc-num {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.vs-score .sc-num .z {
+  font-style: normal;
+  opacity: 0.3;
+}
+
+:root:root:root .score-chip .sc-num {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 18px;
+}
+
+/* 캐릭터는 동그라미 대신 네모 초상화 칸 */
+:root:root:root :is(.vs-av, .home-top .avatar-hero) {
+  border-radius: 0;
+  background: #fff7c2;
+  box-shadow: var(--px2), inset 0 0 0 2px var(--gold);
+}
+
+:root:root:root .vs-side:not(.me) .vs-av {
+  background: #ffe6cf;
+  box-shadow: var(--px2), inset 0 0 0 2px #ffad4d;
+}
+
+/* 배지 · 아이콘 */
+.px-ico {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  image-rendering: pixelated;
+}
+
+.it-icon .px-ico {
+  width: 18px;
+  height: 18px;
+}
+
+.mm-fx .px-ico,
+.vs-av .mm-fx .px-ico {
+  width: 24px;
+  height: 24px;
+}
+
+.sc-badges .combo .px-ico {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  margin-right: 1px;
+}
+
+:root:root:root .sc-badges {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+/* ---------- 문제 패널 · 판 ---------- */
+:root:root:root :is(.clue-banner, .answer-row, #battleHeader .item-bar) {
+  border-radius: 0;
+}
+
+:root:root:root .answer-row {
+  box-shadow: 0 5px 0 rgba(6, 16, 52, 0.55);
+}
+
+:root:root:root #answerInput {
+  border: none;
+  border-radius: 0;
+  box-shadow: 0 0 0 3px #2563eb, inset 0 3px 0 0 #e6ecf8;
+}
+
+:root:root:root #answerInput:focus {
+  box-shadow: 0 0 0 3px #1d4ed8, 0 0 0 6px rgba(37, 99, 235, 0.25), inset 0 3px 0 0 #e6ecf8;
+}
+
+:root:root:root .dir-toggle-btn {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 -2px 0 0 #2563eb, 0 2px 0 0 #2563eb, -2px 0 0 0 #2563eb, 2px 0 0 0 #2563eb, inset 0 -2px 0 0 #c9d8f6;
+}
+
+:root:root:root .dir-toggle-btn:not(:disabled)::before {
+  content: none;
+}
+
+:root:root:root .item-bar-empty-hint {
+  background: #fff1a8;
+  color: #6b4a00;
+  box-shadow: 0 -2px 0 0 #c99a00, 0 2px 0 0 #c99a00, -2px 0 0 0 #c99a00, 2px 0 0 0 #c99a00;
+}
+
+:root:root:root .grid-wrapper {
+  border: none;
+  border-radius: 0;
+  box-shadow:
+    0 -3px 0 0 #2b1203, 0 3px 0 0 #2b1203, -3px 0 0 0 #2b1203, 3px 0 0 0 #2b1203, 0 8px 0 0 rgba(6, 16, 52, 0.45),
+    inset 0 3px 0 0 #d08a43, inset 0 -4px 0 0 #4e2509;
+  background: #8a4614;
+}
+
+:root:root:root .crossword-grid {
+  border-radius: 0;
+}
+
+:root:root:root .grid-cell {
+  border-radius: 0;
+  box-shadow: inset 0 3px 0 0 #ffffff, inset 0 -4px 0 0 var(--cream-edge);
+}
+
+:root:root:root .grid-cell.block {
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+:root:root:root .grid-cell.highlight {
+  box-shadow: inset 0 3px 0 0 #f3f7ff, inset 0 -4px 0 0 #bccdf3;
+}
+
+:root:root:root .grid-cell.owned {
+  box-shadow: inset 0 3px 0 0 rgba(255, 255, 255, 0.55), inset 0 -4px 0 0 color-mix(in srgb, var(--own) 45%, var(--cream-edge));
+}
+
+:root:root:root .grid-cell.active {
+  border: none !important;
+  box-shadow: inset 0 0 0 3px #2563eb, inset 0 -6px 0 0 #b3c7f0;
+}
+
+:root:root:root .cell-number {
+  font-family: var(--pixel);
+  font-weight: 400;
+}
+
+/* 먹물 · 얼음 덮개: 이모지 대신 도트 그림 */
+:root:root:root .grid-wrapper.inked::after,
+:root:root:root .clue-banner.inked::after {
+  content: "";
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect x='2' y='0' width='1' height='1' fill='%231a1030'/><rect x='3' y='0' width='1' height='1' fill='%231a1030'/><rect x='4' y='0' width='1' height='1' fill='%231a1030'/><rect x='5' y='0' width='1' height='1' fill='%231a1030'/><rect x='1' y='1' width='1' height='1' fill='%231a1030'/><rect x='2' y='1' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='1' width='1' height='1' fill='%23c4b5fd'/><rect x='4' y='1' width='1' height='1' fill='%23c4b5fd'/><rect x='5' y='1' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='1' width='1' height='1' fill='%231a1030'/><rect x='0' y='2' width='1' height='1' fill='%231a1030'/><rect x='1' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='2' width='1' height='1' fill='%231a1030'/><rect x='0' y='3' width='1' height='1' fill='%231a1030'/><rect x='1' y='3' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='3' width='1' height='1' fill='%23ffffff'/><rect x='3' y='3' width='1' height='1' fill='%231a1030'/><rect x='4' y='3' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='3' width='1' height='1' fill='%23ffffff'/><rect x='6' y='3' width='1' height='1' fill='%231a1030'/><rect x='7' y='3' width='1' height='1' fill='%231a1030'/><rect x='0' y='4' width='1' height='1' fill='%231a1030'/><rect x='1' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='4' width='1' height='1' fill='%231a1030'/><rect x='0' y='5' width='1' height='1' fill='%231a1030'/><rect x='1' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='5' width='1' height='1' fill='%231a1030'/><rect x='3' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='5' width='1' height='1' fill='%231a1030'/><rect x='6' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='5' width='1' height='1' fill='%231a1030'/><rect x='0' y='6' width='1' height='1' fill='%231a1030'/><rect x='1' y='6' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='6' width='1' height='1' fill='%231a1030'/><rect x='4' y='6' width='1' height='1' fill='%231a1030'/><rect x='6' y='6' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='6' width='1' height='1' fill='%231a1030'/><rect x='0' y='7' width='1' height='1' fill='%231a1030'/><rect x='7' y='7' width='1' height='1' fill='%231a1030'/></svg>") center / 64px 64px no-repeat,
+    radial-gradient(circle at 25% 25%, rgba(49, 17, 92, 0.94), rgba(2, 6, 23, 0.92) 62%);
+  image-rendering: pixelated;
+  border-radius: 0;
+}
+
+:root:root:root .clue-banner.inked::after {
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect x='2' y='0' width='1' height='1' fill='%231a1030'/><rect x='3' y='0' width='1' height='1' fill='%231a1030'/><rect x='4' y='0' width='1' height='1' fill='%231a1030'/><rect x='5' y='0' width='1' height='1' fill='%231a1030'/><rect x='1' y='1' width='1' height='1' fill='%231a1030'/><rect x='2' y='1' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='1' width='1' height='1' fill='%23c4b5fd'/><rect x='4' y='1' width='1' height='1' fill='%23c4b5fd'/><rect x='5' y='1' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='1' width='1' height='1' fill='%231a1030'/><rect x='0' y='2' width='1' height='1' fill='%231a1030'/><rect x='1' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='2' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='2' width='1' height='1' fill='%231a1030'/><rect x='0' y='3' width='1' height='1' fill='%231a1030'/><rect x='1' y='3' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='3' width='1' height='1' fill='%23ffffff'/><rect x='3' y='3' width='1' height='1' fill='%231a1030'/><rect x='4' y='3' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='3' width='1' height='1' fill='%23ffffff'/><rect x='6' y='3' width='1' height='1' fill='%231a1030'/><rect x='7' y='3' width='1' height='1' fill='%231a1030'/><rect x='0' y='4' width='1' height='1' fill='%231a1030'/><rect x='1' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='6' y='4' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='4' width='1' height='1' fill='%231a1030'/><rect x='0' y='5' width='1' height='1' fill='%231a1030'/><rect x='1' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='2' y='5' width='1' height='1' fill='%231a1030'/><rect x='3' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='4' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='5' y='5' width='1' height='1' fill='%231a1030'/><rect x='6' y='5' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='5' width='1' height='1' fill='%231a1030'/><rect x='0' y='6' width='1' height='1' fill='%231a1030'/><rect x='1' y='6' width='1' height='1' fill='%238b5cf6'/><rect x='3' y='6' width='1' height='1' fill='%231a1030'/><rect x='4' y='6' width='1' height='1' fill='%231a1030'/><rect x='6' y='6' width='1' height='1' fill='%238b5cf6'/><rect x='7' y='6' width='1' height='1' fill='%231a1030'/><rect x='0' y='7' width='1' height='1' fill='%231a1030'/><rect x='7' y='7' width='1' height='1' fill='%231a1030'/></svg>") center / 32px 32px no-repeat,
+    radial-gradient(circle at 25% 25%, rgba(49, 17, 92, 0.94), rgba(2, 6, 23, 0.92) 62%);
+}
+
+:root:root:root .answer-section.frozen::after {
+  content: "FREEZE! 잠깐 못 내요";
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 18px;
+  border-radius: 0;
+  padding-left: 30px;
+  background:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect x='3' y='0' width='1' height='1' fill='%237dd3fc'/><rect x='1' y='1' width='1' height='1' fill='%237dd3fc'/><rect x='3' y='1' width='1' height='1' fill='%237dd3fc'/><rect x='5' y='1' width='1' height='1' fill='%237dd3fc'/><rect x='2' y='2' width='1' height='1' fill='%237dd3fc'/><rect x='3' y='2' width='1' height='1' fill='%23ffffff'/><rect x='4' y='2' width='1' height='1' fill='%237dd3fc'/><rect x='0' y='3' width='1' height='1' fill='%237dd3fc'/><rect x='1' y='3' width='1' height='1' fill='%237dd3fc'/><rect x='2' y='3' width='1' height='1' fill='%23ffffff'/><rect x='3' y='3' width='1' height='1' fill='%23ffffff'/><rect x='4' y='3' width='1' height='1' fill='%23ffffff'/><rect x='5' y='3' width='1' height='1' fill='%237dd3fc'/><rect x='6' y='3' width='1' height='1' fill='%237dd3fc'/><rect x='2' y='4' width='1' height='1' fill='%237dd3fc'/><rect x='3' y='4' width='1' height='1' fill='%23ffffff'/><rect x='4' y='4' width='1' height='1' fill='%237dd3fc'/><rect x='1' y='5' width='1' height='1' fill='%237dd3fc'/><rect x='3' y='5' width='1' height='1' fill='%237dd3fc'/><rect x='5' y='5' width='1' height='1' fill='%237dd3fc'/><rect x='3' y='6' width='1' height='1' fill='%237dd3fc'/></svg>") 16px center / 24px 24px no-repeat,
+    linear-gradient(135deg, rgba(147, 220, 252, 0.97), rgba(228, 244, 255, 0.98));
+  image-rendering: pixelated;
+}
+
+/* ---------- 카운트다운 READY? → 3 · 2 · 1 → GO! ---------- */
+:root:root:root .countdown {
+  flex-direction: column;
+  gap: 34px;
+  backdrop-filter: none;
+  background: rgba(6, 16, 58, 0.72);
+}
+
+.countdown .cd-ready {
+  font-family: var(--pixel);
+  font-style: normal;
+  font-size: 24px;
+  color: #ffffff;
+  text-shadow: 3px 3px 0 #06103a;
+  animation: pxBlink 0.8s steps(2) infinite;
+}
+
+.countdown.go .cd-ready {
+  visibility: hidden;
+}
+
+:root:root:root .countdown span {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 96px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 6px 6px 0 #06103a;
+}
+
+:root:root:root .countdown span.zoom {
+  animation: pxPop 0.5s steps(4);
+}
+
+/* ---------- 결과: YOU WIN! · GAME OVER · DRAW ---------- */
+.modal-icon.banner {
+  font-size: 0;
+  margin: 4px 0 2px;
+}
+
+.arcade-banner {
+  display: inline-block;
+  font-family: var(--pixel);
+  font-size: 36px;
+  line-height: 1.1;
+  color: var(--gold);
+  text-shadow: 3px 0 0 #06103a, -3px 0 0 #06103a, 0 3px 0 #06103a, 0 -3px 0 #06103a, 4px 5px 0 #06103a;
+  animation: pxBlink 0.45s steps(2) 4;
+}
+
+.arcade-banner.lose {
+  color: #ff5a5a;
+}
+
+.arcade-banner.draw {
+  color: #8cb8ff;
+}
+
+/* ---------- 랭킹 = 하이스코어 표 ---------- */
+:root:root:root .rank-no {
+  font-size: 12px;
+  min-width: 34px;
+}
+
+:root:root:root .rank-no.top {
+  color: var(--gold);
+  font-size: 18px;
+}
+
+:root:root:root .rank-rp b {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 18px;
+}
+
+/* 방 코드 = 도트 큰 글씨 */
+:root:root:root .room-code {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 36px;
+  letter-spacing: 8px;
+  text-shadow: 4px 4px 0 #06103a;
+}
+
+@keyframes pxBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes pxPop {
+  0% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-banner,
+  .countdown .cd-ready,
+  :root:root:root .timer.urgent {
+    animation: none;
+  }
+}
+
+:root:root:root .home-2btn .daily-card .daily-streak {
+  border: none;
+  border-radius: 0;
+  transform: none;
+  top: -10px;
+  right: 8px;
+}
+
+/* 계급 진행 막대: 네모 칸 */
+:root:root:root .profile-card .rank-track {
+  border: none;
+  border-radius: 0;
+  padding: 3px;
+  box-shadow: var(--px2), inset 0 0 0 2px var(--line);
+}
+
+:root:root:root .profile-card .rank-track i {
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 0 #fff1a8, inset 0 -2px 0 0 #d08a00;
+}
+
+/* 바깥 줄(3px)이 붙지 않게 버튼 사이를 띄운다 */
+:root:root:root .answer-tools {
+  gap: 14px;
+  padding: 0 3px;
+}
+
+:root:root:root .res-actions.two {
+  gap: 14px;
+}
+
+/* 4명: 도트 숫자가 넓어서 미니 판을 조금 더 줄인다 (세 자리 점수가 칸 안에) */
+:root:root:root .scoreboard.many .score-chip .sc-mid {
+  width: 36px;
+  max-width: 36px;
+}

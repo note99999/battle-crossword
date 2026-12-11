@@ -33,10 +33,10 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/fonts.css?v=20261211c">
+  <link rel="stylesheet" href="css/fonts.css?v=20261211d">
   <link rel="stylesheet" href="css/style.css?v=20261211b">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261211b">
+  <link rel="stylesheet" href="css/arcade.css?v=20261211c">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -70,20 +70,20 @@
     <div class="mode-grid home-2btn">
       <button class="mode-card mode-card-big online-card" data-home="online" type="button" style="--mc:#f59e0b">
         <span class="mode-name">실시간 온라인 배틀</span>
-        <span class="mode-desc">빠른 대전(랜덤 매칭) · 1:1 · 2:2 · 4인 개인전<br>친구와 방 만들기 · 코드 입장</span>
+        <span class="mode-desc">빠른 대전 · 친구 방 · 최대 4명</span>
         <span class="mode-cta" aria-hidden="true">지금 바로 대결 ▶</span>
       </button>
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
       <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#10b981">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
         <span class="mode-desc" id="dailyDesc">하루 한 판
-전국 동일 문제</span>
+모두 같은 문제</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
       <button class="mode-card mode-card-big single-card" data-home="single" type="button" style="--mc:#3b82f6">
         <span class="mode-name">싱글 모드</span>
         <span class="mode-desc">3분 타임어택
-AI 연습 대결</span>
+AI 대결</span>
       </button>
     </div>
 
@@ -132,19 +132,19 @@ AI 연습 대결</span>
     <div class="mode-grid">
       <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
         <span class="mode-name">3분 타임어택</span>
-        <span class="mode-desc">혼자서 3분 동안 최대한 많은 판을 CLEAR!<br>끝나면 클리어 횟수와 총점이 나와요</span>
+        <span class="mode-desc">3분 안에 몇 판까지 깰 수 있을까</span>
       </button>
       <button class="mode-card" data-smode="duel" type="button" style="--mc:#ef4444">
         <span class="mode-name">AI 1:1</span>
-        <span class="mode-desc">AI와 붙는<br>정면 승부</span>
+        <span class="mode-desc">정면 승부</span>
       </button>
       <button class="mode-card" data-smode="ffa4" type="button" style="--mc:#f59e0b">
         <span class="mode-name">AI 1:1:1:1</span>
-        <span class="mode-desc">AI 3명과 4인 개인전<br>최후의 1등은?</span>
+        <span class="mode-desc">넷이서 1등 다툼</span>
       </button>
       <button class="mode-card wide" data-smode="team22" type="button" style="--mc:#3b82f6">
         <span class="mode-name">AI 2:2 팀전</span>
-        <span class="mode-desc">AI 동료와 힘을 합치는 팀 대결</span>
+        <span class="mode-desc">AI 동료와 한 팀</span>
       </button>
     </div>
 
@@ -188,7 +188,7 @@ AI 연습 대결</span>
       <!-- ⚡ 빠른 대전: 열린 공개 방에 바로 들어가고, 없으면 공개 방을 만든다 (15초 뒤 빈자리 AI) -->
       <div class="card hidden" id="panelQuick">
         <div class="card-label">빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
-        <p class="online-help small">랜덤 매칭 — 지금 열린 공개 방에 바로 들어가요. 열린 방이 없으면 공개 방을 만들고, 15초 뒤엔 빈자리를 AI로 채워 시작할 수 있어요.</p>
+        <p class="online-help small">열린 방에 바로 들어가요. 없으면 새 방을 열고, 15초 뒤 빈자리는 AI로 채워요.</p>
         <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">빠른 대전 시작</button>
         <div class="open-rooms" id="openRooms"></div>
         <p class="online-help small">공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
@@ -198,7 +198,7 @@ AI 연습 대결</span>
       <div class="stack" id="panelFriend">
         <div class="card">
           <div class="card-label">방 만들기</div>
-          <p class="online-help">방식을 고르고 방을 만들면 카톡으로 초대 링크를 보낼 수 있어요.</p>
+          <p class="online-help">방을 만들고 카톡으로 친구를 불러요.</p>
           <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
             <button type="button" data-rmode="duel">1:1</button>
             <button type="button" data-rmode="ffa">1:1:1:1</button>
@@ -209,7 +209,7 @@ AI 연습 대결</span>
         </div>
         <div class="card">
           <div class="card-label">코드로 입장</div>
-          <p class="online-help small">친구가 알려 준 방 코드 5자리를 넣으면 그 방으로 들어가요.</p>
+          <p class="online-help small">친구한테 받은 코드 5자리</p>
           <form class="join-row" id="joinForm">
             <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
             <button class="join-btn" id="joinBtn" type="submit">입장</button>
@@ -421,7 +421,7 @@ AI 연습 대결</span>
   <div class="toast" id="toast"></div>
 
   <!-- 카운트다운 -->
-  <div class="countdown hidden" id="countdown"><span id="countdownNum">3</span></div>
+  <div class="countdown hidden" id="countdown"><em class="cd-ready" aria-hidden="true">READY?</em><span id="countdownNum">3</span></div>
 
   <!-- CLEAR! 라운드 클리어 연출 -->
   <div class="clear-fx hidden" id="clearFx" aria-live="assertive">
@@ -486,6 +486,6 @@ AI 연습 대결</span>
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261211d"></script>
+  <script src="js/app.js?v=20261211e"></script>
 </body>
 </html>

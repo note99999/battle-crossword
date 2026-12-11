@@ -182,6 +182,16 @@ def main():
     check("1:1 은 VS 점수판 (나 | 타이머 | 상대)", "el.className = \"scoreboard vs\"" in APP and "vsSideHtml(me, \"left\")" in APP and "mid.append(timer, rounds)" in APP)
     check("1:1 이 아니면 타이머를 위 줄로 되돌린다", "homeBattleClock(timer, rounds);" in APP)
     check("VS 점수판 · 크림 문제 패널 · 원목 판 스타일", ".scoreboard.vs {" in ARC and ".clue-banner {" in ARC and ".grid-wrapper {" in ARC)
+
+    # ---------- 레트로 오락실 손질 ----------
+    check("도트 글꼴(갈무리) 파일 · 라이선스 · @font-face", (ROOT / "assets/fonts/galmuri/Galmuri11-Bold.subset.woff2").exists() and (ROOT / "assets/fonts/galmuri/LICENSE.txt").exists() and "font-family: 'Galmuri11'" in FONTS)
+    check("아이템 칸은 도트 아이콘", "pixIcon(kind) || item.icon" in APP and "function pixIcon(" in APP)
+    check("콤보 배지도 도트 불꽃", '<b class="combo">${pixIcon("fire")}' in APP)
+    check("카운트다운 READY? → GO!", 'class="cd-ready"' in INDEX_HTML and '"GO!"' in APP)
+    check("결과 창 YOU WIN! · GAME OVER · DRAW", 'win: "YOU WIN!", lose: "GAME OVER", draw: "DRAW"' in APP and "iconHtml" in APP)
+    check("랭킹 순위 1ST · 2ND · 3RD", "function ordinal(" in APP and "${ordinal(i + 1)}" in APP)
+    check("1:1 점수는 0을 채운 4자리 + 1P/2P", "function padScore(" in APP and '"1P" : "2P"' in APP)
+    check("아이템 알림 글에 이모지 없음", "const txt = got.map((k) => ITEMS[k].label)" in APP)
     many = CSS[CSS.index('.scoreboard.many .score-chip {\n  grid-template-areas'):]
     many = many[:many.index("/* ---------- 결과 화면")]
     check("4명일 때 배지는 칩 아래 줄 (잘리지 않게)", '"badges badges"' in many and "grid-area: badges;" in many and "display: contents;" in many)

@@ -933,3 +933,14 @@
   /* 화살표 등 기호는 이 글꼴에 빈 글자로 들어 있어 사라진다 → 한글 · 영문 · 숫자 · 기본 문장부호 · 가운뎃점만 이 글꼴로, 나머지는 Pretendard */
   unicode-range: U+0020-007E, U+00B7, U+1100-11FF, U+3130-318F, U+AC00-D7A3;
 }
+
+/* 도트 글꼴 — 갈무리11 Bold (점수 · 타이머 · 라벨 · 버튼 글씨). SIL OFL 1.1, 라이선스: assets/fonts/galmuri/LICENSE.txt
+   원본(약 166KB)에서 영문 · 숫자 · 자주 쓰는 한글 2,350자(KS X 1001) · 기호 몇 개만 남겨 약 42KB. 없는 글자는 Pretendard 로 나온다.
+   12px 단위로 설계된 글꼴이라 6의 배수(12 · 18 · 24px)에서 또렷하다 */
+@font-face {
+  font-family: 'Galmuri11';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(../assets/fonts/galmuri/Galmuri11-Bold.subset.woff2) format('woff2');
+}
