@@ -25,7 +25,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-startup-image" href="assets/splash.png">
-  <meta name="theme-color" content="#17171c">
+  <meta name="theme-color" content="#1d4fc0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -33,8 +33,10 @@
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
-  <link rel="stylesheet" href="css/fonts.css?v=20261211a">
+  <link rel="stylesheet" href="css/fonts.css?v=20261211g">
   <link rel="stylesheet" href="css/style.css?v=20261211b">
+  <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
+  <link rel="stylesheet" href="css/arcade.css?v=20261211g">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -42,7 +44,15 @@
 <body>
   <!-- ===== 홈 ===== -->
   <section class="screen" id="screenHome">
+    <!-- 맨 위: 내 캐릭터 · 이름 · 기록 + 랭킹 · 배경음악 · 소리 -->
     <div class="home-top">
+      <div class="me-bar">
+        <span class="avatar-hero" id="profileAvatar"></span>
+        <div class="me-info">
+          <b class="profile-name" id="profileName">나</b>
+          <span class="profile-stats" id="profileStats">새싹 · 0점 · 클리어 0</span>
+        </div>
+      </div>
       <button class="rank-btn" id="rankBtn" type="button" aria-label="랭킹 보기">랭킹</button>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
@@ -51,48 +61,44 @@
     </div>
 
     <div class="hero">
-      <h1 class="hero-title"><span class="accent">배틀</span><br>가로세로 낱말맞추기</h1>
+      <div class="hero-ribbon">실시간 십자말 대전</div>
+      <h1 class="hero-title">배틀 가로세로</h1>
       <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <label class="name-field">
-      <span>닉네임</span>
-      <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
-    </label>
-
-    <!-- 내 캐릭터 · 계급 -->
-    <div class="profile-card">
-      <div class="profile-top">
-        <span class="avatar-hero" id="profileAvatar"></span>
-        <div class="profile-info">
-          <div class="profile-name-row">
-            <span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span>
-            <b class="profile-name" id="profileName">나</b>
-          </div>
-          <div class="profile-stats" id="profileStats">누적 0점 · 클리어 0 · 배틀 0승</div>
-          <div class="rank-track"><i id="rankBar"></i></div>
-          <div class="rank-next" id="profileRankNext">다음 입문까지 1,000점</div>
-        </div>
-      </div>
-      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
-    </div>
-
-    <!-- 홈은 큰 버튼만: 오늘의 퍼즐 / 싱글 모드 / 온라인 대전 -->
+    <!-- 홈은 큰 버튼만: 온라인 대전(크게) / 오늘의 퍼즐 · 싱글 모드(반반) -->
     <div class="mode-grid home-2btn">
+      <button class="mode-card mode-card-big online-card" data-home="online" type="button" style="--mc:#f59e0b">
+        <span class="mode-name">실시간 온라인 배틀</span>
+        <span class="mode-desc">빠른 대전 · 친구 방 · 최대 4명</span>
+        <span class="mode-cta" aria-hidden="true">지금 바로 대결 ▶</span>
+      </button>
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
+      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#10b981">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-        <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 판으로 기록 겨루기</span>
+        <span class="mode-desc" id="dailyDesc">하루 한 판
+모두 같은 문제</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
+      <button class="mode-card mode-card-big single-card" data-home="single" type="button" style="--mc:#3b82f6">
         <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
+        <span class="mode-desc">3분 타임어택
+AI 대결</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#3b82f6">
-        <span class="mode-name">온라인 대전</span>
-        <span class="mode-desc">빠른 대전(랜덤 매칭)<br>친구와 방 만들기 · 코드 입장</span>
-      </button>
+    </div>
+
+    <!-- 내 계급 · 닉네임 · 캐릭터 -->
+    <div class="profile-card">
+      <div class="rank-line-top">
+        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> 등급 <span class="rank-total" id="profileTotal">· 누적 0점</span></span>
+        <span class="rank-next" id="profileRankNext">다음 입문까지 1,000점</span>
+      </div>
+      <div class="rank-track"><i id="rankBar"></i></div>
+      <label class="name-field">
+        <span>닉네임</span>
+        <input id="nickname" maxlength="8" placeholder="닉네임 (2~8자, 한글·영문·숫자)" autocomplete="off">
+      </label>
+      <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
     </div>
 
     <div class="record" id="homeRecord"></div>
@@ -100,7 +106,7 @@
     <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
     <div class="auth-box hidden" id="kakaoAuthHome"></div>
 
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">카톡으로 공유</button>
+    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button">카톡으로 친구 초대하고 한 판 붙기</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -126,19 +132,19 @@
     <div class="mode-grid">
       <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
         <span class="mode-name">3분 타임어택</span>
-        <span class="mode-desc">혼자서 3분 동안 최대한 많은 판을 CLEAR!<br>끝나면 클리어 횟수와 총점이 나와요</span>
+        <span class="mode-desc">3분 안에 몇 판까지 깰 수 있을까</span>
       </button>
       <button class="mode-card" data-smode="duel" type="button" style="--mc:#ef4444">
         <span class="mode-name">AI 1:1</span>
-        <span class="mode-desc">AI와 붙는<br>정면 승부</span>
+        <span class="mode-desc">정면 승부</span>
       </button>
       <button class="mode-card" data-smode="ffa4" type="button" style="--mc:#f59e0b">
         <span class="mode-name">AI 1:1:1:1</span>
-        <span class="mode-desc">AI 3명과 4인 개인전<br>최후의 1등은?</span>
+        <span class="mode-desc">넷이서 1등 다툼</span>
       </button>
       <button class="mode-card wide" data-smode="team22" type="button" style="--mc:#3b82f6">
         <span class="mode-name">AI 2:2 팀전</span>
-        <span class="mode-desc">AI 동료와 힘을 합치는 팀 대결</span>
+        <span class="mode-desc">AI 동료와 한 팀</span>
       </button>
     </div>
 
@@ -182,7 +188,7 @@
       <!-- ⚡ 빠른 대전: 열린 공개 방에 바로 들어가고, 없으면 공개 방을 만든다 (15초 뒤 빈자리 AI) -->
       <div class="card hidden" id="panelQuick">
         <div class="card-label">빠른 대전 <span class="label-note" id="openRoomsNote"></span></div>
-        <p class="online-help small">랜덤 매칭 — 지금 열린 공개 방에 바로 들어가요. 열린 방이 없으면 공개 방을 만들고, 15초 뒤엔 빈자리를 AI로 채워 시작할 수 있어요.</p>
+        <p class="online-help small">열린 방에 바로 들어가요. 없으면 새 방을 열고, 15초 뒤 빈자리는 AI로 채워요.</p>
         <button class="primary-btn quick-btn" id="quickMatchBtn" type="button">빠른 대전 시작</button>
         <div class="open-rooms" id="openRooms"></div>
         <p class="online-help small">공개 방은 방 코드와 방장 닉네임이 모두에게 보여요.</p>
@@ -192,7 +198,7 @@
       <div class="stack" id="panelFriend">
         <div class="card">
           <div class="card-label">방 만들기</div>
-          <p class="online-help">방식을 고르고 방을 만들면 카톡으로 초대 링크를 보낼 수 있어요.</p>
+          <p class="online-help">방을 만들고 카톡으로 친구를 불러요.</p>
           <div class="seg" id="createModeSeg" aria-label="방 만들기 방식">
             <button type="button" data-rmode="duel">1:1</button>
             <button type="button" data-rmode="ffa">1:1:1:1</button>
@@ -203,7 +209,7 @@
         </div>
         <div class="card">
           <div class="card-label">코드로 입장</div>
-          <p class="online-help small">친구가 알려 준 방 코드 5자리를 넣으면 그 방으로 들어가요.</p>
+          <p class="online-help small">친구한테 받은 코드 5자리</p>
           <form class="join-row" id="joinForm">
             <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
             <button class="join-btn" id="joinBtn" type="submit">입장</button>
@@ -415,7 +421,7 @@
   <div class="toast" id="toast"></div>
 
   <!-- 카운트다운 -->
-  <div class="countdown hidden" id="countdown"><span id="countdownNum">3</span></div>
+  <div class="countdown hidden" id="countdown"><em class="cd-ready" aria-hidden="true">READY?</em><span id="countdownNum">3</span></div>
 
   <!-- CLEAR! 라운드 클리어 연출 -->
   <div class="clear-fx hidden" id="clearFx" aria-live="assertive">
@@ -480,6 +486,6 @@
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261211b"></script>
+  <script src="js/app.js?v=20261211f"></script>
 </body>
 </html>

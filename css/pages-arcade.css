@@ -1,0 +1,132 @@
+/* =========================================================
+   가이드 · 개인정보처리방침 · 계정 삭제 페이지의 아케이드 스킨
+   pages.css 다음에 읽는다. 긴 글은 푸른 도트 위 남색 판 안에 두어 읽기 쉽게.
+   인쇄는 pages.css 의 흰 바탕 그대로 (screen 에만 적용)
+   ========================================================= */
+@media screen {
+  :root:root:root {
+    --bg: #0f2157;
+    --bg-soft: #142a66;
+    --card-bg: #16306f;
+    --card-border: #2b4c9e;
+    --text-main: #f2f6ff;
+    --text-muted: #a8bdf0;
+    --primary: #8cb8ff;
+    --accent: #ffd23f;
+    --success: #34d399;
+    --danger: #ff6b76;
+    --line: #2b4c9e;
+    --display: "Cafe24 Ssurround", "Pretendard Variable", Pretendard, sans-serif;
+    color-scheme: dark;
+  }
+
+  html {
+    background: #1a47b2;
+  }
+
+  body {
+    background-color: #1d4fc0;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.5) 1.15px, transparent 1.6px),
+      radial-gradient(ellipse at 50% 0%, rgba(120, 170, 255, 0.35), transparent 60%);
+    background-size: 18px 18px, 100% 640px;
+    background-repeat: repeat, no-repeat;
+  }
+
+  /* 글 판: 남색 + 밝은 파랑 테두리 */
+  .page {
+    width: calc(100% - 20px);
+    margin: 10px auto 24px;
+    border: 2px solid #3d7bf2;
+    border-radius: 20px;
+    background: var(--bg);
+    box-shadow: 0 6px 0 #0a1846;
+  }
+
+  .page-bar {
+    border-radius: 18px 18px 0 0;
+  }
+
+  .back-btn {
+    border: 1.5px solid #3d7bf2;
+    background: #0a1846;
+    color: #ffffff;
+    box-shadow: 0 3px 0 rgba(6, 16, 52, 0.6);
+  }
+
+  .page-bar-title {
+    color: #dfe8ff;
+  }
+
+  /* 노란 젤 버튼 (게임 하러 가기 · 홈으로) */
+  .play-btn,
+  .home-btn {
+    border: 2px solid #9a4a06;
+    background: linear-gradient(180deg, #ffe27a 0%, #fbbf24 48%, #f08c0c 100%);
+    color: #4a2200;
+    box-shadow: 0 4px 0 #9a4a06, inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .play-btn:active,
+  .home-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #9a4a06, inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .hero-badge {
+    border: none;
+    border-radius: 0;
+    padding: 5px 22px 6px;
+    background: linear-gradient(180deg, #ff4d4d, #d81f26);
+    color: #ffffff;
+    letter-spacing: 0.4px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #ffffff;
+    text-shadow: 0 3px 0 #0a1846;
+  }
+
+  h1 .accent {
+    color: var(--gold, #ffd23f);
+  }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--accent);
+  }
+
+  h2::before {
+    background: var(--accent);
+  }
+
+  .card,
+  .toc,
+  .policy .box,
+  .contact,
+  .faq details,
+  .table-wrap {
+    border-color: var(--card-border);
+  }
+
+  .card,
+  .toc,
+  .policy .box {
+    border: 1.5px solid var(--card-border);
+    background: var(--card-bg);
+  }
+
+  .card-title {
+    color: #ffffff;
+  }
+
+  th {
+    color: var(--accent);
+  }
+}

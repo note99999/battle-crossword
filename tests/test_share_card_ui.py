@@ -164,7 +164,36 @@ def main():
     check("스토어 그래픽 이미지는 투명 없음(24비트 RGB)", len(head) == 26 and head[24] == 8 and head[25] == 2)
 
     # ---------- 4인 점수판 배지 · 경고 알림 색 ----------
-    check("점수와 배지를 따로 감싼다 (sc-num · sc-badges)", '<span class="sc-num">${p.score}</span><span class="sc-badges">' in APP)
+    check(
+        "점수와 배지를 따로 감싼다 (sc-num · sc-badges)",
+        '<span class="sc-num">${p.score}</span>${badgesHtml(p)}' in APP and 'return `<span class="sc-badges">' in APP,
+    )
+
+    # ---------- 아케이드 스킨 ----------
+    ARC = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
+    FONTS = (ROOT / "css" / "fonts.css").read_text(encoding="utf-8")
+    INDEX_HTML = (ROOT / "index.html").read_text(encoding="utf-8")
+    check("아케이드 스킨을 style.css 다음에 읽는다", INDEX_HTML.index("css/style.css?v=") < INDEX_HTML.index("css/arcade.css?v="))
+    check("제목 글꼴(카페24 써라운드) 파일과 라이선스", (ROOT / "assets/fonts/cafe24/Cafe24Ssurround.woff2").exists() and (ROOT / "assets/fonts/cafe24/LICENSE.txt").exists())
+    check("fonts.css 에 카페24 써라운드", "font-family: 'Cafe24 Ssurround'" in FONTS and "cafe24/Cafe24Ssurround.woff2" in FONTS)
+    check("홈 카드 순서: 온라인 → 오늘의 퍼즐 → 싱글", INDEX_HTML.index('data-home="online"') < INDEX_HTML.index('data-home="daily"') < INDEX_HTML.index('data-home="single"'))
+    for i in ("profileAvatar", "profileName", "profileStats", "profileRank", "profileRankNext", "rankBar", "nickname", "avatarStrip", "rankBtn"):
+        check(f"홈 요소 id 유지: {i}", f'id="{i}"' in INDEX_HTML)
+    check("1:1 은 VS 점수판 (나 | 타이머 | 상대)", "el.className = \"scoreboard vs\"" in APP and "vsSideHtml(me, \"left\")" in APP and "mid.append(timer, rounds)" in APP)
+    check("1:1 이 아니면 타이머를 위 줄로 되돌린다", "homeBattleClock(timer, rounds);" in APP)
+    check("VS 점수판 · 크림 문제 패널 · 원목 판 스타일", ".scoreboard.vs {" in ARC and ".clue-banner {" in ARC and ".grid-wrapper {" in ARC)
+
+    # ---------- 레트로 오락실 손질 ----------
+    check("도트 글꼴(갈무리) 파일 · 라이선스 · @font-face", (ROOT / "assets/fonts/galmuri/Galmuri11-Bold.subset.woff2").exists() and (ROOT / "assets/fonts/galmuri/LICENSE.txt").exists() and "font-family: 'Galmuri11'" in FONTS)
+    check("아이템 칸은 도트 아이콘", "pixIcon(kind) || item.icon" in APP and "function pixIcon(" in APP)
+    check("콤보 배지도 도트 불꽃", '<b class="combo">${pixIcon("fire")}' in APP)
+    check("카운트다운 READY? → GO!", 'class="cd-ready"' in INDEX_HTML and '"GO!"' in APP)
+    check("결과 창 YOU WIN! · GAME OVER · DRAW", 'win: "YOU WIN!", lose: "GAME OVER", draw: "DRAW"' in APP and "iconHtml" in APP)
+    check("랭킹 순위 1ST · 2ND · 3RD", "function ordinal(" in APP and "${ordinal(i + 1)}" in APP)
+    check("1:1 점수는 0을 채운 4자리 + 1P/2P", "function padScore(" in APP and '"1P" : "2P"' in APP)
+    check("아이템 알림 글에 이모지 없음", "const txt = got.map((k) => ITEMS[k].label)" in APP)
+    check("타이머 깜빡임은 마지막 10초만", 'el.classList.toggle("final", S.running && t > 0 && t <= 10);' in APP and ".timer.final {" in ARC)
+    check("홈 제목은 갈무리14 도트 글씨 (제목 글자만 자른 파일)", (ROOT / "assets/fonts/galmuri/Galmuri14-title.subset.woff2").exists() and "font-family: 'Galmuri14 Title'" in FONTS and '"Galmuri14 Title"' in ARC)
     many = CSS[CSS.index('.scoreboard.many .score-chip {\n  grid-template-areas'):]
     many = many[:many.index("/* ---------- 결과 화면")]
     check("4명일 때 배지는 칩 아래 줄 (잘리지 않게)", '"badges badges"' in many and "grid-area: badges;" in many and "display: contents;" in many)

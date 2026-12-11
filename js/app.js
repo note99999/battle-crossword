@@ -21,6 +21,31 @@
     freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
   };
   const ITEM_KINDS = Object.keys(ITEMS);
+
+  // ---------- 도트 아이콘 (이모지 대신 8비트 그림) ----------
+  // 한 글자 = 한 칸. "." 은 빈칸, 나머지 글자는 팔레트 색
+  const PIX_PAL = {
+    K: "#1a1030", Y: "#ffd23f", W: "#fff7c2", G: "#9aa3b5", O: "#ff8a1f", R: "#ef3b3b",
+    P: "#8b5cf6", L: "#c4b5fd", C: "#7dd3fc", B: "#2563eb", S: "#ffffff",
+  };
+  const PIX_ART = {
+    hint: ["..KKKK..", ".KWWYYK.", "KWYYYYYK", "KYYYYYYK", ".KYYYYK.", "..KGGK..", "..KGGK..", "...KK..."],
+    x2: ["....KKK.", "...KYYK.", "..KYYK..", ".KYYYYK.", ".KKKYYK.", "...KYK..", "..KYK...", "..KK...."],
+    ink: ["..KKKK..", ".KPLLPK.", "KPPPPPPK", "KPSKPSKK", "KPPPPPPK", "KPKPPKPK", "KP.KK.PK", "K......K"],
+    freeze: ["...C....", ".C.C.C..", "..CSC...", "CCSSSCC.", "..CSC...", ".C.C.C..", "...C....", "........"],
+    fire: ["...R....", "..RR....", ".RROR...", ".ROORR..", "RROYORR.", "ROYYYOR.", ".RYYYR..", "..RRR..."],
+  };
+  function pixIcon(name, cls = "") {
+    const rows = PIX_ART[name];
+    if (!rows) return "";
+    let rects = "";
+    rows.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (ch !== ".") rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PIX_PAL[ch]}"/>`;
+      });
+    });
+    return `<svg class="px-ico ${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
   const BOT_ITEM_CHANCE = { easy: 0.12, normal: 0.26, hard: 0.45 };
 
   const MODES = {
@@ -388,9 +413,11 @@
   }
 
   // secondary2 = 보조 버튼 두 개를 한 줄에 나란히 둘 때 (예: 결과 창의 대기실로 · 방 나가기)
-  function openModal({ icon, title, desc, bodyHtml = "", primary, secondary, secondary2 }) {
+  function openModal({ icon, iconHtml, title, desc, bodyHtml = "", primary, secondary, secondary2 }) {
     input.blur();
-    $("modalIcon").textContent = icon;
+    if (iconHtml) $("modalIcon").innerHTML = iconHtml;
+    else $("modalIcon").textContent = icon;
+    $("modalIcon").classList.toggle("banner", !!iconHtml);
     $("modalTitle").textContent = title;
     $("modalDesc").innerHTML = desc;
     $("modalBody").innerHTML = bodyHtml;
@@ -981,6 +1008,12 @@
   // ---------- 🏆 랭킹 ----------
   // profiles에서 RP 높은 순 20명 + 내 순위를 보여 준다 (js/sb.js)
   let rankLoading = false;
+  // 오락실 하이스코어 순위 표기: 1ST 2ND 3RD 4TH …
+  function ordinal(n) {
+    const t = n % 100;
+    const suf = t >= 11 && t <= 13 ? "TH" : { 1: "ST", 2: "ND", 3: "RD" }[n % 10] || "TH";
+    return n + suf;
+  }
   async function openRanking() {
     renderRanking({ loading: true });
     $("rankModal").classList.add("open");
@@ -1053,7 +1086,7 @@
     } else {
       listEl.innerHTML = top
         .map((row, i) => `<div class="rank-row${window.SB && row.id === window.SB.userId ? " me" : ""}">
-          <span class="rank-no${i < 3 ? " top" : ""}">${i + 1}</span>
+          <span class="rank-no${i < 3 ? " top" : ""}">${ordinal(i + 1)}</span>
           ${rankPlayerHtml(row)}
         </div>`)
         .join("");
@@ -1078,7 +1111,10 @@
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
-    $("profileStats").textContent = `누적 ${p.score.toLocaleString()}점 · 클리어 ${p.clears} · 배틀 ${p.wins}승`;
+    // 맨 위 줄: 계급 · 누적 점수 · 배틀 전적 (예: 새싹 · 490점 · 1승 7패)
+    const rec = readRecord();
+    $("profileStats").textContent = `${info.rank} · ${p.score.toLocaleString()}점 · ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("profileTotal").textContent = `· 누적 ${p.score.toLocaleString()}점`;
     $("rankBar").style.width = `${info.pct}%`;
     $("profileRankNext").textContent = info.next === null ? "최고 계급 전설 달성!" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`;
   }
@@ -1365,7 +1401,8 @@
     S.countingDown = true; // 3·2·1 중 (연결이 끊기면 경기를 시작하지 않게 확인한다)
     overlay.classList.remove("hidden");
     const step = () => {
-      num.textContent = n > 0 ? n : "시작!";
+      num.textContent = n > 0 ? n : "GO!";
+      overlay.classList.toggle("go", n <= 0);
       num.classList.remove("zoom");
       void num.offsetWidth;
       num.classList.add("zoom");
@@ -1569,7 +1606,7 @@
   function notifyItems(player, got) {
     if (got.length && isMe(player)) {
       Sound.play("item");
-      const txt = got.map((k) => `${ITEMS[k].icon} ${ITEMS[k].label}`).join(" · ");
+      const txt = got.map((k) => ITEMS[k].label).join(" · ");
       // 점수 알림을 먼저 보여주고 아이템 알림은 잠깐 뒤에
       setTimeout(() => S.running && toast(`${txt} 획득!`, player.color), 800);
       if (S.board) renderItemBar();
@@ -1649,7 +1686,7 @@
         Sound.play("attack");
         vibrate("attack");
       }
-      toast(`${item.icon} ${by.name} → ${to.name} ${item.label}!`, by.color);
+      toast(`${by.name} → ${to.name} ${item.label}!`, by.color);
     }
     renderAll();
     setTimeout(renderAll, item.ms + 80);
@@ -1977,6 +2014,8 @@
     if (res.outcome === "win") vibrate("win"); // 이겼을 때만 짧게 한 번 더
     openModal({
       icon: { win: "🏆", lose: "😢", draw: "🤝" }[res.outcome],
+      // 오락실 결과 글씨 (아이콘 자리에 YOU WIN! · GAME OVER · DRAW)
+      iconHtml: `<span class="arcade-banner ${res.outcome}">${{ win: "YOU WIN!", lose: "GAME OVER", draw: "DRAW" }[res.outcome]}</span>`,
       title: res.title,
       desc:
         (reason === "time"
@@ -2636,7 +2675,7 @@
       ? `완료 ${fmtClock(entry.ms)} · 힌트 ${entry.hints || 0} · 다음 퍼즐까지 ${untilNextDaily()}`
       : started
         ? `풀던 판 이어 풀기 · ${fmtClock(prog.ms)}`
-        : "하루 한 판 · 모두 같은 판으로 기록 겨루기";
+        : "하루 한 판\n모두 같은 문제";
     card.classList.toggle("done", !!entry);
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
@@ -2920,6 +2959,7 @@
     const el = $("raceTimer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", t <= 30);
+    el.classList.toggle("final", t > 0 && t <= 10);
     // 타임어택도 막판 30초는 피버 트랙
     Sound.setBgmScene(t <= 30 ? "fever" : "play");
     $("raceRound").textContent = r.round;
@@ -2940,6 +2980,8 @@
     const el = $("timer");
     el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     el.classList.toggle("urgent", S.running && t <= 30);
+    // 마지막 10초는 전광판처럼 깜빡인다 (30초부터는 색만 주황)
+    el.classList.toggle("final", S.running && t > 0 && t <= 10);
     // 막판 30초는 피버 트랙으로 긴장을 올린다. 경기 중일 때만 바꾼다
     // (끝난 뒤 결과 화면에서 다시 그릴 때 로비 음악을 플레이 음악으로 되돌리지 않게)
     if (S.running) Sound.setBgmScene(t <= 30 ? "fever" : "play");
@@ -2979,15 +3021,53 @@
       .join(" ");
     const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
     return `<div class="${cls}" style="--pc:${p.color}">
-      <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
+      <div class="sc-mid">${miniBoardHtml(p)}${inked ? `<span class="mm-fx">${pixIcon("ink")}</span>` : ""}${frozen ? `<span class="mm-fx">${pixIcon("freeze")}</span>` : ""}</div>
       <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
-      <span class="sc-score"><span class="sc-num">${p.score}</span><span class="sc-badges">${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span></span>
+      <span class="sc-score"><span class="sc-num">${p.score}</span>${badgesHtml(p)}</span>
     </div>`;
+  }
+
+  // 점수 옆 배지: 점수 2배 · 라운드 클리어 · 콤보
+  function badgesHtml(p) {
+    return `<span class="sc-badges">${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${
+      p.combo >= 2 ? `<b class="combo">${pixIcon("fire")}${p.combo}</b>` : ""
+    }</span>`;
+  }
+  // 오락실 점수: 앞자리를 0으로 채우고 채운 0은 흐리게 (예: 0120)
+  function padScore(n) {
+    const t = String(Math.max(0, n | 0));
+    const z = t.length < 4 ? "0".repeat(4 - t.length) : "";
+    return `<span class="sc-num">${z ? `<i class="z">${z}</i>` : ""}${t}</span>`;
+  }
+  // 1:1 대결 점수판 한쪽 (캐릭터 · 이름 · 점수). 상대 미니 판 대신 가운데에 타이머를 둔다
+  function vsSideHtml(p, side) {
+    const now = Date.now();
+    const inked = now < (p.inkUntil || 0);
+    const frozen = now < (p.freezeUntil || 0);
+    const cls = ["vs-side", side, isMe(p) ? "me" : "", p.offline ? "offline" : "", S.bump.has(p.id) ? "bump" : "", inked ? "inked" : "", frozen ? "frozen" : ""]
+      .filter(Boolean)
+      .join(" ");
+    const rank = isMe(p) ? rankInfo(readProfile()).rank : "";
+    const name = esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name);
+    const fx = inked ? `<span class="mm-fx">${pixIcon("ink")}</span>` : frozen ? `<span class="mm-fx">${pixIcon("freeze")}</span>` : "";
+    return `<div class="${cls}" style="--pc:${p.color}">
+      <span class="vs-av">${avatarHtml(p, "sm")}${fx}</span>
+      <span class="vs-info"><span class="vs-name"><b class="vs-tag">${side === "left" ? "1P" : "2P"}</b>${name}${rank ? ` · ${rank}` : ""}</span><span class="vs-score">${padScore(p.score)}</span>${badgesHtml(p)}</span>
+    </div>`;
+  }
+  // 타이머·라운드는 평소 battle-top 에 있고, 1:1 대결일 때만 점수판 가운데(.vs-mid)로 옮긴다 (같은 요소를 옮기므로 id 그대로).
+  // 다시 그리면 옮겨 둔 요소가 문서에서 떨어져 $()로 못 찾으므로 요소를 직접 받는다
+  function homeBattleClock(timer, rounds) {
+    const top = document.querySelector("#battleHeader .battle-top");
+    if (top && timer && rounds && timer.parentElement !== top) top.prepend(timer, rounds);
   }
 
   function renderScoreboard() {
     const cfg = modeCfg();
     const el = $("scoreboard");
+    // innerHTML 로 다시 그리면 가운데에 옮겨 둔 타이머도 같이 떨어져 나가므로 먼저 잡아 둔다
+    const timer = $("timer");
+    const rounds = $("battleRoundHud");
     if (cfg.teamMode) {
       const totals = [0, 1].map((t) => S.players.filter((p) => p.team === t).reduce((s, p) => s + p.score, 0));
       const head = [0, 1]
@@ -3001,11 +3081,23 @@
       el.innerHTML = `<div class="team-totals">${head}</div><div class="team-players" style="grid-template-columns:repeat(${S.players.length}, 1fr)">${S.players
         .map((p) => playerChipHtml(p))
         .join("")}</div>`;
+    } else if (S.players.length === 2) {
+      // 1:1 대결: 나 | 타이머 | 상대
+      const me = S.players.find((p) => isMe(p)) || S.players[0];
+      const op = S.players.find((p) => p !== me);
+      el.className = "scoreboard vs";
+      el.style.gridTemplateColumns = "";
+      el.innerHTML = vsSideHtml(me, "left") + '<div class="vs-mid"></div>' + vsSideHtml(op, "right");
+      const mid = el.querySelector(".vs-mid");
+      if (timer && rounds) mid.append(timer, rounds);
+      S.bump.clear();
+      return;
     } else {
       el.className = "scoreboard" + (S.players.length >= 4 ? " many" : "");
       el.style.gridTemplateColumns = `repeat(${S.players.length}, 1fr)`;
       el.innerHTML = S.players.map((p) => playerChipHtml(p)).join("");
     }
+    homeBattleClock(timer, rounds);
     S.bump.clear();
   }
 
@@ -3042,7 +3134,7 @@
         btn.style.setProperty("--ic", item.color);
         btn.title = `${item.label} — ${item.desc}`;
         btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
-        btn.innerHTML = `<span class="it-icon">${item.icon}</span><span class="it-name">${item.label}</span>`;
+        btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span>`;
         // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
         btn.addEventListener("pointerdown", (e) => e.preventDefault());
         btn.addEventListener("click", () => useItemAt(i));
