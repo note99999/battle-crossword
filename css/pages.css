@@ -11,9 +11,9 @@
   --card-border: #cfc8b6;
   --text-main: #1c1b19;
   --text-muted: #6f6a5f;
-  --primary: #1f4fd8;
-  --accent: #1f4fd8;
-  --success: #1f4fd8;
+  --primary: #2563eb;
+  --accent: #2563eb;
+  --success: #2563eb;
   --danger: #c0392b;
   --line: #cfc8b6;
   color-scheme: light;
@@ -126,7 +126,7 @@ a:hover {
 }
 
 h1 {
-  font-family: "Tossface", "Noto Serif KR", "Pretendard Variable", Pretendard, serif;
+  font-family: "Tossface", "Pretendard Variable", Pretendard, sans-serif;
   font-size: clamp(24px, 6.4vw, 34px);
   line-height: 1.32;
   font-weight: 900;

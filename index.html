@@ -25,16 +25,16 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-startup-image" href="assets/splash.png">
-  <meta name="theme-color" content="#f3efe4">
+  <meta name="theme-color" content="#151a3d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="배틀가로세로">
   <!-- 검색에 잡히는 대표 주소 -->
   <link rel="canonical" href="https://battle-crossword.pages.dev/">
   <!-- ?v= 숫자는 고칠 때마다 바꾼다 (폰이 예전 파일을 기억해 두는 것 방지) -->
   <link rel="stylesheet" href="css/fonts.css?v=20261211a">
-  <link rel="stylesheet" href="css/style.css?v=20261211b">
+  <link rel="stylesheet" href="css/style.css?v=20261211c">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261209a" />
@@ -50,11 +50,10 @@
       </div>
     </div>
 
-    <!-- 제호: 신문 1면처럼 날짜 줄 + 큰 제목 + 이중 괘선 (날짜는 app.js 가 오늘 날짜로 채운다) -->
-    <div class="paper-date"><span id="paperDate">오늘의 낱말 대전</span><span>실시간 낱말 대전</span></div>
     <div class="hero">
+      <span class="hero-badge">실시간 낱말 대전</span>
       <h1 class="hero-title">배틀 가로세로<span class="hero-kicker">낱말맞추기</span></h1>
-      <p class="hero-sub">사전 뜻풀이를 보고 단어를 먼저 맞혀 점수를 가져가세요.</p>
+      <p class="hero-sub">뜻풀이를 보고 누구보다 빠르게 맞혀 보세요!</p>
     </div>
 
     <label class="name-field">
@@ -82,16 +81,16 @@
     <!-- 홈은 큰 버튼만: 오늘의 퍼즐 / 싱글 모드 / 온라인 대전 -->
     <div class="mode-grid home-2btn">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
+      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#2563eb">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
         <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 판으로 기록 겨루기</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
+      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#0d9488">
         <span class="mode-name">싱글 모드</span>
         <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#3b82f6">
+      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#f59e0b">
         <span class="mode-name">온라인 대전</span>
         <span class="mode-desc">빠른 대전(랜덤 매칭)<br>친구와 방 만들기 · 코드 입장</span>
       </button>
@@ -482,6 +481,6 @@
   <script src="js/quickwait.js?v=20261209a"></script>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261210a"></script>
-  <script src="js/app.js?v=20261211b"></script>
+  <script src="js/app.js?v=20261211c"></script>
 </body>
 </html>

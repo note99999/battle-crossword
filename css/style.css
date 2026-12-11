@@ -1,28 +1,30 @@
-/* 신문 콘셉트: 미색 종이 + 먹색 글자 + 파랑 하나. 화면은 밝은 한 가지뿐이다 (다크 모드 없음 — 기기가 다크여도 종이색 그대로). */
+/* 레트로 아케이드 콘셉트: 남색 줄무늬 무대 위에 크림색 패널, 굵은 먹색 외곽선과 눌리는 입체 버튼. 화면은 이 한 가지뿐이다 (다크 모드 없음). */
 :root {
-  --bg: #f3efe4; /* 미색 종이 */
-  --card-bg: #f3efe4; /* 상자를 따로 칠하지 않는다. 구역은 괘선으로 나눈다 */
-  --paper-white: #fffdf8; /* 입력칸·퍼즐 글자 칸·팝업처럼 한 단계 밝아야 하는 면 */
-  --surface-2: #ebe6d8;
-  --line: #1c1b19; /* 굵은 괘선 (먹색) */
-  --hair: #cfc8b6; /* 가는 괘선 */
+  --navy: #151a3d; /* 무대(바탕) */
+  --navy-2: #1c2350;
+  --ink: #0d1130; /* 외곽선 · 입체 그림자 */
+  --yellow: #ffd23f;
+  --orange: #f59e0b;
+  --teal: #0d9488;
+  --bg: #fffaf0; /* 패널(크림) */
+  --card-bg: #fffaf0;
+  --surface-2: #f1ecdf;
+  --line: #0d1130;
   --card-border: transparent;
-  --text-main: #1c1b19;
-  --text-muted: #6f6a5f;
-  --primary: #1f4fd8; /* 강조색은 잉크 파랑 하나 */
-  --accent: #1f4fd8;
-  --accent-ink: #1f4fd8;
-  --success: #1f4fd8;
-  --danger: #c0392b;
-  --cell-bg: #fffdf8;
-  --cell-border: #1c1b19;
-  --cell-active: #1f4fd8;
-  --cell-highlight: rgba(31, 79, 216, 0.14);
-  --hl: #dfe7fb; /* 지금 푸는 단어의 칸 */
-  --block-bg: #1c1b19;
-  --block-strong: #1c1b19; /* 막힌 칸은 신문 퍼즐처럼 먹색으로 채운다 */
-  /* 명조(본명조): 제호·제목·뜻풀이·퍼즐판 글자에만 쓴다. 굵기는 600·900 두 가지 */
-  --serif: "Tossface", "Noto Serif KR", "Pretendard Variable", Pretendard, serif;
+  --text-main: #0d1130;
+  --text-muted: #636a8c;
+  --primary: #2563eb;
+  --accent: #2563eb;
+  --accent-ink: #1d4ed8;
+  --success: #0d9488;
+  --danger: #ef4444;
+  --warn: #d97706; /* 경고 알림(못 했어요·확인 못 함) */
+  --cell-bg: #ffffff;
+  --cell-border: transparent;
+  --cell-active: #2563eb;
+  --cell-highlight: rgba(37, 99, 235, 0.16);
+  --block-bg: #10152f;
+  --block-strong: #10152f;
   color-scheme: light;
 }
 
@@ -3019,382 +3021,449 @@ body.kb-open {
 }
 
 /* ============================================================
-   신문 콘셉트 (2026-12-11)
-   낱말퍼즐 = 신문. 상자 대신 괘선으로 구역을 나누고, 색은 먹색 + 잉크 파랑 하나,
-   명조는 제호·제목·뜻풀이·퍼즐판 글자에만 쓴다. 위쪽 규칙들의 모양(둥근 상자·면 색)을 여기서 한꺼번에 눕힌다.
+   레트로 아케이드 콘셉트 (2026-12-11)
+   남색 줄무늬 무대 + 크림색 패널 + 굵은 외곽선 + 눌리는 입체 버튼 + 타일형 퍼즐판.
+   위쪽 규칙들의 모양을 여기서 한꺼번에 덮어쓴다.
    ============================================================ */
+body {
+  background-color: var(--navy);
+  background-image: repeating-linear-gradient(135deg, transparent 0 22px, rgba(255, 255, 255, 0.035) 22px 44px);
+  background-attachment: fixed;
+}
 
-/* ---------- 제호 (홈 맨 위) ---------- */
-.paper-date {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 2px;
-  border-top: 2px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  font-size: 11.5px;
-  letter-spacing: 0.2px;
-  color: var(--text-muted);
+/* ---------- 홈: 무대 위에 바로 놓인다 (글자는 밝게, 카드 안에서만 다시 먹색) ---------- */
+#screenHome {
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
+  color: #ffffff;
+  gap: 14px;
+}
+
+#screenHome .name-field,
+#screenHome .profile-card,
+#screenHome .auth-box,
+#screenHome .kakao-share-btn {
+  --text-main: #0d1130;
+  --text-muted: #636a8c;
+  color: var(--text-main);
+}
+
+.home-top .rank-btn,
+.home-top .icon-btn,
+.bar .icon-btn {
+  background: var(--navy-2);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
 }
 
 .hero {
   gap: 6px;
-  padding: 14px 0 12px;
-  border-bottom: 3px double var(--line);
+  padding: 4px 0 2px;
+  text-align: center;
 }
 
-.hero-title,
-.hero-title * {
-  font-family: var(--serif);
-  font-weight: 900;
+.hero-badge {
+  align-self: center;
+  padding: 4px 14px;
+  background: var(--danger);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
 }
 
 .hero-title {
-  font-size: 38px;
+  font-size: 42px;
+  font-weight: 900;
   line-height: 1.1;
   letter-spacing: -1.5px;
+  color: var(--yellow);
+  text-shadow: 0 4px 0 var(--ink);
 }
 
 .hero-title .hero-kicker {
   display: block;
   margin-top: 6px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 800;
   letter-spacing: 6px;
-  color: var(--text-muted);
+  color: #ffffff;
+  text-shadow: none;
 }
 
 .hero-sub {
-  margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
+  color: #dfe4ff;
 }
 
-/* ---------- 상자 대신 괘선 ---------- */
-.card,
-.profile-card,
-.name-field,
-.auth-box,
-.clues-drawer {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--hair);
-  border-radius: 0;
-  padding-left: 2px;
-  padding-right: 2px;
+/* ---------- 패널: 굵은 외곽선 + 아래로 두꺼운 그림자 ---------- */
+#screenHome .name-field,
+#screenHome .profile-card,
+#screenHome .auth-box,
+.screen:not(#screenHome) {
+  background: var(--bg);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--ink);
 }
 
-.name-field {
-  border-bottom-color: var(--line);
+.screen:not(#screenHome) {
+  padding: 0 11px 14px;
+  margin-bottom: 8px;
 }
 
-.icon-btn,
-.rank-btn,
-.sound-toggle.on,
-.bgm-toggle.on {
-  background: transparent;
+.bar {
+  margin: 0 -11px;
+  padding: 10px 11px;
+  background: var(--navy-2);
+  color: #ffffff;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 17px 17px 0 0;
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
 }
 
-.mode-grid {
-  gap: 0;
+.bar h2 {
+  color: #ffffff;
+  font-weight: 800;
 }
 
+/* ---------- 입체 버튼 공통 ---------- */
 .mode-card,
-.mode-card-big {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--hair);
-  border-radius: 0;
-  padding-left: 2px;
-}
-
-.mode-card:hover {
-  background: transparent;
-}
-
-.mode-name {
-  font-family: var(--serif);
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-}
-
-.record {
-  font-size: 12px;
-}
-
-.avatar-hero,
-.avatar-choice {
-  background: var(--paper-white);
-}
-
-/* ---------- 버튼·입력 ---------- */
 .primary-btn,
 .submit-btn,
 .join-btn,
-.quick-btn {
-  background: var(--text-main);
-  color: var(--bg);
-  border-radius: 3px;
+.quick-btn,
+.modal-btn,
+.kakao-share-btn,
+.copy-share-btn,
+.invite-btn,
+.action-btn,
+.omode-card,
+.item-slot:not(.empty) {
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
 }
 
-.modal-btn,
-.toast {
-  border-radius: 3px;
+.mode-card:active,
+.primary-btn:active,
+.submit-btn:active,
+.join-btn:active,
+.quick-btn:active,
+.modal-btn:active,
+.kakao-share-btn:active,
+.copy-share-btn:active,
+.invite-btn:active,
+.action-btn:active,
+.omode-card:active,
+.item-slot:not(.empty):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn,
+.modal-btn {
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 14px;
+  font-weight: 800;
 }
 
 .kakao-share-btn.home-secondary,
 .kakao-share-btn.small,
 .copy-share-btn,
-.invite-btn {
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+.invite-btn,
+.action-btn,
+.action-btn.hint-btn,
+.modal-btn.secondary {
+  background: #ffffff;
   color: var(--text-main);
-  box-shadow: none;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  font-weight: 800;
 }
 
+/* ---------- 모드 카드: 색 카드 ---------- */
+.mode-card {
+  background: var(--mc, var(--primary));
+  --text-main: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.9);
+  color: #ffffff;
+  border-radius: 18px;
+}
+
+.mode-card:hover {
+  background: var(--mc, var(--primary));
+  border-color: var(--ink);
+}
+
+.mode-card .mode-name {
+  font-weight: 800;
+  color: inherit;
+}
+
+.mode-card .mode-desc {
+  color: var(--text-muted);
+}
+
+.mode-card-big::after {
+  display: none;
+}
+
+.mode-grid.home-2btn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+
+.mode-grid.home-2btn .mode-card-big {
+  padding: 34px 14px 16px;
+  min-height: 132px;
+  align-content: start;
+}
+
+.mode-grid.home-2btn .mode-card-big::before {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+.mode-card[data-home="daily"] { --mc: #2563eb; }
+.mode-card[data-home="single"] { --mc: #0d9488; }
+.mode-card[data-home="daily"]::before { content: "DAILY"; }
+.mode-card[data-home="single"]::before { content: "SINGLE"; }
+
+.mode-card[data-home="online"] {
+  --mc: #f59e0b;
+  --text-main: #0d1130;
+  --text-muted: #3b2a05;
+  color: #0d1130;
+  grid-column: 1 / -1;
+  order: -1;
+  padding: 44px 16px 18px !important;
+  min-height: 140px !important;
+}
+
+.mode-card[data-home="online"]::before {
+  content: "LIVE BATTLE";
+  left: 14px !important;
+  top: 12px !important;
+  padding: 4px 9px;
+  background: var(--ink);
+  color: var(--yellow);
+  border-radius: 8px;
+  opacity: 1 !important;
+}
+
+.mode-card[data-home="online"] .mode-name {
+  font-size: 26px;
+}
+
+.mode-card[data-home="online"]::after {
+  display: block;
+  content: "입장 ▶";
+  position: absolute;
+  right: 14px;
+  top: auto;
+  bottom: 14px;
+  width: auto;
+  height: auto;
+  padding: 6px 11px;
+  background: #ffffff;
+  color: #b45309;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  transform: none;
+  opacity: 1;
+}
+
+.mode-card[data-home="online"] .mode-desc {
+  max-width: 72%;
+}
+
+.daily-streak {
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.record {
+  color: #dfe4ff;
+}
+
+.home-footer,
+.home-footer a,
+.home-footer .footer-link {
+  color: #9aa4d6;
+}
+
+/* ---------- 선택 버튼·입력 ---------- */
 .seg {
-  gap: 0;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.seg button {
-  border-radius: 0;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 3px;
 }
 
 .seg button.active {
-  background: var(--text-main);
-  color: var(--bg);
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 10px;
 }
 
 .theme-chip {
-  background: transparent;
-  border-radius: 3px;
-}
-
-.theme-chip.active {
-  background: var(--text-main);
-  border-color: var(--text-main);
-  color: var(--bg);
-}
-
-.slot,
-.res-row,
-.room-seat,
-.rank-row,
-.open-room {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--hair);
-  border-radius: 0;
-}
-
-.omode-card,
-.omode-card.active {
-  background: transparent;
-  border: 1px solid var(--hair);
-  border-radius: 3px;
-}
-
-.omode-card.active {
-  border-color: var(--line);
-}
-
-.omode-card.active .omode-name {
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
   color: var(--text-main);
 }
 
-.omode-name {
-  font-family: var(--serif);
-  font-size: 17px;
-  font-weight: 600;
+.theme-chip.active {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.omode-card {
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+.omode-card.active {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+
+.omode-card.active .omode-name,
+.omode-card.active .omode-desc {
+  color: var(--ink);
 }
 
 .join-row input,
 #answerInput {
-  background: var(--paper-white);
-  border: 1.5px solid var(--line);
-  border-radius: 3px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
 }
 
-#answerInput:focus,
-.join-row input:focus {
+#answerInput {
   border-color: var(--primary);
 }
 
+.name-field input {
+  background: transparent;
+}
+
 /* ---------- 게임 화면 ---------- */
-.bar {
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--line);
-}
-
-.bar h2 {
-  font-family: var(--serif);
-  font-size: 17px;
-  font-weight: 600;
-}
-
 .timer {
-  padding: 0 2px;
-  background: transparent;
-  border-radius: 0;
-  font-family: var(--serif);
-  font-size: 26px;
-  font-weight: 900;
-}
-
-.race-pill,
-.race-pill.clear,
-.stat-pill {
-  padding: 0 4px;
-  background: transparent;
-  border-radius: 0;
-  color: var(--text-muted);
-}
-
-.race-pill.clear b {
-  color: var(--text-main);
+  padding: 4px 12px;
+  background: var(--danger);
+  color: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 800;
 }
 
 .score-chip,
 .score-chip.me {
-  background: transparent;
-  border: 1px solid var(--hair);
-  border-radius: 0;
+  background: var(--navy-2);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
+  color: #ffffff;
 }
 
 .score-chip.me {
-  border-color: var(--line);
+  box-shadow: inset 0 0 0 2px var(--yellow);
 }
 
-.score-chip .mm {
-  background: transparent;
-  border-radius: 0;
-}
-
-.mmc {
-  border-radius: 0;
-}
-
-.item-slot {
-  background: transparent;
-  border: 1px solid var(--hair);
-  border-radius: 3px;
-}
-
-.item-bar-empty-hint {
-  border-top: 1px solid var(--hair);
-  border-bottom: 1px solid var(--hair);
-  border-radius: 0;
+.item-slot:not(.empty) {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
 }
 
 .clue-banner {
-  padding: 10px 2px;
-  background: transparent;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-}
-
-.clue-header {
-  letter-spacing: 0.5px;
-}
-
-.clue-desc {
-  font-family: var(--serif);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.45;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
 }
 
 .dir-toggle-btn {
-  background: transparent;
-  border: 1px solid var(--hair);
-  border-radius: 3px;
+  background: var(--surface-2);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
 }
 
-.action-btn,
-.action-btn.hint-btn {
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  color: var(--text-main);
-}
-
-/* 퍼즐판: 신문 낱말퍼즐처럼 먹색 막힌 칸 + 흰 글자 칸, 칸 사이는 틈 없이 괘선으로 */
+/* 퍼즐판: 어두운 판 위에 볼록한 흰 타일 */
 .grid-wrapper {
-  padding: 0;
-  background: transparent;
-  border-radius: 0;
+  padding: 8px;
+  background: #1b2145;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
 }
 
 .crossword-grid {
-  gap: 0;
-  max-width: 366px;
-  background: var(--block-bg);
-  border: 2px solid var(--line);
+  gap: 4px;
+  background: transparent;
 }
 
 .grid-cell {
-  border: 1px solid var(--line);
-  border-radius: 0;
-  font-family: var(--serif);
-  font-weight: 600;
+  background: #ffffff;
+  border: none;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #b9c0db;
+  font-weight: 800;
 }
 
 .grid-cell.block {
   background: var(--block-bg);
-  border-color: var(--block-bg);
-  border-radius: 0;
-}
-
-.grid-cell.highlight {
-  background: var(--hl);
-  border-color: var(--line);
-}
-
-.grid-cell.owned,
-.grid-cell.owned.highlight {
-  border-color: var(--line);
-}
-
-.grid-cell.active {
+  border: none;
+  border-radius: 7px;
   box-shadow: none;
 }
 
-.drawer-header {
-  border-bottom: 1px solid var(--line);
+.grid-cell.highlight {
+  background: #dbe7ff;
+  box-shadow: 0 3px 0 #9fb6f0;
 }
 
-.clues-drawer h3 {
-  font-family: var(--serif);
-  font-weight: 600;
+.grid-cell.active {
+  box-shadow: 0 0 0 2.5px var(--primary), 0 3px 0 #9fb6f0;
 }
 
-/* ---------- 팝업·풋터 ---------- */
-.modal-card,
-.rank-card,
-.emote-pop,
-.toast {
-  background: var(--paper-white);
-  border: 1px solid var(--line);
-}
-
+/* ---------- 팝업 ---------- */
 .modal-card,
 .rank-card {
-  border-radius: 4px;
+  background: var(--bg);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 8px 0 var(--ink);
 }
 
-.modal-title,
-.rank-head-title {
-  font-family: var(--serif);
-  font-weight: 900;
+.emote-pop {
+  border: 2.5px solid var(--ink);
 }
 
-.home-footer {
-  border-top: 1px solid var(--line);
+.toast {
+  background: var(--ink);
+  color: #ffffff;
+  border: 2px solid var(--yellow);
 }

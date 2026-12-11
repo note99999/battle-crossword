@@ -8,7 +8,7 @@
   const BATTLE_HINTS = 2;
   const POINTS_PER_LETTER = 10;
   const NEUTRAL_COLOR = "#64748b";
-  const SINGLE_COLOR = "#1f4fd8";
+  const SINGLE_COLOR = "#2563eb";
 
   // ---- 배틀 아이템 ----
   // 단어를 2개 맞힐 때마다 아이템 1개, 3·6·9콤보마다 1개 더. 아이템은 배틀에서만 쓴다
@@ -29,10 +29,10 @@
     ffa4: { title: "1:1:1:1 개인전", teams: [0, 1, 2, 3] },
     team22: { title: "2:2 팀전", teams: [0, 0, 1, 1], teamMode: true },
   };
-  const FFA_COLORS = ["#1f4fd8", "#c0392b", "#1e8a5a", "#7a4bb5"];
+  const FFA_COLORS = ["#2563eb", "#f97316", "#0d9488", "#9333ea"];
   const TEAM_INFO = [
-    { name: "블루팀", colors: ["#1f4fd8", "#2a8fb0"] },
-    { name: "레드팀", colors: ["#c0392b", "#c9722a"] },
+    { name: "블루팀", colors: ["#2563eb", "#0891b2"] },
+    { name: "레드팀", colors: ["#f97316", "#e11d48"] },
   ];
   const BOT_PROFILES = [
     { name: "번개", avatar: "⚡" },
@@ -1186,15 +1186,7 @@
 
   // ---------- 홈 ----------
   // 홈 제호의 날짜 줄 (신문 1면처럼 "2026년 12월 11일 금요일")
-  function renderPaperDate() {
-    const el = $("paperDate");
-    if (!el) return;
-    const d = new Date();
-    el.textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${"일월화수목금토"[d.getDay()]}요일`;
-  }
-
   function renderHomeRecord() {
-    renderPaperDate();
     const rec = readRecord();
     $("homeRecord").textContent = `배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
   }

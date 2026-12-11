@@ -182,75 +182,33 @@
     U+1FAC3-1FAC5, U+1FACE-1FACF, U+1FAD7-1FADB, U+1FAE0-1FAE8, U+1FAF0-1FAF8;
 }
 
+/* 레트로 아케이드 콘셉트: 남색 줄무늬 무대 위에 크림색 패널, 굵은 먹색 외곽선과 눌리는 입체 버튼. 화면은 이 한 가지뿐이다 (다크 모드 없음). */
 :root {
-  --bg: #17171c;
-  --card-bg: #202027;
-  --surface-2: #2c2c35; /* 카드 안에 한 단계 더 들어간 면 (테두리 대신 면의 밝기로 구역을 나눈다) */
-  --line: #33333d; /* 꼭 필요한 구분선·점선에만 */
+  --navy: #151a3d; /* 무대(바탕) */
+  --navy-2: #1c2350;
+  --ink: #0d1130; /* 외곽선 · 입체 그림자 */
+  --yellow: #ffd23f;
+  --orange: #f59e0b;
+  --teal: #0d9488;
+  --bg: #fffaf0; /* 패널(크림) */
+  --card-bg: #fffaf0;
+  --surface-2: #f1ecdf;
+  --line: #0d1130;
   --card-border: transparent;
-  --text-main: #ececef;
-  --text-muted: #9e9ea4;
-  --primary: #3182f6;
-  --accent: #3182f6; /* 강조색은 파랑 하나만 쓴다 */
-  --accent-ink: #4593fc; /* 틴트 배경 위에 얹는 강조 글자색 */
-  --success: #3182f6;
-  --danger: #f04452;
-  --warn: #ffa31a; /* 경고 알림(못 했어요·확인 못 함) — 강조색(파랑)·성공과 구분 */
-  --cell-bg: #2c2c35;
+  --text-main: #0d1130;
+  --text-muted: #636a8c;
+  --primary: #2563eb;
+  --accent: #2563eb;
+  --accent-ink: #1d4ed8;
+  --success: #0d9488;
+  --danger: #ef4444;
+  --warn: #d97706; /* 경고 알림(못 했어요·확인 못 함) */
+  --cell-bg: #ffffff;
   --cell-border: transparent;
-  --cell-active: #3182f6;
-  --cell-highlight: rgba(49, 130, 246, 0.22);
-  --block-bg: #1b1b21;
-  --block-strong: transparent;
-  color-scheme: dark;
-}
-
-/* 밝은 테마: 기기 설정이 라이트이거나, 화면에서 라이트를 직접 고른 경우 */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f2f4f6;
-    --card-bg: #ffffff;
-    --surface-2: #f2f4f6;
-    --line: #e5e8eb;
-    --card-border: transparent;
-    --text-main: #191f28;
-    --text-muted: #6b7684;
-    --primary: #3182f6;
-    --accent: #3182f6;
-    --accent-ink: #1b64da;
-    --success: #3182f6;
-    --danger: #f04452;
-    --warn: #d97706;
-    --cell-bg: #eceff2;
-    --cell-border: transparent;
-    --cell-active: #3182f6;
-    --cell-highlight: rgba(49, 130, 246, 0.14);
-    --block-bg: #e5e8eb;
-    --block-strong: transparent;
-    color-scheme: light;
-  }
-}
-
-:root[data-theme="light"] {
-  --bg: #f2f4f6;
-  --card-bg: #ffffff;
-  --surface-2: #f2f4f6;
-  --line: #e5e8eb;
-  --card-border: transparent;
-  --text-main: #191f28;
-  --text-muted: #6b7684;
-  --primary: #3182f6;
-  --accent: #3182f6;
-  --accent-ink: #1b64da;
-  --success: #3182f6;
-  --danger: #f04452;
-  --warn: #d97706;
-  --cell-bg: #eceff2;
-  --cell-border: transparent;
-  --cell-active: #3182f6;
-  --cell-highlight: rgba(49, 130, 246, 0.14);
-  --block-bg: #e5e8eb;
-  --block-strong: transparent;
+  --cell-active: #2563eb;
+  --cell-highlight: rgba(37, 99, 235, 0.16);
+  --block-bg: #10152f;
+  --block-strong: #10152f;
   color-scheme: light;
 }
 
@@ -3246,6 +3204,454 @@ body.kb-open {
   opacity: 0.85;
 }
 
+/* ============================================================
+   레트로 아케이드 콘셉트 (2026-12-11)
+   남색 줄무늬 무대 + 크림색 패널 + 굵은 외곽선 + 눌리는 입체 버튼 + 타일형 퍼즐판.
+   위쪽 규칙들의 모양을 여기서 한꺼번에 덮어쓴다.
+   ============================================================ */
+body {
+  background-color: var(--navy);
+  background-image: repeating-linear-gradient(135deg, transparent 0 22px, rgba(255, 255, 255, 0.035) 22px 44px);
+  background-attachment: fixed;
+}
+
+/* ---------- 홈: 무대 위에 바로 놓인다 (글자는 밝게, 카드 안에서만 다시 먹색) ---------- */
+#screenHome {
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
+  color: #ffffff;
+  gap: 14px;
+}
+
+#screenHome .name-field,
+#screenHome .profile-card,
+#screenHome .auth-box,
+#screenHome .kakao-share-btn {
+  --text-main: #0d1130;
+  --text-muted: #636a8c;
+  color: var(--text-main);
+}
+
+.home-top .rank-btn,
+.home-top .icon-btn,
+.bar .icon-btn {
+  background: var(--navy-2);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.hero {
+  gap: 6px;
+  padding: 4px 0 2px;
+  text-align: center;
+}
+
+.hero-badge {
+  align-self: center;
+  padding: 4px 14px;
+  background: var(--danger);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.hero-title {
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+  color: var(--yellow);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.hero-title .hero-kicker {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.hero-sub {
+  font-size: 13px;
+  color: #dfe4ff;
+}
+
+/* ---------- 패널: 굵은 외곽선 + 아래로 두꺼운 그림자 ---------- */
+#screenHome .name-field,
+#screenHome .profile-card,
+#screenHome .auth-box,
+.screen:not(#screenHome) {
+  background: var(--bg);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.screen:not(#screenHome) {
+  padding: 0 11px 14px;
+  margin-bottom: 8px;
+}
+
+.bar {
+  margin: 0 -11px;
+  padding: 10px 11px;
+  background: var(--navy-2);
+  color: #ffffff;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 17px 17px 0 0;
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
+}
+
+.bar h2 {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+/* ---------- 입체 버튼 공통 ---------- */
+.mode-card,
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn,
+.modal-btn,
+.kakao-share-btn,
+.copy-share-btn,
+.invite-btn,
+.action-btn,
+.omode-card,
+.item-slot:not(.empty) {
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.mode-card:active,
+.primary-btn:active,
+.submit-btn:active,
+.join-btn:active,
+.quick-btn:active,
+.modal-btn:active,
+.kakao-share-btn:active,
+.copy-share-btn:active,
+.invite-btn:active,
+.action-btn:active,
+.omode-card:active,
+.item-slot:not(.empty):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.primary-btn,
+.submit-btn,
+.join-btn,
+.quick-btn,
+.modal-btn {
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+.kakao-share-btn.home-secondary,
+.kakao-share-btn.small,
+.copy-share-btn,
+.invite-btn,
+.action-btn,
+.action-btn.hint-btn,
+.modal-btn.secondary {
+  background: #ffffff;
+  color: var(--text-main);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  font-weight: 800;
+}
+
+/* ---------- 모드 카드: 색 카드 ---------- */
+.mode-card {
+  background: var(--mc, var(--primary));
+  --text-main: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.9);
+  color: #ffffff;
+  border-radius: 18px;
+}
+
+.mode-card:hover {
+  background: var(--mc, var(--primary));
+  border-color: var(--ink);
+}
+
+.mode-card .mode-name {
+  font-weight: 800;
+  color: inherit;
+}
+
+.mode-card .mode-desc {
+  color: var(--text-muted);
+}
+
+.mode-card-big::after {
+  display: none;
+}
+
+.mode-grid.home-2btn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+
+.mode-grid.home-2btn .mode-card-big {
+  padding: 34px 14px 16px;
+  min-height: 132px;
+  align-content: start;
+}
+
+.mode-grid.home-2btn .mode-card-big::before {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+.mode-card[data-home="daily"] { --mc: #2563eb; }
+.mode-card[data-home="single"] { --mc: #0d9488; }
+.mode-card[data-home="daily"]::before { content: "DAILY"; }
+.mode-card[data-home="single"]::before { content: "SINGLE"; }
+
+.mode-card[data-home="online"] {
+  --mc: #f59e0b;
+  --text-main: #0d1130;
+  --text-muted: #3b2a05;
+  color: #0d1130;
+  grid-column: 1 / -1;
+  order: -1;
+  padding: 44px 16px 18px !important;
+  min-height: 140px !important;
+}
+
+.mode-card[data-home="online"]::before {
+  content: "LIVE BATTLE";
+  left: 14px !important;
+  top: 12px !important;
+  padding: 4px 9px;
+  background: var(--ink);
+  color: var(--yellow);
+  border-radius: 8px;
+  opacity: 1 !important;
+}
+
+.mode-card[data-home="online"] .mode-name {
+  font-size: 26px;
+}
+
+.mode-card[data-home="online"]::after {
+  display: block;
+  content: "입장 ▶";
+  position: absolute;
+  right: 14px;
+  top: auto;
+  bottom: 14px;
+  width: auto;
+  height: auto;
+  padding: 6px 11px;
+  background: #ffffff;
+  color: #b45309;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  transform: none;
+  opacity: 1;
+}
+
+.mode-card[data-home="online"] .mode-desc {
+  max-width: 72%;
+}
+
+.daily-streak {
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.record {
+  color: #dfe4ff;
+}
+
+.home-footer,
+.home-footer a,
+.home-footer .footer-link {
+  color: #9aa4d6;
+}
+
+/* ---------- 선택 버튼·입력 ---------- */
+.seg {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 3px;
+}
+
+.seg button.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 10px;
+}
+
+.theme-chip {
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--text-main);
+}
+
+.theme-chip.active {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.omode-card {
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+.omode-card.active {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+
+.omode-card.active .omode-name,
+.omode-card.active .omode-desc {
+  color: var(--ink);
+}
+
+.join-row input,
+#answerInput {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+}
+
+#answerInput {
+  border-color: var(--primary);
+}
+
+.name-field input {
+  background: transparent;
+}
+
+/* ---------- 게임 화면 ---------- */
+.timer {
+  padding: 4px 12px;
+  background: var(--danger);
+  color: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 800;
+}
+
+.score-chip,
+.score-chip.me {
+  background: var(--navy-2);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  --text-main: #ffffff;
+  --text-muted: #b4bdea;
+  color: #ffffff;
+}
+
+.score-chip.me {
+  box-shadow: inset 0 0 0 2px var(--yellow);
+}
+
+.item-slot:not(.empty) {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.clue-banner {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+}
+
+.dir-toggle-btn {
+  background: var(--surface-2);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+/* 퍼즐판: 어두운 판 위에 볼록한 흰 타일 */
+.grid-wrapper {
+  padding: 8px;
+  background: #1b2145;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+}
+
+.crossword-grid {
+  gap: 4px;
+  background: transparent;
+}
+
+.grid-cell {
+  background: #ffffff;
+  border: none;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #b9c0db;
+  font-weight: 800;
+}
+
+.grid-cell.block {
+  background: var(--block-bg);
+  border: none;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.grid-cell.highlight {
+  background: #dbe7ff;
+  box-shadow: 0 3px 0 #9fb6f0;
+}
+
+.grid-cell.active {
+  box-shadow: 0 0 0 2.5px var(--primary), 0 3px 0 #9fb6f0;
+}
+
+/* ---------- 팝업 ---------- */
+.modal-card,
+.rank-card {
+  background: var(--bg);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.emote-pop {
+  border: 2.5px solid var(--ink);
+}
+
+.toast {
+  background: var(--ink);
+  color: #ffffff;
+  border: 2px solid var(--yellow);
+}
+
   </style>
 </head>
 <body>
@@ -3260,8 +3666,9 @@ body.kb-open {
     </div>
 
     <div class="hero">
-      <h1 class="hero-title"><span class="accent">배틀</span><br>가로세로 낱말맞추기</h1>
-      <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
+      <span class="hero-badge">실시간 낱말 대전</span>
+      <h1 class="hero-title">배틀 가로세로<span class="hero-kicker">낱말맞추기</span></h1>
+      <p class="hero-sub">뜻풀이를 보고 누구보다 빠르게 맞혀 보세요!</p>
     </div>
 
     <label class="name-field">
@@ -3289,16 +3696,16 @@ body.kb-open {
     <!-- 홈은 큰 버튼만: 오늘의 퍼즐 / 싱글 모드 / 온라인 대전 -->
     <div class="mode-grid home-2btn">
       <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#f59e0b">
+      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#2563eb">
         <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
         <span class="mode-desc" id="dailyDesc">하루 한 판 · 모두 같은 판으로 기록 겨루기</span>
         <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#10b981">
+      <button class="mode-card mode-card-big" data-home="single" type="button" style="--mc:#0d9488">
         <span class="mode-name">싱글 모드</span>
         <span class="mode-desc">혼자 3분 타임어택 · AI 연습 대결 (1:1 / 2:2 / 4인)</span>
       </button>
-      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#3b82f6">
+      <button class="mode-card mode-card-big" data-home="online" type="button" style="--mc:#f59e0b">
         <span class="mode-name">온라인 대전</span>
         <span class="mode-desc">빠른 대전(랜덤 매칭)<br>친구와 방 만들기 · 코드 입장</span>
       </button>
@@ -8837,7 +9244,7 @@ class BotRunner {
   const BATTLE_HINTS = 2;
   const POINTS_PER_LETTER = 10;
   const NEUTRAL_COLOR = "#64748b";
-  const SINGLE_COLOR = "#3182f6";
+  const SINGLE_COLOR = "#2563eb";
 
   // ---- 배틀 아이템 ----
   // 단어를 2개 맞힐 때마다 아이템 1개, 3·6·9콤보마다 1개 더. 아이템은 배틀에서만 쓴다
@@ -8858,10 +9265,10 @@ class BotRunner {
     ffa4: { title: "1:1:1:1 개인전", teams: [0, 1, 2, 3] },
     team22: { title: "2:2 팀전", teams: [0, 0, 1, 1], teamMode: true },
   };
-  const FFA_COLORS = ["#3182f6", "#f04452", "#10b981", "#a855f7"];
+  const FFA_COLORS = ["#2563eb", "#f97316", "#0d9488", "#9333ea"];
   const TEAM_INFO = [
-    { name: "블루팀", colors: ["#3182f6", "#06b6d4"] },
-    { name: "레드팀", colors: ["#f04452", "#f97316"] },
+    { name: "블루팀", colors: ["#2563eb", "#0891b2"] },
+    { name: "레드팀", colors: ["#f97316", "#e11d48"] },
   ];
   const BOT_PROFILES = [
     { name: "번개", avatar: "⚡" },
@@ -10014,6 +10421,7 @@ class BotRunner {
   }
 
   // ---------- 홈 ----------
+  // 홈 제호의 날짜 줄 (신문 1면처럼 "2026년 12월 11일 금요일")
   function renderHomeRecord() {
     const rec = readRecord();
     $("homeRecord").textContent = `배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
