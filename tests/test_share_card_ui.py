@@ -192,6 +192,7 @@ def main():
     check("랭킹 순위 1ST · 2ND · 3RD", "function ordinal(" in APP and "${ordinal(i + 1)}" in APP)
     check("1:1 점수는 0을 채운 4자리 + 1P/2P", "function padScore(" in APP and '"1P" : "2P"' in APP)
     check("아이템 알림 글에 이모지 없음", "const txt = got.map((k) => ITEMS[k].label)" in APP)
+    check("홈 제목은 갈무리14 도트 글씨 (제목 글자만 자른 파일)", (ROOT / "assets/fonts/galmuri/Galmuri14-title.subset.woff2").exists() and "font-family: 'Galmuri14 Title'" in FONTS and '"Galmuri14 Title"' in ARC)
     many = CSS[CSS.index('.scoreboard.many .score-chip {\n  grid-template-areas'):]
     many = many[:many.index("/* ---------- 결과 화면")]
     check("4명일 때 배지는 칩 아래 줄 (잘리지 않게)", '"badges badges"' in many and "grid-area: badges;" in many and "display: contents;" in many)

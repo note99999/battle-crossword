@@ -944,3 +944,12 @@
   font-weight: 400 900;
   src: url(../assets/fonts/galmuri/Galmuri11-Bold.subset.woff2) format('woff2');
 }
+
+/* 홈 큰 제목 전용 — 갈무리14 (SIL OFL 1.1). "배틀 가로세로낱말맞추기"와 영문 · 숫자만 남긴 약 4KB */
+@font-face {
+  font-family: 'Galmuri14 Title';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400 900;
+  src: url(../assets/fonts/galmuri/Galmuri14-title.subset.woff2?v=3) format('woff2');
+}

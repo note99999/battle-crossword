@@ -1982,3 +1982,17 @@ body::after {
   width: 36px;
   max-width: 36px;
 }
+
+/* 큰 제목도 도트 글씨 (YOU WIN! 과 같은 결). 갈무리11 굵은체는 "틀" 같은 글자의 획 사이가 메워져 "둘"처럼 보여서,
+   글자 칸이 넓은 갈무리14(15px 단위)를 제목 글자만 잘라 쓴다(약 4KB). 45px = 3배라 또렷.
+   바깥 줄은 획 사이 틈을 메우므로 쓰지 않고, 오른쪽 아래로 떨어지는 그림자만 */
+:root:root:root .hero-title {
+  font-family: "Galmuri14 Title", var(--pixel);
+  font-weight: 400;
+  font-size: 45px;
+  line-height: 1.2;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-shadow: 3px 3px 0 #b45309, 6px 6px 0 #06103a, 9px 9px 0 rgba(6, 16, 58, 0.5);
+  margin: 6px 0 4px;
+}
