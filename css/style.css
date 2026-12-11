@@ -1,63 +1,69 @@
 :root {
-  --bg: #0f141c;
-  --card-bg: #1a2230;
-  --card-border: #2a364a;
-  --text-main: #f0f4fc;
-  --text-muted: #8d9bb0;
-  --primary: #3b82f6;
-  --accent: #f59e0b;
-  --accent-ink: #fbbf24; /* 틴트 배경 위에 얹는 강조 글자색 */
-  --success: #10b981;
-  --danger: #ef4444;
-  --cell-bg: #222d3f;
-  --cell-border: #33445e;
-  --cell-active: #f59e0b;
-  --cell-highlight: rgba(245, 158, 11, 0.18);
-  --block-bg: #121824;
-  --block-strong: #0b1017;
+  --bg: #17171c;
+  --card-bg: #202027;
+  --surface-2: #2c2c35; /* 카드 안에 한 단계 더 들어간 면 (테두리 대신 면의 밝기로 구역을 나눈다) */
+  --line: #33333d; /* 꼭 필요한 구분선·점선에만 */
+  --card-border: transparent;
+  --text-main: #ececef;
+  --text-muted: #9e9ea4;
+  --primary: #3182f6;
+  --accent: #3182f6; /* 강조색은 파랑 하나만 쓴다 */
+  --accent-ink: #4593fc; /* 틴트 배경 위에 얹는 강조 글자색 */
+  --success: #3182f6;
+  --danger: #f04452;
+  --cell-bg: #2c2c35;
+  --cell-border: transparent;
+  --cell-active: #3182f6;
+  --cell-highlight: rgba(49, 130, 246, 0.22);
+  --block-bg: #1b1b21;
+  --block-strong: transparent;
   color-scheme: dark;
 }
 
 /* 밝은 테마: 기기 설정이 라이트이거나, 화면에서 라이트를 직접 고른 경우 */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f8fafc;
+    --bg: #f2f4f6;
     --card-bg: #ffffff;
-    --card-border: #e2e8f0;
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --primary: #2563eb;
-    --accent: #d97706;
-    --accent-ink: #b45309;
-    --success: #059669;
-    --danger: #dc2626;
-    --cell-bg: #ffffff;
-    --cell-border: #cbd5e1;
-    --cell-active: #d97706;
-    --cell-highlight: rgba(217, 119, 6, 0.15);
-    --block-bg: #e2e8f0;
-    --block-strong: #cbd5e1;
+    --surface-2: #f2f4f6;
+    --line: #e5e8eb;
+    --card-border: transparent;
+    --text-main: #191f28;
+    --text-muted: #6b7684;
+    --primary: #3182f6;
+    --accent: #3182f6;
+    --accent-ink: #1b64da;
+    --success: #3182f6;
+    --danger: #f04452;
+    --cell-bg: #eceff2;
+    --cell-border: transparent;
+    --cell-active: #3182f6;
+    --cell-highlight: rgba(49, 130, 246, 0.14);
+    --block-bg: #e5e8eb;
+    --block-strong: transparent;
     color-scheme: light;
   }
 }
 
 :root[data-theme="light"] {
-  --bg: #f8fafc;
+  --bg: #f2f4f6;
   --card-bg: #ffffff;
-  --card-border: #e2e8f0;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-  --primary: #2563eb;
-  --accent: #d97706;
-  --accent-ink: #b45309;
-  --success: #059669;
-  --danger: #dc2626;
-  --cell-bg: #ffffff;
-  --cell-border: #cbd5e1;
-  --cell-active: #d97706;
-  --cell-highlight: rgba(217, 119, 6, 0.15);
-  --block-bg: #e2e8f0;
-  --block-strong: #cbd5e1;
+  --surface-2: #f2f4f6;
+  --line: #e5e8eb;
+  --card-border: transparent;
+  --text-main: #191f28;
+  --text-muted: #6b7684;
+  --primary: #3182f6;
+  --accent: #3182f6;
+  --accent-ink: #1b64da;
+  --success: #3182f6;
+  --danger: #f04452;
+  --cell-bg: #eceff2;
+  --cell-border: transparent;
+  --cell-active: #3182f6;
+  --cell-highlight: rgba(49, 130, 246, 0.14);
+  --block-bg: #e5e8eb;
+  --block-strong: transparent;
   color-scheme: light;
 }
 
@@ -155,8 +161,10 @@ html {
   color: var(--text-main);
 }
 
-.bgm-toggle.on {
-  filter: brightness(1.75) contrast(1.1);
+.icon-btn .ico {
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .sound-toggle.off,
@@ -260,14 +268,14 @@ html {
 
 .hero-title {
   font-size: 30px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -1px;
 }
 
 .hero-title .accent {
-  font-size: 40px;
-  color: var(--accent);
+  font-size: 44px;
+  color: var(--primary);
 }
 
 .hero-sub {
@@ -329,7 +337,7 @@ html {
 }
 
 .mode-card:hover {
-  border-color: color-mix(in srgb, var(--mc, var(--primary)) 45%, var(--card-border));
+  border-color: transparent;
   background: color-mix(in srgb, var(--mc, var(--primary)) 5%, var(--card-bg));
 }
 
@@ -337,21 +345,11 @@ html {
   transform: scale(0.98);
 }
 
-.mode-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--mc, var(--primary)) 13%, var(--card-bg));
-  font-size: 21px;
-  line-height: 1;
-}
 
 .mode-name {
   font-size: 19px;
-  font-weight: 900;
+  font-weight: 700;
+  letter-spacing: -0.3px;
   color: var(--text-main);
 }
 
@@ -365,7 +363,7 @@ html {
   text-align: center;
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 .home-note {
@@ -412,7 +410,7 @@ html {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--cell-bg);
+  background: var(--surface-2);
   border: 1px solid var(--card-border);
 }
 
@@ -506,7 +504,6 @@ html {
   background: var(--primary);
   border-color: var(--primary);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
 }
 
 .theme-chip i {
@@ -574,7 +571,7 @@ html {
 
 .score-chip.me {
   background: color-mix(in srgb, var(--pc) 9%, var(--card-bg));
-  border-color: color-mix(in srgb, var(--pc) 38%, var(--card-border));
+  border-color: transparent;
 }
 
 .sc-name {
@@ -671,7 +668,7 @@ html {
   font-size: 9.5px;
   font-style: normal;
   font-weight: 800;
-  color: #fbbf24;
+  color: var(--accent-ink);
 }
 
 .bump .sc-score,
@@ -695,7 +692,7 @@ html {
   padding: 6px 10px;
   border-radius: 12px;
   background: var(--card-bg);
-  border: 1px solid color-mix(in srgb, var(--pc) 28%, var(--card-border));
+  border: none;
   font-size: 12px;
   font-weight: 800;
 }
@@ -720,10 +717,10 @@ html {
 .clue-banner {
   position: relative;
   overflow: hidden;
-  background: color-mix(in srgb, var(--accent) 7%, var(--card-bg));
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
-  border-radius: 10px;
-  padding: 6px 10px;
+  background: var(--card-bg);
+  border: none;
+  border-radius: 12px;
+  padding: 9px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -744,11 +741,8 @@ html {
   align-items: center;
   gap: 4px;
   align-self: flex-start;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 15%, var(--card-bg));
   color: var(--accent-ink);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: -0.1px;
 }
@@ -773,15 +767,15 @@ html {
 }
 
 .clue-desc {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.22;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
   word-break: keep-all;
 }
 
 .dir-toggle-btn {
-  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--card-border));
+  background: var(--surface-2);
+  border: none;
   color: var(--text-muted);
   font-size: 10.5px;
   font-weight: 700;
@@ -852,17 +846,17 @@ html {
 
 .grid-cell.highlight {
   background: color-mix(in srgb, var(--cell-active) 12%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--cell-active) 45%, var(--card-border));
+  border-color: transparent;
 }
 
 .grid-cell.owned {
   background: color-mix(in srgb, var(--own) 24%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--own) 60%, transparent);
+  border-color: transparent;
   box-shadow: none;
 }
 
 .grid-cell.owned.highlight {
-  border-color: rgba(245, 158, 11, 0.75);
+  border-color: color-mix(in srgb, var(--cell-active) 55%, transparent);
 }
 
 .grid-cell.active {
@@ -1006,7 +1000,7 @@ html {
 
 .action-btn.hint-btn {
   color: var(--accent);
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: transparent;
 }
 
 .action-btn.hint-btn:hover {
@@ -1029,7 +1023,7 @@ html {
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
-  border-bottom: 1px solid var(--card-border);
+  border-bottom: 1px solid var(--line);
 }
 
 .clues-lists {
@@ -1186,13 +1180,18 @@ html {
   gap: 10px;
 }
 
+.modal-icon:empty {
+  display: none;
+}
+
 .modal-icon {
   font-size: 48px;
 }
 
 .modal-title {
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 .modal-desc {
@@ -1219,14 +1218,14 @@ html {
   gap: 8px;
   padding: 9px 10px;
   border-radius: 12px;
-  background: var(--cell-bg);
+  background: var(--surface-2);
   border: 1px solid var(--card-border);
   font-size: 14px;
 }
 
 .res-row.me {
   background: color-mix(in srgb, var(--pc) 10%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--pc) 36%, var(--card-border));
+  border-color: transparent;
 }
 
 .res-rank {
@@ -1363,10 +1362,6 @@ html {
   transform: scale(0.98);
 }
 
-.omode-icon {
-  font-size: 19px;
-  line-height: 1.15;
-}
 
 .omode-name {
   font-size: 15px;
@@ -1380,7 +1375,7 @@ html {
 }
 
 .omode-card.active {
-  border-color: var(--primary);
+  border-color: transparent;
   background: color-mix(in srgb, var(--primary) 12%, var(--card-bg));
 }
 
@@ -1641,8 +1636,8 @@ html {
   margin: 8px 0 0;
   padding: 8px 10px;
   border-radius: 9px;
-  background: color-mix(in srgb, #f59e0b 12%, transparent);
-  border: 1px solid color-mix(in srgb, #f59e0b 30%, transparent);
+  background: var(--surface-2);
+  border: none;
   color: var(--text-main);
   font-size: 11.5px;
   line-height: 1.5;
@@ -1700,7 +1695,7 @@ html {
   display: grid;
   gap: 8px;
   padding: 12px 13px;
-  border: 1px dashed var(--cell-active);
+  border: 1px dashed var(--line);
   border-radius: 14px;
   background: var(--cell-highlight);
   text-align: center;
@@ -1761,8 +1756,8 @@ html {
   min-height: 30px;
   padding: 4px 3px;
   border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--ic, var(--card-border)) 50%, var(--card-border));
-  background: color-mix(in srgb, var(--ic, var(--card-bg)) 14%, var(--card-bg));
+  border: 1px solid transparent;
+  background: var(--card-bg);
   color: var(--text-main);
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -1781,15 +1776,15 @@ html {
 .item-slot .it-name {
   min-width: 0;
   font-size: 10.5px;
-  font-weight: 800;
-  color: var(--ic, var(--text-muted));
+  font-weight: 700;
+  color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .item-slot.empty {
-  border-style: dashed;
+  border: 1px dashed var(--line);
   background: transparent;
   opacity: 0.4;
   cursor: default;
@@ -1803,7 +1798,7 @@ html {
   gap: 5px;
   height: 26px;
   border-radius: 8px;
-  border: 1px dashed var(--card-border);
+  border: none;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
@@ -1927,8 +1922,7 @@ html {
   justify-content: center;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, #ffffff, #e2e8f0 72%);
-  border: 2px solid var(--card-border);
-  box-shadow: inset 0 -4px 8px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(0, 0, 0, 0.16);
+  border: none;
 }
 
 .avatar-hero svg {
@@ -2015,35 +2009,10 @@ html {
   letter-spacing: -0.3px;
 }
 
-.rank-badge[data-rank="새싹"],
-.rank-badge[data-rank="입문"] {
-  background: #10b981;
-  color: #ffffff;
-}
-
-.rank-badge[data-rank="초보I"],
-.rank-badge[data-rank="초보II"] {
-  background: #b45309;
-}
-
-.rank-badge[data-rank="중수I"],
-.rank-badge[data-rank="중수II"] {
-  background: #2563eb;
-}
-
-.rank-badge[data-rank="고수I"],
-.rank-badge[data-rank="고수II"] {
-  background: #7c3aed;
-}
-
-.rank-badge[data-rank="달인"],
-.rank-badge[data-rank="영웅"] {
-  background: #dc2626;
-}
-
-.rank-badge[data-rank="전설"] {
-  background: #f59e0b;
-  color: #3f2704;
+/* 계급 배지는 색을 나누지 않는다 (강조색은 파랑 하나) */
+.rank-badge[data-rank] {
+  background: var(--surface-2);
+  color: var(--text-muted);
 }
 
 .avatar-strip {
@@ -2158,7 +2127,7 @@ html {
 
 .race-pill.clear {
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border));
+  border-color: transparent;
   background: color-mix(in srgb, var(--accent) 12%, var(--card-bg));
 }
 
@@ -2167,7 +2136,7 @@ html {
 }
 
 .race-pill.score {
-  color: #fbbf24;
+  color: var(--text-main);
 }
 
 .battle-rounds {
@@ -2228,7 +2197,7 @@ html {
   justify-content: center;
   padding: 24px;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.22), rgba(8, 12, 20, 0.55) 46%, rgba(8, 12, 20, 0.72));
+  background: rgba(8, 10, 16, 0.66);
   opacity: 0;
   transition: opacity 0.16s ease;
 }
@@ -2243,8 +2212,8 @@ html {
   padding: 22px 18px 20px;
   border-radius: 22px;
   text-align: center;
-  background: #161e2b;
-  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: #202027;
+  border: none;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   overflow: hidden;
   transform: scale(0.86);
@@ -2259,17 +2228,16 @@ html {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 3px;
-  color: #93c5fd;
+  color: #9e9ea4;
 }
 
 .clear-word {
   margin: 2px 0 2px;
   font-size: 46px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 1px;
   line-height: 1.05;
-  color: #fbbf24;
-  text-shadow: 0 2px 18px rgba(251, 191, 36, 0.35);
+  color: #ffffff;
 }
 
 .clear-name {
@@ -2282,8 +2250,7 @@ html {
   margin-top: 5px;
   font-size: 17px;
   font-weight: 900;
-  color: #34d399;
-  text-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+  color: #4593fc;
 }
 
 .clear-next {
@@ -2509,8 +2476,8 @@ html {
 
 /* ---------- 빠른 대전 · 열린 방 ---------- */
 .quick-btn {
-  background: var(--accent);
-  color: #1c1204;
+  background: var(--primary);
+  color: #ffffff;
 }
 
 .quick-btn:disabled {
@@ -2537,8 +2504,8 @@ html {
   gap: 8px;
   padding: 9px 8px 9px 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, #ec4899 6%, var(--cell-bg));
-  border: 1px solid color-mix(in srgb, #ec4899 22%, var(--card-border));
+  background: var(--surface-2);
+  border: none;
 }
 
 .open-room .or-host {
@@ -2579,7 +2546,7 @@ html {
 .public-tag {
   font-size: 12px;
   font-weight: 800;
-  color: #ec4899;
+  color: var(--accent-ink);
 }
 /* ---------- 홈 풋터 (게임 가이드 · 개인정보처리방침) ---------- */
 .home-footer {
@@ -2589,7 +2556,7 @@ html {
   gap: 8px;
   margin-top: 6px;
   padding-top: 10px;
-  border-top: 1px solid var(--card-border);
+  border-top: 1px solid var(--line);
   font-size: 12px;
 }
 
@@ -2637,22 +2604,14 @@ html {
 
 .mode-card-big {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "icon name" "icon desc";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "name" "desc";
   align-items: center;
-  column-gap: 14px;
-  row-gap: 3px;
-  padding: 16px 40px 16px 16px;
-  min-height: 84px;
+  row-gap: 4px;
+  padding: 18px 40px 18px 18px;
+  min-height: 76px;
 }
 
-.mode-card-big .mode-icon {
-  grid-area: icon;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  font-size: 25px;
-}
 
 .mode-card-big .mode-name {
   grid-area: name;
@@ -2702,12 +2661,12 @@ html {
   gap: 8px;
   padding: 9px 10px;
   border-radius: 12px;
-  background: var(--cell-bg);
+  background: var(--surface-2);
   border: 1px solid var(--card-border);
 }
 
 .room-seat.empty {
-  border: 1px dashed var(--card-border);
+  border: 1px dashed var(--line);
   background: transparent;
   color: var(--text-muted);
   font-size: 12.5px;
@@ -2849,7 +2808,7 @@ html {
 
 /* 내 순위 카드 (상단 고정) */
 .rank-me {
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--card-border));
+  border: none;
   background: color-mix(in srgb, var(--accent) 9%, var(--card-bg));
   border-radius: 14px;
   padding: 10px 11px;
@@ -2909,13 +2868,13 @@ html {
   gap: 8px;
   padding: 8px 9px;
   border-radius: 12px;
-  background: var(--cell-bg);
+  background: var(--surface-2);
   border: 1px solid var(--card-border);
 }
 
 .rank-row.me {
   background: color-mix(in srgb, var(--accent) 10%, var(--cell-bg));
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--card-border));
+  border-color: transparent;
 }
 
 .rank-no {
@@ -2974,7 +2933,7 @@ html {
   font-size: 9px;
   font-weight: 800;
   color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border: none;
   border-radius: 5px;
   padding: 0 3px;
   line-height: 1.5;
@@ -3040,14 +2999,14 @@ body.kb-open {
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 800;
-  background: rgba(245, 158, 11, 0.16);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--accent-ink);
+  border: none;
 }
 
 /* 아직 안 푼 날은 테두리로 살짝 강조 */
 .daily-card:not(.done) {
-  border-color: rgba(245, 158, 11, 0.55);
+  border-color: transparent;
 }
 
 .daily-card.done .mode-icon {

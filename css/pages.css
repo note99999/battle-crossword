@@ -1,36 +1,36 @@
 /* ============================================================
    가이드·개인정보처리방침 페이지 (guide.html · privacy.html)
-   게임 화면(css/style.css)과 같은 다크 레트로 팔레트를 쓰되,
+   게임 화면(css/style.css)과 같은 팔레트(파랑 하나 · 테두리 없이 면으로 구분)를 쓰되,
    긴 글을 읽기 좋게 따로 만든 스타일. 게임 CSS와 서로 간섭하지 않는다.
    ============================================================ */
 :root {
-  --bg: #0f141c;
-  --bg-soft: #131a24;
-  --card-bg: #1a2230;
-  --card-border: #2a364a;
-  --text-main: #f0f4fc;
-  --text-muted: #9aa8bd;
-  --primary: #3b82f6;
-  --accent: #f59e0b;
-  --success: #10b981;
-  --danger: #ef4444;
-  --line: #243146;
+  --bg: #17171c;
+  --bg-soft: #1c1c22;
+  --card-bg: #202027;
+  --card-border: transparent;
+  --text-main: #ececef;
+  --text-muted: #9e9ea4;
+  --primary: #3182f6;
+  --accent: #4593fc; /* 강조색은 게임 화면과 같이 파랑 하나 */
+  --success: #3182f6;
+  --danger: #f04452;
+  --line: #33333d;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f8fafc;
-    --bg-soft: #eef2f7;
+    --bg: #f2f4f6;
+    --bg-soft: #e9ecef;
     --card-bg: #ffffff;
-    --card-border: #dde5ef;
-    --text-main: #0f172a;
-    --text-muted: #5b6b80;
-    --primary: #2563eb;
-    --accent: #b45309;
-    --success: #059669;
-    --danger: #dc2626;
-    --line: #e2e8f0;
+    --card-border: transparent;
+    --text-main: #191f28;
+    --text-muted: #6b7684;
+    --primary: #3182f6;
+    --accent: #1b64da;
+    --success: #3182f6;
+    --danger: #f04452;
+    --line: #e5e8eb;
     color-scheme: light;
   }
 }

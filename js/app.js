@@ -8,14 +8,14 @@
   const BATTLE_HINTS = 2;
   const POINTS_PER_LETTER = 10;
   const NEUTRAL_COLOR = "#64748b";
-  const SINGLE_COLOR = "#10b981";
+  const SINGLE_COLOR = "#3182f6";
 
   // ---- 배틀 아이템 ----
   // 단어를 2개 맞힐 때마다 아이템 1개, 3·6·9콤보마다 1개 더. 아이템은 배틀에서만 쓴다
   // (예전엔 1단어마다 + 2콤보마다 줘서 3단어 만에 4칸이 다 찼다)
   const ITEM_SLOTS = 4;
   const ITEMS = {
-    hint: { icon: "💡", label: "힌트 +1", desc: "💡 힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
+    hint: { icon: "💡", label: "힌트 +1", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
     x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
     ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
     freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
@@ -29,10 +29,10 @@
     ffa4: { title: "1:1:1:1 개인전", teams: [0, 1, 2, 3] },
     team22: { title: "2:2 팀전", teams: [0, 0, 1, 1], teamMode: true },
   };
-  const FFA_COLORS = ["#3b82f6", "#ef4444", "#10b981", "#a855f7"];
+  const FFA_COLORS = ["#3182f6", "#f04452", "#10b981", "#a855f7"];
   const TEAM_INFO = [
-    { name: "블루팀", colors: ["#3b82f6", "#06b6d4"] },
-    { name: "레드팀", colors: ["#ef4444", "#f97316"] },
+    { name: "블루팀", colors: ["#3182f6", "#06b6d4"] },
+    { name: "레드팀", colors: ["#f04452", "#f97316"] },
   ];
   const BOT_PROFILES = [
     { name: "번개", avatar: "⚡" },
@@ -309,7 +309,7 @@
     const left = Math.max(0.1, (S.me.freezeUntil - Date.now()) / 1000);
     Sound.play("erase");
     shakeInput();
-    toast(`❄️ 얼어 있어요! ${left.toFixed(1)}초 뒤에 낼 수 있어요`, "#38bdf8");
+    toast(`얼어 있어요! ${left.toFixed(1)}초 뒤에 낼 수 있어요`, "#38bdf8");
     return true;
   }
   // 아이템으로 공격할 상대: 1:1이면 그 상대, 다인전이면 상대 중 1위(점수가 가장 높은 사람)
@@ -359,7 +359,7 @@
   function refreshSoundButtons() {
     const muted = Sound.isMuted();
     document.querySelectorAll(".sound-toggle").forEach((b) => {
-      b.textContent = muted ? "🔇" : "🔊";
+      // 아이콘은 그대로 두고 꺼짐은 .off(흐리게 + 사선)로만 보여 준다
       b.classList.toggle("off", muted);
       b.classList.toggle("on", !muted);
       b.setAttribute("aria-pressed", String(!muted));
@@ -515,7 +515,7 @@
     const info = rankInfo(before);
     if (info.idx > wasIdx) {
       setTimeout(() => Sound.play("rankUp"), 700);
-      setTimeout(() => toast(`🎖 계급 상승! ${info.rank}`, "var(--accent)"), 1200);
+      setTimeout(() => toast(`계급 상승! ${info.rank}`, "var(--accent)"), 1200);
     }
     return info;
   }
@@ -707,7 +707,7 @@
       if (plan === "error") {
         // 서버가 답하지 못했다: 로컬 기록 보존 + 복원 성공 안내 금지
         if (switched) markSwitchPending();
-        toast("☁️ 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--accent)");
+        toast("서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요", "var(--accent)");
         renderAuth();
         if (ev) afterAuthEvent(ev, { cloudOk: false });
         return;
@@ -722,7 +722,7 @@
       const nothingToSave = !snap.rp && !snap.wins && !snap.losses && !snap.draws && !snap.bestScore;
       if (!nothingToSave) await api.saveProfile(snap);
       renderAuth();
-      if (plan === "adopt") toast("☁️ 저장된 전적을 불러왔어요", "var(--primary)");
+      if (plan === "adopt") toast("저장된 전적을 불러왔어요", "var(--primary)");
       if (ev) afterAuthEvent(ev, { cloudOk: true });
     });
   }
@@ -817,7 +817,7 @@
         ? `<p class="auth-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, 불러온 계정의 기록으로 바뀌어요.</p>`
         : "";
     openModal({
-      icon: "☁️",
+      icon: "",
       title: "기록 불러오기",
       desc: "다른 폰에서 <b>어떤 계정으로</b> 로그인했나요?" + warn,
       bodyHtml: `<div class="auth-btns">${authProviderBtn("kakao", "restore", "카카오로 불러오기")}${authProviderBtn(
@@ -842,7 +842,7 @@
         ? `<p class="auth-warn">지금 이 기기에 쌓인 기록(RP ${rp.toLocaleString()})은 화면에서 사라지고, ${label} 계정의 기록으로 바뀌어요.</p>`
         : "";
     openModal({
-      icon: "☁️",
+      icon: "",
       title: `${label} 기록 불러오기`,
       desc: head + warn,
       primary: {
@@ -858,7 +858,7 @@
   function askAuthLogout() {
     const label = (window.SB.getLinkedProviderLabel && window.SB.getLinkedProviderLabel()) || "카카오";
     openModal({
-      icon: "🔓",
+      icon: "",
       title: "로그아웃",
       desc: `<b>${label} 계정의 기록은 서버에 그대로 남아요.</b><br>이 기기는 익명으로 돌아가고, 기기에 보이던 기록은 0부터 시작해요. 다시 로그인하면 불러올 수 있어요.`,
       primary: {
@@ -888,7 +888,7 @@
     const linked = (window.SB.getLinkedProviderLabel && window.SB.getLinkedProviderLabel()) || "";
     const who = linked ? `${linked} 로그인을 연결한 계정` : "이 기기의 익명 계정";
     openModal({
-      icon: "🗑️",
+      icon: "",
       title: "계정을 삭제할까요?",
       desc:
         `<b>${esc(who)}</b>을 삭제해요.<br><br>` +
@@ -968,7 +968,7 @@
       toast(`${label}에 연결했어요 · 폰을 바꿔도 기록이 남아요`, "var(--primary)");
     } else if (ev.type === "switched") {
       toast(
-        cloudOk ? `☁️ ${label} 계정의 기록을 불러왔어요` : `${label} 계정으로 바뀌었지만 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요`,
+        cloudOk ? `${label} 계정의 기록을 불러왔어요` : `${label} 계정으로 바뀌었지만 서버 기록을 확인하지 못했어요 · 이 기기 기록은 그대로예요`,
         cloudOk ? "var(--primary)" : "var(--accent)"
       );
     } else if (ev.type === "link_conflict") {
@@ -1020,13 +1020,13 @@
     const noteEl = $("rankNote");
     if (!meEl || !listEl) return;
     if (state.loading) {
-      meEl.innerHTML = `<div class="rank-me-loading">☁️ 내 기록을 확인하는 중…</div>`;
+      meEl.innerHTML = `<div class="rank-me-loading">내 기록을 확인하는 중…</div>`;
       listEl.innerHTML = `<div class="rank-loading">랭킹을 불러오는 중…</div>`;
       noteEl.textContent = "";
       return;
     }
     if (state.error) {
-      meEl.innerHTML = `<div class="rank-me-loading">🏆 랭킹</div>`;
+      meEl.innerHTML = `<div class="rank-me-loading">랭킹</div>`;
       listEl.innerHTML = `<div class="rank-loading">${esc(state.error)}</div>`;
       noteEl.textContent = "";
       return;
@@ -1053,7 +1053,7 @@
     } else {
       listEl.innerHTML = top
         .map((row, i) => `<div class="rank-row${window.SB && row.id === window.SB.userId ? " me" : ""}">
-          <span class="rank-no${i < 3 ? " top" : ""}">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</span>
+          <span class="rank-no${i < 3 ? " top" : ""}">${i + 1}</span>
           ${rankPlayerHtml(row)}
         </div>`)
         .join("");
@@ -1128,7 +1128,7 @@
       btn.type = "button";
       btn.className = "theme-chip" + (t.id === selected ? " active" : "");
       const n = Number(counts[t.id]) || 0;
-      btn.innerHTML = `<span>${t.emoji} ${esc(t.name)}</span>${n ? `<i>${n}</i>` : ""}`;
+      btn.innerHTML = `<span>${esc(t.name)}</span>${n ? `<i>${n}</i>` : ""}`;
       btn.onclick = () => {
         if (t.id === selected) return;
         Sound.play("select");
@@ -1187,7 +1187,7 @@
   // ---------- 홈 ----------
   function renderHomeRecord() {
     const rec = readRecord();
-    $("homeRecord").textContent = `⚔️ 배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
+    $("homeRecord").textContent = `배틀 전적 ${rec.w}승 ${rec.l}패${rec.d ? ` ${rec.d}무` : ""}`;
   }
 
   function goHome() {
@@ -1337,7 +1337,7 @@
     input.value = "";
     selectWordStart(firstWord());
 
-    $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.emoji || ""} ${puzzle.name || ""}`;
+    $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.name || ""}`;
     $("singleHeader").classList.add("hidden");
     $("battleHeader").classList.remove("hidden");
     $("resetBtn").classList.add("hidden");
@@ -1421,7 +1421,7 @@
     $("clearRound").textContent = `ROUND ${round}`;
     $("clearName").textContent = name ? `${name} 마지막 단어!` : "퍼즐 올 클리어!";
     $("clearBonus").textContent = `+${bonus} 보너스`;
-    $("clearNext").textContent = last ? "⏰ 시간이 다 됐어요!" : `다음 ROUND ${round + 1} 준비!`;
+    $("clearNext").textContent = last ? "시간이 다 됐어요!" : `다음 ROUND ${round + 1} 준비!`;
     el.classList.remove("hidden");
     el.classList.remove("show");
     void el.offsetWidth;
@@ -1499,7 +1499,7 @@
     S.hintsLeft = BATTLE_HINTS;
     input.value = "";
     selectWordStart(firstWord());
-    $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.emoji || ""} ${puzzle.name || ""}`;
+    $("gameTitle").textContent = `${modeCfg().title} · ${puzzle.name || ""}`;
     S.bots.forEach((b) => b.stop());
     S.bots = makeBots();
     S.clearing = false;
@@ -1571,7 +1571,7 @@
       Sound.play("item");
       const txt = got.map((k) => `${ITEMS[k].icon} ${ITEMS[k].label}`).join(" · ");
       // 점수 알림을 먼저 보여주고 아이템 알림은 잠깐 뒤에
-      setTimeout(() => S.running && toast(`🎁 ${txt} 획득!`, player.color), 800);
+      setTimeout(() => S.running && toast(`${txt} 획득!`, player.color), 800);
       if (S.board) renderItemBar();
     }
   }
@@ -1615,7 +1615,7 @@
       S.hintsLeft += 1;
       Sound.play("hint");
       vibrate("hint");
-      toast("💡 힌트 1번 충전!", by.color);
+      toast("힌트 1번 충전!", by.color);
       renderAll();
       focusInput();
       return true;
@@ -1625,9 +1625,9 @@
       Sound.play("item");
       if (by.id === S.me.id) {
         vibrate("item");
-        toast("⚡ 다음 단어는 점수 2배!", by.color);
+        toast("다음 단어는 점수 2배!", by.color);
       } else {
-        toast(`⚡ ${by.name} 님이 점수 2배를 켰어요`, by.color);
+        toast(`${by.name} 님이 점수 2배를 켰어요`, by.color);
       }
       renderAll();
       return true;
@@ -1641,7 +1641,7 @@
       Sound.play(kind);
       vibrate(kind);
       toast(
-        kind === "ink" ? `🦑 ${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `❄️ ${by.name} 님에게 입력이 얼었어요! 3.5초`,
+        kind === "ink" ? `${by.name} 님의 먹물! 판이 4초 동안 가려져요` : `${by.name} 님에게 입력이 얼었어요! 3.5초`,
         "var(--danger)"
       );
     } else {
@@ -1739,7 +1739,7 @@
     // 내가 풀던 단어를 뺏겼으면 다음 단어로
     const aw = activeWord();
     if (!aw || b.isSolved(aw)) {
-      if (wasMine && normalize(input.value)) toast(`😱 ${player.name}에게 '${w.word}'를 뺏겼어요!`, player.color);
+      if (wasMine && normalize(input.value)) toast(`${player.name}에게 '${w.word}'를 뺏겼어요!`, player.color);
       input.value = "";
       moveToCrossingWord(aw || w);
     }
@@ -1867,10 +1867,10 @@
   async function copyResultShare(text, channel, btn) {
     const ok = await copyToClipboard(text);
     toast(
-      ok ? "📋 결과를 복사했어요! 카톡에 붙여넣기 하세요" : "복사하지 못했어요. 화면을 길게 눌러 복사해 주세요",
+      ok ? "결과를 복사했어요! 카톡에 붙여넣기 하세요" : "복사하지 못했어요. 화면을 길게 눌러 복사해 주세요",
       ok ? "var(--accent)" : "var(--danger)"
     );
-    if (ok) flashButtonLabel(btn, "✅ 복사 완료!");
+    if (ok) flashButtonLabel(btn, "복사 완료!");
     track("share_copy", { channel: channel || "result", ok });
     return ok;
   }
@@ -1904,8 +1904,7 @@
     const myRank = rankOf(S.me);
     const tiedTop = S.players.filter((p) => p.score === sorted[0].score).length > 1;
     const outcome = myRank === 1 ? (tiedTop ? "draw" : "win") : "lose";
-    const medals = ["🥇", "🥈", "🥉"];
-    const html = sorted.map((p) => row(p, medals[rankOf(p) - 1] || `${rankOf(p)}위`)).join("");
+        const html = sorted.map((p) => row(p, `${rankOf(p)}위`)).join("");
     let title;
     if (S.players.length > 2) title = outcome === "win" ? "1위! 우승" : outcome === "draw" ? "공동 1위!" : `${myRank}위`;
     else title = { win: "승리!", lose: "패배...", draw: "무승부" }[outcome];
@@ -1926,7 +1925,7 @@
       Sound.play("lose");
       Sound.setBgmScene("lobby");
       openModal({
-        icon: "🔌",
+        icon: "",
         title: "게임이 중단됐어요",
         desc: "방장과 연결이 끊겼어요. 기록에는 남지 않아요.",
         bodyHtml: computeResult().html,
@@ -1982,22 +1981,22 @@
       desc:
         (reason === "time"
           ? race
-            ? `⏰ 시간 종료! · ROUND ${race.round} · CLEAR ${race.clears}번`
-            : "⏰ 시간 종료!"
+            ? `시간 종료! · ROUND ${race.round} · CLEAR ${race.clears}번`
+            : "시간 종료!"
           : "모든 단어가 공개됐어요!") +
         (record ? "" : "<br><small>방장 결과를 아직 못 받아서 기록에는 안 남겼어요. 결과가 오면 맞춰서 기록해요.</small>"),
       bodyHtml:
         res.html +
         // 자랑 두 개는 한 줄에 나란히 둔다 (세로로 길어지면 모바일에서 결과가 안 보인다)
         `<div class="res-actions two">
-          <button type="button" class="kakao-share-btn small" id="resShareBtn">💬 카톡 자랑</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 복사</button>
+          <button type="button" class="kakao-share-btn small" id="resShareBtn">카톡 자랑</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 복사</button>
         </div>`,
       // 친구와 대전: 방장은 바로 다음 판, 손님은 "한 판 더 원해요"를 방장에게 알린다
       primary: online
         ? ON.isHost
-          ? { label: "🔁 한 판 더!", onClick: hostRematch }
-          : { label: "🙋 한 판 더!", onClick: askRematch }
+          ? { label: "한 판 더!", onClick: hostRematch }
+          : { label: "한 판 더!", onClick: askRematch }
         : { label: "한 판 더!", onClick: () => { closeModal(); startBattle(); } },
       // 나가는 길 두 개는 한 줄에 (대기실로 · 방 나가기)
       secondary: online
@@ -2031,7 +2030,7 @@
     if (!ON.room) return goHome();
     sendRoom({ t: "again" });
     const p = $("modalPrimary");
-    p.textContent = "⏳ 방장이 시작하길 기다리는 중…";
+    p.textContent = "방장이 시작하길 기다리는 중…";
     p.onclick = () => toast("방장에게 한 판 더 하자고 알렸어요");
     Sound.play("select");
   }
@@ -2108,7 +2107,7 @@
     input.value = "";
     selectWordStart(firstWord());
 
-    $("gameTitle").textContent = `싱글 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    $("gameTitle").textContent = `싱글 · ${puzzle.name || ""}`.trim();
     track("game_start", { mode: "single", theme: String(puzzle.themeId || "random"), resumed: !!saved });
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
@@ -2178,12 +2177,12 @@
       icon: "🎉",
       title: "퍼즐 완성!",
       desc:
-        `${esc(puzzle.emoji || "")} ${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>` +
+        `${esc(puzzle.name || "")} 퍼즐의 단어 ${S.board.words.length}개를 모두 맞혔어요.<br>지금까지 푼 퍼즐 <b>${clears.total}개</b>` +
         (counted ? "" : `<br><small>힌트를 ${hintsUsed}번 써서 이번 판은 계급 점수에 안 들어가요 (${hintLimit}번까지 인정)</small>`),
       bodyHtml: `<div class="res-actions">
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 자랑 복사</button>
         </div>`,
-      primary: { label: "🎲 새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
+      primary: { label: "새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
     const copyText = singleShareText(clears.total);
@@ -2196,7 +2195,7 @@
     const started = b && !b.allSolved() && (b.words.some((w) => b.owner[w.id] === S.me.id) || b.hinted.size > 0);
     if (!started) return run();
     openModal({
-      icon: "🎲",
+      icon: "",
       title: "새 퍼즐을 시작할까요?",
       desc: "지금 풀던 퍼즐은 사라져요.",
       primary: { label: "새 퍼즐", onClick: () => { closeModal(); run(); focusInput(); } },
@@ -2229,7 +2228,7 @@
     S.hintsLeft = BATTLE_HINTS; // 타임어택도 배틀처럼 판마다 힌트 2번 (무제한이면 힌트로 점수·RP를 쉽게 올린다)
     input.value = "";
     selectWordStart(firstWord());
-    $("gameTitle").textContent = `⏱ 타임어택 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    $("gameTitle").textContent = `타임어택 · ${puzzle.name || ""}`.trim();
   }
 
   function startSingleRace() {
@@ -2338,16 +2337,16 @@
     renderProfile();
     renderAll();
     openModal({
-      icon: "🏁",
+      icon: "",
       title: "타임어택 종료!",
       desc: `${r.round}라운드까지 달렸어요.<br>클리어 <b>${rounds}번</b> · 총점 <b>${total.toLocaleString()}점</b><br>${
-        isBest && total > 0 ? "🎉 최고 기록!" : `최고 기록 ${best.toLocaleString()}점`
+        isBest && total > 0 ? "최고 기록!" : `최고 기록 ${best.toLocaleString()}점`
       }`,
       bodyHtml: `<div class="race-result">${rankBadge(info.rank, "sm")}<span>${info.rank} 계급 · ${
         info.next === null ? "최고 계급" : `다음 ${RANKS[info.idx + 1]}까지 ${info.need.toLocaleString()}점`
       }</span></div>
         <div class="res-actions">
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 자랑 복사</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 자랑 복사</button>
         </div>`,
       primary: { label: "한 번 더", onClick: () => { closeModal(); startSingleRace(); } },
       secondary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
@@ -2538,7 +2537,7 @@
 
     input.value = "";
     selectWordStart(firstWord());
-    $("gameTitle").textContent = `📅 오늘의 퍼즐 · ${puzzle.emoji || ""} ${puzzle.name || ""}`.trim();
+    $("gameTitle").textContent = `오늘의 퍼즐 · ${puzzle.name || ""}`.trim();
     track("game_start", { mode: "daily", theme: String(puzzle.themeId || "random"), resumed: !!saved, no: S.daily.no });
     $("singleHeader").classList.remove("hidden");
     $("battleHeader").classList.add("hidden");
@@ -2597,15 +2596,15 @@
     if (!entry) return;
     const streak = dailyStreak(log, key);
     openModal({
-      icon: "📅",
+      icon: "",
       title: justDone ? "오늘의 퍼즐 완성!" : "오늘의 퍼즐은 이미 풀었어요",
       desc:
-        `⏱ <b>${fmtClock(entry.ms)}</b> · 💡 힌트 <b>${entry.hints || 0}번</b><br>🔥 <b>${streak}일 연속</b>` +
+        `기록 <b>${fmtClock(entry.ms)}</b> · 힌트 <b>${entry.hints || 0}번</b><br><b>${streak}일 연속</b>` +
         `<br><small>다음 퍼즐까지 ${untilNextDaily()}</small>` +
         (overHintLimit !== null ? `<br><small>힌트를 ${entry.hints}번 써서 계급 점수에는 안 들어가요 (${overHintLimit}번까지 인정)</small>` : ""),
       bodyHtml: `<div class="res-actions two">
-          <button type="button" class="kakao-share-btn small" id="resKakaoBtn">💬 카톡 도전장</button>
-          <button type="button" class="copy-share-btn" id="resCopyBtn">📋 결과 복사</button>
+          <button type="button" class="kakao-share-btn small" id="resKakaoBtn">카톡 도전장</button>
+          <button type="button" class="copy-share-btn" id="resCopyBtn">결과 복사</button>
         </div>`,
       primary: { label: "홈으로", onClick: () => { closeModal(); goHome(); } },
       secondary: justDone ? { label: "판 다시 보기", onClick: () => { closeModal(); renderAll(); } } : { label: "닫기", onClick: closeModal },
@@ -2634,13 +2633,13 @@
     const prog = Store.getJSON(DAILY_PROGRESS, null);
     const started = prog && prog.key === key && (Number(prog.ms) > 0 || (Array.isArray(prog.solved) && prog.solved.length > 0));
     $("dailyDesc").textContent = entry
-      ? `✅ 완료 ⏱ ${fmtClock(entry.ms)} · 💡 ${entry.hints || 0} — 다음 퍼즐까지 ${untilNextDaily()}`
+      ? `완료 ${fmtClock(entry.ms)} · 힌트 ${entry.hints || 0} · 다음 퍼즐까지 ${untilNextDaily()}`
       : started
-        ? `풀던 판 이어 풀기 · ⏱ ${fmtClock(prog.ms)}`
+        ? `풀던 판 이어 풀기 · ${fmtClock(prog.ms)}`
         : "하루 한 판 · 모두 같은 판으로 기록 겨루기";
     card.classList.toggle("done", !!entry);
     const badge = $("dailyStreak");
-    badge.textContent = `🔥 ${streak}일`;
+    badge.textContent = `${streak}일 연속`;
     badge.classList.toggle("hidden", streak < 1);
   }
 
@@ -2807,7 +2806,7 @@
         vibrate("combo");
       }, 90);
     }
-    toast(isBattle() ? `🎯 '${w.word}' 획득! +${pts}점` : `🎯 '${w.word}' 정답!`, S.me.color);
+    toast(isBattle() ? `'${w.word}' 획득! +${pts}점` : `'${w.word}' 정답!`, S.me.color);
     input.value = "";
     moveToCrossingWord(w);
     saveSingle();
@@ -2877,10 +2876,10 @@
       renderTimer();
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
-      $("hintBtn").textContent = `💡 힌트 (${S.hintsLeft})`;
+      $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
     } else {
       renderSingleHeader();
-      $("hintBtn").textContent = hintsLimited() ? `💡 힌트 (${S.hintsLeft})` : "💡 힌트";
+      $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
     }
     renderClue();
     renderGrid();
@@ -2982,7 +2981,7 @@
     return `<div class="${cls}" style="--pc:${p.color}">
       <div class="sc-mid">${miniBoardHtml(p)}${inked ? '<span class="mm-fx">🦑</span>' : ""}${frozen ? '<span class="mm-fx">❄️</span>' : ""}</div>
       <span class="sc-name">${avatarHtml(p, "sm")} <span class="sc-nm">${esc(p.isBot ? p.name.replace(/^CPU /, "") : p.name)}</span>${rank ? rankBadge(rank, "sm") : ""}</span>
-      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">🏁${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
+      <span class="sc-score">${p.score}${p.doubleNext ? '<em class="x2">×2</em>' : ""}${p.roundClears ? `<b class="pclear">클리어 ${p.roundClears}</b>` : ""}${p.combo >= 2 ? `<b class="combo">🔥${p.combo}</b>` : ""}</span>
     </div>`;
   }
 
@@ -3024,7 +3023,7 @@
     if (!mine.length) {
       const hint = document.createElement("div");
       hint.className = "item-bar-empty-hint";
-      hint.textContent = "🎁 연속 정답 시 아이템 획득 (최대 4칸)";
+      hint.textContent = "연속 정답 시 아이템 획득 (최대 4칸)";
       el.appendChild(hint);
       return;
     }
@@ -3076,12 +3075,12 @@
     const b = S.board;
     // 고른 주제 단어만으로 판을 못 채워 빌려 온 단어는 숨기지 않고 표시한다
     $("clueDirectionLabel").innerHTML =
-      `📖 ${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
+      `${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `${w.len}글자`;
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
-    $("dirIcon").textContent = w.dir === "h" ? "↔️" : "↕️";
+    
     $("dirText").textContent = hasOther ? "방향 전환" : w.dir === "h" ? "가로" : "세로";
     $("dirBtn").disabled = !hasOther;
 
@@ -3605,7 +3604,7 @@
         ON.seats[seat] = { id: m.from, name, seen: Date.now(), avatar, rank };
         syncPlayers();
         Sound.play("ally");
-        toast(`👋 ${name} 님이 들어왔어요`);
+        toast(`${name} 님이 들어왔어요`);
       }
       renderOnline();
       broadcastLobby();
@@ -3622,7 +3621,7 @@
         gp.offline = true;
         renderAll();
       }
-      toast(`🚪 ${p.name} 님이 나갔어요`);
+      toast(`${p.name} 님이 나갔어요`);
       renderOnline();
       broadcastLobby();
     } else if (m.t === "team") {
@@ -3644,9 +3643,9 @@
       if (!ON.againIds) ON.againIds = new Set();
       ON.againIds.add(m.from);
       Sound.play("ally");
-      toast(`🙋 ${p.name} 님이 한 판 더 원해요!`);
+      toast(`${p.name} 님이 한 판 더 원해요!`);
       // 결과 창이 떠 있으면 버튼에 준비한 사람 수를 보여 준다
-      if (S.modalOpen && isOnline() && !S.running) $("modalPrimary").textContent = `🔁 한 판 더! (${ON.againIds.size}명 대기 중)`;
+      if (S.modalOpen && isOnline() && !S.running) $("modalPrimary").textContent = `한 판 더! (${ON.againIds.size}명 대기 중)`;
     } else if (m.t === "need") {
       // 다음 판 소식을 놓친 손님이 다시 달라고 한다
       if (p) p.seen = Date.now();
@@ -3972,7 +3971,7 @@
 
     const people = participantCount();
     const bots = botCount();
-    $("roomCount").textContent = `${people}/${cap}` + (bots ? ` · 🤖 AI ${bots}` : "");
+    $("roomCount").textContent = `${people}/${cap}` + (bots ? ` · AI ${bots}` : "");
 
     const el = $("roomSlots");
     el.innerHTML = "";
@@ -3989,13 +3988,13 @@
         const canAdd = ON.isHost && ON.phase !== "game";
         row.innerHTML =
           '<span class="slot-avatar">＋</span><span class="slot-name">빈 자리</span>' +
-          (canAdd ? `<span class="seat-acts"><button type="button" class="mini-btn ai" data-addbot="${seat}">🤖 AI 넣기</button></span>` : "");
+          (canAdd ? `<span class="seat-acts"><button type="button" class="mini-btn ai" data-addbot="${seat}">AI 넣기</button></span>` : "");
         return row;
       }
       const me = s.id === ON.myId;
       const isHostHere = s.id === (ON.isHost ? ON.myId : ON.hostId);
       row.classList.toggle("bot", !!s.bot);
-      const tag = [isHostHere ? "👑 방장" : "", s.bot ? "🤖 AI" : ""].filter(Boolean).join(" · ");
+      const tag = [isHostHere ? "방장" : "", s.bot ? "AI" : ""].filter(Boolean).join(" · ");
       const rank = me ? rankInfo(readProfile()).rank : s.rank;
       const acts = [];
       // 팀 이동: 방장은 누구든, 손님은 자기 자리만 (방장이 실제로 옮긴다)
@@ -4020,7 +4019,7 @@
       const n = ON.seats.filter((s, i) => s && seatTeamOf(i) === team).length;
       const head = document.createElement("div");
       head.className = "team-head " + (team === 0 ? "blue" : "red");
-      head.innerHTML = `<span>${team === 0 ? "🔵" : "🔴"} ${TEAM_INFO[team].name}${
+      head.innerHTML = `<span>${TEAM_INFO[team].name}${
         myTeam === team ? " (우리 팀)" : " (상대 팀)"
       }</span><span class="team-n">${n}/2</span>`;
       block.appendChild(head);
@@ -4042,7 +4041,7 @@
         el.appendChild(seatRow(i));
       }
     }
-    $("roomAiNote").textContent = ON.isHost && ON.phase !== "game" ? "🤖 빈 자리에 AI를 넣으면 친구 1명만으로도 바로 시작할 수 있어요" : "";
+    $("roomAiNote").textContent = ON.isHost && ON.phase !== "game" ? "빈 자리에 AI를 넣으면 친구 1명만으로도 바로 시작할 수 있어요" : "";
 
     const start = $("roomStart");
     const wait = $("roomWait");
@@ -4263,7 +4262,7 @@
           if (S.running && !S.board.isSolved(w)) toast("연결이 느려요. 한 번 더 입력해 주세요", "var(--danger)");
         }, 4000)
       );
-      toast("📨 확인 중…", S.me.color);
+      toast("확인 중…", S.me.color);
     }
     // 기다리는 동안 다음 단어로 넘어가 있는다
     moveToCrossingWord(w);
@@ -4379,10 +4378,10 @@
           Sound.play("combo");
           vibrate("combo");
         }, 90);
-      toast(`🎯 '${w.word}' 획득! +${pts}점`, S.me.color);
+      toast(`'${w.word}' 획득! +${pts}점`, S.me.color);
     } else {
       Sound.play(player.team === S.me.team ? "ally" : "opponent");
-      if (pendingMine) toast(`😱 한 발 늦었어요! ${player.name} 님이 '${w.word}'를 먼저 맞혔어요`, player.color);
+      if (pendingMine) toast(`한 발 늦었어요! ${player.name} 님이 '${w.word}'를 먼저 맞혔어요`, player.color);
       else toast(`${player.avatar} ${player.name} '${w.word}' +${pts}`, player.color);
     }
     const aw = activeWord();
@@ -4556,7 +4555,7 @@
       const t = r.theme === RANDOM_THEME ? { emoji: "🎲", name: "랜덤" } : themeById(r.theme);
       const row = document.createElement("div");
       row.className = "open-room";
-      row.innerHTML = `<span class="or-host">👑 ${esc(r.host)}</span><span class="or-meta">${r.n}/${r.max} · ${ROOM_MODE_SHORT[r.rmode] || "4인"} · ${t.emoji} ${esc(t.name)}</span>`;
+      row.innerHTML = `<span class="or-host">${esc(r.host)}</span><span class="or-meta">${r.n}/${r.max} · ${ROOM_MODE_SHORT[r.rmode] || "4인"} · ${esc(t.name)}</span>`;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "join-btn";
@@ -4605,7 +4604,7 @@
     // 이미 사람으로 꽉 찼으면 기다리지 않고 바로 시작
     if (quickWaitState().full) {
       stopQuickWait();
-      toast("🎉 인원이 다 모였어요! 바로 시작할게요");
+      toast("인원이 다 모였어요! 바로 시작할게요");
       hostStart();
       return;
     }
@@ -4619,8 +4618,8 @@
     box.classList.toggle("hidden", !st.show);
     if (!st.show) return;
     $("roomAiFillNote").textContent = st.ready
-      ? `🤖 ${st.empty}자리가 비어 있어요. AI로 채우면 지금 바로 시작!`
-      : `⏳ ${st.left}초 뒤에 빈자리를 AI로 채울 수 있어요`;
+      ? `${st.empty}자리가 비어 있어요. AI로 채우면 지금 바로 시작!`
+      : `${st.left}초 뒤에 빈자리를 AI로 채울 수 있어요`;
     $("roomAiFillBtn").classList.toggle("hidden", !st.ready);
   }
   // 버튼: 빈자리를 AI로 채우고 바로 시작 (방장)
@@ -4650,7 +4649,7 @@
       if (quickCancelled(token)) return;
       const r = openRoomList()[0];
       if (r) {
-        toast(`⚡ ${r.host} 님 방으로 들어가요`);
+        toast(`${r.host} 님 방으로 들어가요`);
         await joinRoom(r.code);
       } else {
         await createRoom({ public: true });
@@ -4780,10 +4779,10 @@
     ON.isPublic = e.target.checked;
     if (ON.isPublic) {
       lobbyAnnounce();
-      toast("🌍 공개 방이 됐어요. 빠른 대전에서 누구나 들어올 수 있어요");
+      toast("공개 방이 됐어요. 빠른 대전에서 누구나 들어올 수 있어요");
     } else {
       lobbySend({ t: "room_closed", code: ON.code });
-      toast("🔒 비공개 방이 됐어요. 초대 링크로만 들어와요");
+      toast("비공개 방이 됐어요. 초대 링크로만 들어와요");
     }
     broadcastLobby();
   });
@@ -4852,7 +4851,7 @@
     if (S.modalOpen) return;
     if (S.mode === "single" && S.singleRace && S.singleRace.active) {
       openModal({
-        icon: "🏁",
+        icon: "",
         title: "타임어택을 그만둘까요?",
         desc: "지금까지 점수는 기록되지 않아요.",
         primary: { label: "계속하기", onClick: () => { closeModal(); focusInput(); } },
@@ -4862,7 +4861,7 @@
     }
     if (isBattle() && S.running) {
       openModal({
-        icon: "🏳️",
+        icon: "",
         title: isOnline() ? "방에서 나갈까요?" : "배틀을 그만둘까요?",
         desc: "지금 나가면 패배로 기록돼요.",
         primary: { label: "계속하기", onClick: () => { closeModal(); focusInput(); } },
@@ -4893,7 +4892,7 @@
     btn.addEventListener("click", () => {
       // 소리 전체가 꺼져 있으면 🎵는 눌러도 들리지도 보이지도 않으니, 설정을 몰래 바꾸지 말고 이유를 알려 준다
       if (Sound.isMuted()) {
-        toast("소리가 꺼져 있어요 · 🔊를 먼저 켜 주세요");
+        toast("소리가 꺼져 있어요 · 소리 버튼을 먼저 켜 주세요");
         return;
       }
       Sound.toggleBgm();
@@ -4957,7 +4956,7 @@
         return;
       }
       openModal({
-        icon: "🧩",
+        icon: "",
         title: "자유 모드로 돌아갈까요?",
         desc: "지금 타임어택 점수는 기록되지 않아요.",
         primary: { label: "자유 모드", onClick: () => { closeModal(); startSingle(false); } },
@@ -5015,7 +5014,7 @@
     }
     if (!$("screenGame").classList.contains("hidden")) {
       openModal({
-        icon: "🚪",
+        icon: "",
         title: "대전을 나갈까요?",
         desc: "지금 나가면 진행 중인 판이 종료됩니다.",
         primary: { label: "계속하기", onClick: closeModal },
