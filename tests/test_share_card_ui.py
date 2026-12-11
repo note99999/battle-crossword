@@ -2,7 +2,7 @@
 """카톡 공유 카드·공유 문구·결과 창 버튼 배치 시험.
 
 확인하는 것
-  - 카드 그림: assets/og-card-v5.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
+  - 카드 그림: assets/og-card-v6.png 가 1200×630 PNG 로 실제로 있는지, og:image·SHARE_IMG 가 그 파일을 보는지
   - 카드 색: 토스 스타일인지(라이트 그레이 바탕·토스 블루·연한 블루) / 어두운 네이비·빨강·노랑 액센트가 없는지
   - 공유 문구: 친구에게 말하듯 쓴 새 문구가 들어 있고, 번역투·AI 티 나던 예전 문구는 사라졌는지
   - 결과 창: 자랑 버튼 두 개는 한 줄(2열), 나가는 버튼 두 개도 한 줄 → 세로 4단 이하
@@ -26,8 +26,8 @@ INDEX = (ROOT / "index.html").read_text(encoding="utf-8")
 GUIDE = (ROOT / "guide.html").read_text(encoding="utf-8")
 CSS = (ROOT / "css" / "style.css").read_text(encoding="utf-8")
 GEN = (ROOT / "tools" / "gen_og_card.py").read_text(encoding="utf-8")
-CARD = ROOT / "assets" / "og-card-v5.png"
-OLD = [ROOT / "assets" / "og-card-v4.png", ROOT / "assets" / "og-card-v3.png", ROOT / "assets" / "og-card-v2.png", ROOT / "assets" / "og-thumb.png"]
+CARD = ROOT / "assets" / "og-card-v6.png"
+OLD = [ROOT / "assets" / "og-card-v5.png", ROOT / "assets" / "og-card-v4.png", ROOT / "assets" / "og-card-v3.png", ROOT / "assets" / "og-card-v2.png", ROOT / "assets" / "og-thumb.png"]
 
 FAILED = []
 COUNT = [0]
@@ -57,12 +57,12 @@ def main():
         check("카드 용량이 비어 있지 않다", CARD.stat().st_size > 4_000, CARD.stat().st_size)  # 도트 그림은 잘 압축돼서 작다
     check("예전 파일명도 같은 카드로 맞춰 둔다",
           all(p.exists() and p.stat().st_size == CARD.stat().st_size for p in OLD), [p.name for p in OLD])
-    check("index.html og:image = og-card-v5", "assets/og-card-v5.png?v=20261211" in INDEX)
-    check("index.html twitter:image = og-card-v5", INDEX.count("og-card-v5.png") >= 2, INDEX.count("og-card-v5.png"))
-    check("guide.html og:image = og-card-v5", "assets/og-card-v5.png?v=20261211" in GUIDE)
-    check("app.js 카톡 카드 그림 = og-card-v5", 'assets/og-card-v5.png?v=20261211' in APP)
+    check("index.html og:image = og-card-v6", "assets/og-card-v6.png?v=20261212" in INDEX)
+    check("index.html twitter:image = og-card-v6", INDEX.count("og-card-v6.png") >= 2, INDEX.count("og-card-v6.png"))
+    check("guide.html og:image = og-card-v6", "assets/og-card-v6.png?v=20261212" in GUIDE)
+    check("app.js 카톡 카드 그림 = og-card-v6", 'assets/og-card-v6.png?v=20261212' in APP)
     check("공유 카드 규격이 1200×630 으로 넘어간다", "SHARE_IMG_W = 1200" in APP and "SHARE_IMG_H = 630" in APP)
-    check("생성기가 v5 파일명으로 저장하고 예전 파일명도 같이 갱신한다", 'OUT_V5 = ROOT / "assets" / "og-card-v5.png"' in GEN and "og-card-v4.png" in GEN and "og-thumb.png" in GEN)
+    check("생성기가 v6 파일명으로 저장하고 예전 파일명도 같이 갱신한다", 'OUT_V6 = ROOT / "assets" / "og-card-v6.png"' in GEN and "og-card-v5.png" in GEN and "og-thumb.png" in GEN)
     check("생성기는 앱 아이콘과 같은 도트 그림을 쓴다", "from gen_app_icons import" in GEN and "emblem()" in GEN)
 
     # ---------- 카드 색 (도트 · 앱 아이콘과 같은 파랑) ----------

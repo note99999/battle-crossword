@@ -157,7 +157,7 @@ delete-account.html   계정·데이터 삭제 안내 — 구글 플레이 계�
 css/pages.css     위 두 페이지 전용 스타일 (게임 CSS와 분리)
 robots.txt        검색엔진 안내 (sitemap 주소 포함)
 sitemap.xml       사이트맵 (홈·가이드·개인정보처리방침)
-assets/og-card-v4.png 카톡·OG 링크 미리보기 카드 (1200×630, 토스 스타일, tools/gen_og_card.py로 생성) — 지금 쓰는 파일
+assets/og-card-v6.png 카톡·OG 링크 미리보기 카드 (1200×630, 도트 아케이드, tools/gen_og_card.py로 생성) — 지금 쓰는 파일
 assets/og-card-v3.png 위 카드와 같은 그림 (이미 공유된 링크 호환)
 assets/og-card-v2.png 위 카드와 같은 그림 (이미 공유된 링크 호환)
 assets/og-thumb.png   같은 그림의 예전 파일명 (이미 공유된 링크 호환)
@@ -193,7 +193,7 @@ js/app.js         화면 동작 전부 (모드, 입력, 점수판, 타이머, �
 tools/build_artifact.py   파일 하나로 묶는 스크립트 (claude.ai 링크용 / standalone용)
 tools/check_puzzles.js    단어장 + 생성기 검사기 (Node.js 필요)
 tools/sim_diversity.py    생성기 다양성 시뮬레이션 (Python + quickjs). 예전/지금 생성기로 연속 6판을 짜서 중복률 비교
-tools/gen_og_card.py      카톡·OG 카드(assets/og-card-v4.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow, 토스 스타일)
+tools/gen_og_card.py      카톡·OG 카드(assets/og-card-v6.png) 생성 + 1:1·4:3 크롭 검수본 (Python Pillow, 토스 스타일)
 tools/gen_og_thumb.py     예전 파일명 assets/og-thumb.png 를 지금 카드로 맞춘다
 tools/gen_app_icons.py    앱 아이콘·스플래시·파비콘 생성 (Python Pillow)
 tools/sync_www.py         Capacitor가 읽을 www/ 폴더 생성 + 누락 검증
@@ -263,7 +263,7 @@ node tools/check_puzzles.js
 - 페이지 추가·수정 뒤에는 `python3 tools/sync_www.py`를 다시 돌려 `www/`(앱)에도 반영하고, `standalone/battle-crossword.html`도 재빌드한다.
 - 광고·분석 도구를 실제로 켜면 `privacy.html` 5항의 ‘현재는 사용하지 않습니다’ 문장을 고쳐야 한다.
 - 키가 비어 있거나 SDK를 못 불러오면 자동으로 폰 기본 공유창 → 링크 복사(토스트)로 넘어간다. 사이트는 그대로 동작한다.
-- 카드 그림은 `assets/og-card-v4.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()` / `shareResult()`에서 고친다.
+- 카드 그림은 `assets/og-card-v6.png`, 문구·버튼 이름은 `js/app.js`의 `SHARE_TITLE` / `SHARE_DESC` / `shareToKakao()` / `shareResult()`에서 고친다.
 - 카드 디자인은 **토스(Toss) / 토스 미니앱 UI**를 따른다: 바탕 `#F2F4F6`, 글자 `#191F28`·`#6B7684`, 포인트는 토스 블루 `#3182F6`와 연한 블루 `#E8F3FF` 두 톤만. 어두운 네이비 배경·글로우·노란 액센트 막대·빨강/노랑 원색 블록은 쓰지 않는다(`tests/test_share_card_ui.py`가 색까지 검사한다).
 - 카드를 다시 만들려면 `python3 tools/gen_og_card.py` (Python Pillow + 볼드 한글 폰트 필요, 없으면 Pretendard를 `.tmp/fonts`에 자동으로 받는다).
 - 카톡은 같은 URL의 그림을 오래 기억하므로 그림을 바꿀 때는 파일명을 올리고(`og-card-v4` → `v5`) `?v=` 값도 같이 바꾼다.

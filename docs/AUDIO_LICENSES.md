@@ -149,7 +149,7 @@ python3 tools/make_sfx.py --character kid --out-dir /tmp/sfx   # 비교용으로
 | 자산 | 만드는 방법 | 라이선스 |
 | --- | --- | --- |
 | `assets/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `splash.png`, `favicon.ico`, `resources/*` | `tools/gen_app_icons.py` (Python Pillow 로 직접 그린다) | **자체 저작물** |
-| `assets/og-card-v4.png`, `og-card-v3.png`, `og-card-v2.png`, `og-thumb.png` (카톡·SNS 미리보기) | `tools/gen_og_card.py` (Pillow). 글자 렌더링에만 `Pretendard`(SIL OFL 1.1) 또는 `Noto Sans CJK KR`(SIL OFL 1.1)을 쓴다 | 그림: **자체 저작물** / 폰트: SIL OFL 1.1 (이미지에 렌더된 글자, 폰트 파일 미배포) |
+| `assets/og-card-v6.png`, `og-card-v5.png`, `og-card-v4.png`, `og-card-v3.png`, `og-card-v2.png`, `og-thumb.png` (카톡·SNS 미리보기 · 앞의 다섯 장은 같은 그림) | `tools/gen_og_card.py` (Pillow). 글자 렌더링에만 `Pretendard`(SIL OFL 1.1) 또는 `Noto Sans CJK KR`(SIL OFL 1.1)을 쓴다 | 그림: **자체 저작물** / 폰트: SIL OFL 1.1 (이미지에 렌더된 글자, 폰트 파일 미배포) |
 | 게임 아바타 8종·격자·UI | `js/app.js` 안의 인라인 SVG | **자체 저작물** |
 
 ---

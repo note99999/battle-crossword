@@ -2,18 +2,19 @@
 #
 # 사용법
 #   python3 tools/gen_og_card.py      (Pillow 필요, 글꼴 파일 필요 없음)
-#     -> assets/og-card-v5.png      (1200×630, 카톡·OG 표준 · 지금 쓰는 파일)
+#     -> assets/og-card-v6.png      (1200×630, 카톡·OG 표준 · 지금 쓰는 파일)
+#     -> assets/og-card-v5.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-card-v4.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-card-v3.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-card-v2.png      (같은 그림, 이미 공유된 링크 호환)
 #     -> assets/og-thumb.png        (같은 그림, 예전 파일명 호환)
-#     -> .tmp/og-card-v5-square.png (중앙 1:1 크롭 검수본)
+#     -> .tmp/og-card-v6-square.png (중앙 1:1 크롭 검수본)
 #
 # 디자인: 앱 아이콘과 같은 도트 그림 (tools/gen_app_icons.py 의 엠블럼 · 제목 글자 · 점 바탕).
 #   카톡은 카드 그림을 1:1 · 4:3 등으로 가운데를 잘라 보여 줄 때가 있어서
 #   엠블럼 · 제목 · 문구를 모두 가운데 630px 폭 안에 세로로 쌓는다.
 #
-# 카톡 CDN 은 같은 주소의 그림을 오래 기억하므로, 그림을 바꿀 때는 파일 이름(v5 → v6)을 바꾼다.
+# 카톡 CDN 은 같은 주소의 그림을 오래 기억하므로, 그림을 바꿀 때는 파일 이름(v5 → v6 → v7 …)을 바꾼다.
 import pathlib
 import shutil
 import sys
@@ -29,8 +30,8 @@ from gen_app_icons import (  # noqa: E402
 W, H = 1200, 630
 DOT_PX = 5
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT_V5 = ROOT / "assets" / "og-card-v5.png"
-OUT_OLD = [ROOT / "assets" / n for n in ("og-card-v4.png", "og-card-v3.png", "og-card-v2.png", "og-thumb.png")]
+OUT_V6 = ROOT / "assets" / "og-card-v6.png"
+OUT_OLD = [ROOT / "assets" / n for n in ("og-card-v5.png", "og-card-v4.png", "og-card-v3.png", "og-card-v2.png", "og-thumb.png")]
 TMP = ROOT / ".tmp"
 
 
@@ -61,13 +62,13 @@ def render():
 
 def main():
     card = render()
-    card.save(OUT_V5, optimize=True)
+    card.save(OUT_V6, optimize=True)
     for p in OUT_OLD:
-        shutil.copyfile(OUT_V5, p)
+        shutil.copyfile(OUT_V6, p)
     TMP.mkdir(exist_ok=True)
     x0 = (W - H) // 2
-    card.crop((x0, 0, x0 + H, H)).save(TMP / "og-card-v5-square.png")
-    print("saved", OUT_V5.relative_to(ROOT), "+", ", ".join(p.name for p in OUT_OLD))
+    card.crop((x0, 0, x0 + H, H)).save(TMP / "og-card-v6-square.png")
+    print("saved", OUT_V6.relative_to(ROOT), "+", ", ".join(p.name for p in OUT_OLD))
 
 
 if __name__ == "__main__":
