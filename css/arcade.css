@@ -2329,24 +2329,19 @@ body::after {
   align-self: flex-start;
 }
 
-/* 카톡 초대: 카카오 갈색 바탕 + 카카오 노랑 글씨 · 말풍선.
-   (파란 바탕·파란 확인 버튼, 노란 카카오 로그인 버튼과 한눈에 갈리고 카톡 버튼인 게 바로 읽힌다) */
+/* 카톡 초대: 카카오 노랑 + 갈색 도트 말풍선 (사용자 확정: 카톡 버튼은 전부 노랑).
+   온라인 화면의 카톡 버튼과 같은 "카톡 노랑 젤" 색이다. */
 :root:root:root .kakao-share-btn.home-secondary {
-  --g1: #5b3a33;
-  --g2: #3c1e1e;
-  --g3: #2a1313;
-  --edge: #120707;
-  --gt: #fee500;
+  --g1: #fff27a;
+  --g2: #fee500;
+  --g3: #f2cf00;
+  --edge: #a58a00;
+  --gt: #191600;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  text-shadow: 0 2px 0 #120707;
-}
-
-/* 말풍선 도트 그림은 갈색으로 그려지므로 갈색 바탕에서는 노랑으로 칠한다 */
-:root:root:root .kakao-share-btn.home-secondary .kakao-ico rect {
-  fill: #fee500;
+  text-shadow: none;
 }
 
 :root:root:root .kakao-share-btn.home-secondary::before {
@@ -2779,19 +2774,8 @@ body::after {
   margin-top: 10px;
 }
 
-/* 카톡으로 링크 공유 · 방 초대도 홈 초대 버튼과 같은 카카오 갈색 + 노란 글씨 · 말풍선 */
-:root:root:root .kakao-share-btn.kakao-line {
-  --g1: #5b3a33;
-  --g2: #3c1e1e;
-  --g3: #2a1313;
-  --edge: #120707;
-  --gt: #fee500;
-  text-shadow: 0 2px 0 #120707;
-}
-
-:root:root:root .kakao-share-btn.kakao-line .kakao-ico rect {
-  fill: #fee500;
-}
+/* 온라인 화면의 카톡 버튼(링크 공유 · 방 초대)은 카카오 노랑 그대로 둔다 (사용자 확정).
+   색은 위쪽 "카톡 노랑 젤" 규칙에서 온다. 초록 방 만들기 버튼과 갈린다. */
 
 .kakao-line .kakao-ico .px-ico {
   width: 20px;

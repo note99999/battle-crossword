@@ -205,7 +205,8 @@ def main():
     check("닉네임 · 캐릭터는 내 정보 창으로", 'id="profileSheet"' in INDEX_HTML and INDEX_HTML.index('id="profileSheet"') < INDEX_HTML.index('id="nickname"') and 'id="meBarBtn"' in INDEX_HTML)
     check("닉네임이 틀리면 내 정보 창을 연다", 'if (el && el.id === "nickname") openProfileSheet();' in APP)
     check("캐릭터 8개가 4칸 두 줄로 다 보인다", "grid-template-columns: repeat(4, 1fr);" in ARC)
-    check("카톡 초대는 카카오 갈색 + 노란 글씨·말풍선 (파란 바탕·노란 로그인과 구분)", ARC.count("--g2: #3c1e1e;") == 2 and ARC.count("--gt: #fee500;") == 2 and "--g2: #1c3d8f;" not in ARC and ".kakao-share-btn.home-secondary .kakao-ico rect" in ARC and 'pixIcon("talk")' in APP)
+    check("온라인 화면 카톡 버튼(kakao-line)은 색을 따로 덮지 않는다 = 카카오 노랑", not re.search(r"\.kakao-share-btn\.kakao-line\s*\{[^}]*--g1", ARC))
+    check("홈 카톡 초대도 카카오 노랑 + 도트 말풍선 (카톡 버튼은 전부 노랑 · 파랑/갈색 아님)", re.search(r"\.kakao-share-btn\.home-secondary\s*\{\s*--g1: #fff27a;\s*--g2: #fee500;", ARC) and "--g2: #1c3d8f;" not in ARC and "--g2: #3c1e1e;" not in ARC and 'pixIcon("talk")' in APP)
 
     # ---------- 이름 변경 · 닉네임 6자 · 소리 볼륨 ----------
     check("홈 큰 제목 = 가로세로 낱말배틀", '<h1 class="hero-title">가로세로 낱말배틀</h1>' in INDEX_HTML)
