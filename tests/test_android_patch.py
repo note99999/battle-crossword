@@ -87,7 +87,9 @@ def main():
     STRINGS = '<resources>\n    <string name="app_name">Old Name</string>\n    <string name="title_activity_main">Old Name</string>\n</resources>\n'
     fixed = P.patch_app_name(STRINGS, "가로세로 낱말배틀")
     check("앱 이름을 strings.xml app_name 에 넣는다", '<string name="app_name">가로세로 낱말배틀</string>' in fixed, fixed)
-    check("다른 문자열은 그대로", fixed.count("Old Name") == 1 and 'name="title_activity_main"' in fixed)
+    check("홈 화면 아이콘 이름(title_activity_main)도 같이 바꾼다", '<string name="title_activity_main">가로세로 낱말배틀</string>' in fixed and "Old Name" not in fixed, fixed)
+    keep = '<resources>\n    <string name="app_name">Old Name</string>\n    <string name="package_name">io.example</string>\n</resources>\n'
+    check("다른 문자열은 그대로 · title_activity_main 이 없어도 된다", 'name="package_name">io.example<' in P.patch_app_name(keep, "새 이름") and 'name="app_name">새 이름<' in P.patch_app_name(keep, "새 이름"))
     check("앱 이름도 두 번 돌려도 한 번만", P.patch_app_name(fixed, "가로세로 낱말배틀") == fixed)
     check("capacitor.config.json 의 appName 을 읽는다", P.app_name() == "가로세로 낱말배틀", P.app_name())
 

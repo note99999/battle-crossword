@@ -1910,7 +1910,7 @@
     }
 
     Sound.play(player.team === S.me.team ? "ally" : "opponent");
-    toast(`${player.avatar} ${player.name} '${w.word}' +${pts}`, player.color);
+    toast(`${player.name} '${w.word}' +${pts}`, player.color);
 
     // 내가 풀던 단어를 뺏겼으면 다음 단어로
     const aw = activeWord();
@@ -4649,7 +4649,7 @@
     } else {
       Sound.play(player.team === S.me.team ? "ally" : "opponent");
       if (pendingMine) toast(`한 발 늦었어요! ${player.name} 님이 '${w.word}'를 먼저 맞혔어요`, player.color);
-      else toast(`${player.avatar} ${player.name} '${w.word}' +${pts}`, player.color);
+      else toast(`${player.name} '${w.word}' +${pts}`, player.color);
     }
     const aw = activeWord();
     if (!aw || b.isSolved(aw)) {

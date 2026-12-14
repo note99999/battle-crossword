@@ -205,7 +205,8 @@ def main():
     check("닉네임 · 캐릭터는 내 정보 창으로", 'id="profileSheet"' in INDEX_HTML and INDEX_HTML.index('id="profileSheet"') < INDEX_HTML.index('id="nickname"') and 'id="meBarBtn"' in INDEX_HTML)
     check("닉네임이 틀리면 내 정보 창을 연다", 'if (el && el.id === "nickname") openProfileSheet();' in APP)
     check("캐릭터 8개가 4칸 두 줄로 다 보인다", "grid-template-columns: repeat(4, 1fr);" in ARC)
-    check("카톡 초대는 짙은 파랑 + 도트 말풍선 (노란 로그인·오늘의 퍼즐과 구분)", "--g2: #1c3d8f;" in ARC and 'pixIcon("talk")' in APP)
+    check("온라인 화면 카톡 버튼(kakao-line)은 색을 따로 덮지 않는다 = 카카오 노랑", not re.search(r"\.kakao-share-btn\.kakao-line\s*\{[^}]*--g1", ARC))
+    check("홈 카톡 초대도 카카오 노랑 + 도트 말풍선 (카톡 버튼은 전부 노랑 · 파랑/갈색 아님)", re.search(r"\.kakao-share-btn\.home-secondary\s*\{\s*--g1: #fff27a;\s*--g2: #fee500;", ARC) and "--g2: #1c3d8f;" not in ARC and "--g2: #3c1e1e;" not in ARC and 'pixIcon("talk")' in APP)
 
     # ---------- 이름 변경 · 닉네임 6자 · 소리 볼륨 ----------
     check("홈 큰 제목 = 가로세로 낱말배틀", '<h1 class="hero-title">가로세로 낱말배틀</h1>' in INDEX_HTML)
@@ -275,6 +276,9 @@ def main():
     check("가이드: CPU 표기가 없다", "CPU" not in GUIDE)
     check("가이드: 닉네임·캐릭터는 내 정보 창에서", "내 정보 창이 열립니다" in GUIDE and "홈 화면 맨 위 닉네임 칸" not in GUIDE)
     check("가이드: 랭킹은 오른쪽 위", "홈 화면 오른쪽 위 <b>랭킹</b>" in GUIDE and "왼쪽 위" not in GUIDE)
+
+    # 정답 알림에 캐릭터 id("mu", "fox")가 글자로 찍히지 않는다 (캐릭터가 이모지에서 픽셀 id 로 바뀐 뒤 남은 것)
+    check("정답 알림: 캐릭터 id 를 글자로 찍지 않는다", "${player.avatar} ${player.name}" not in APP and APP.count("toast(`${player.name} '${w.word}' +${pts}`, player.color)") == 2)
 
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
