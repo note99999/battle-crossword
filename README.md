@@ -347,6 +347,7 @@ npm run ait:build       # = python3 tools/sync_www.py && ait build → batte-gar
 - 처음 코드 리뷰에서 찾은 버그들 수정: 목록 취소선 갱신, 방향키, 확인 버튼 반응, 완료 팝업 중복, 방향 전환 꼬임, 저장소 오류 시 멈춤, 번호 순서.
 - 입력 방식: 글자 타일 → **직접 타이핑**으로 변경. 맥 크롬에서 한글 Enter가 두 번 들어가는 문제를 막아뒀다.
 - 스토어 등록 자료: `store/screenshots/` 1080×1920 7장 (`tools/gen_store_shots.py`, 원본 캡처는 `store/raw/`), 등록 문구 `store/listing-ko.md`.
+- 스토어 그래픽 이미지(`store/feature-graphic-1024x500.png`)를 새 이름으로 다시 만듦: 이름을 바꿀 때 글자 모양(`gen_app_icons.py` 의 `title_block`)만 바뀌고 그림 파일은 옛 이름("배틀 가로세로 · 낱말맞추기")으로 남아 있었다. 글자 모양을 고치면 `python3 tools/gen_feature_graphic.py` 도 같이 돌릴 것.
 - 랭킹 목록 20등 → 100등 (`app.js?v=20261214b`, `RANK_TOP`). 내 순위는 100등 밖이어도 맨 위 칸에 항상 나온다 (원래 동작). SQL 변경 없음.
 - 홈 카톡 초대 버튼 (`arcade.css?v=20261214c`): 흰 버튼 + 노란 카톡 아이콘. 로그인 전에는 바로 위 노란 카카오 로그인 버튼과 노랑이 두 개 붙어 보여서 버튼의 노랑을 아이콘으로만 남겼다 (사용자 확정). 온라인 화면 카톡 버튼은 노랑 그대로.
 - 이름 바꾼 뒤 정리 (v=20261214a): ① 홈 화면 아이콘 밑 이름이 옛 이름으로 남던 것 고침 (`tools/patch_android.py` 가 `app_name` 과 함께 실행 화면 label 인 `title_activity_main` 도 `capacitor.config.json` 의 appName 으로 맞춘다). ② 정답 알림에 캐릭터 id 가 글자로 찍히던 것("mu AI 무무 '닭고기' +30") 고침: 알림은 이름만 쓴다. ③ 스토어 스크린샷 7장을 새 이름 · 새 화면으로 다시 찍음 (`store/raw/` → `tools/gen_store_shots.py`). ④ 카톡 버튼(홈 초대 · 온라인 화면 링크 공유 · 방 초대)을 파랑 → 전부 카카오 노랑으로 되돌림 (`arcade.css?v=20261214b`; 파랑은 바탕과 헷갈린다는 사용자 의견, 노랑은 사용자 확정).
