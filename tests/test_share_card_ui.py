@@ -280,6 +280,10 @@ def main():
     # 정답 알림에 캐릭터 id("mu", "fox")가 글자로 찍히지 않는다 (캐릭터가 이모지에서 픽셀 id 로 바뀐 뒤 남은 것)
     check("정답 알림: 캐릭터 id 를 글자로 찍지 않는다", "${player.avatar} ${player.name}" not in APP and APP.count("toast(`${player.name} '${w.word}' +${pts}`, player.color)") == 2)
 
+    # 랭킹 목록은 100등까지 (내 순위는 맨 위 칸에 따로 · 가이드 문구도 같은 숫자)
+    check("랭킹: 100등까지 불러온다", "const RANK_TOP = 100;" in APP and "api.leaderboard(RANK_TOP)" in APP and "leaderboard(20)" not in APP)
+    check("랭킹: 가이드도 상위 100명", "상위 100명" in (ROOT / "guide.html").read_text(encoding="utf-8"))
+
     if FAILED:
         print(f"\n실패 {len(FAILED)}건: {', '.join(FAILED)}")
         sys.exit(1)

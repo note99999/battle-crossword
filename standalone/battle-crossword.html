@@ -10029,7 +10029,9 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   }
 
   // ---------- 🏆 랭킹 ----------
-  // profiles에서 RP 높은 순 20명 + 내 순위를 보여 준다 (js/sb.js)
+  // profiles에서 RP 높은 순 100명 + 내 순위를 보여 준다 (js/sb.js)
+  // 내 순위는 100등 밖이어도 맨 위 "내 순위" 칸에 항상 나온다.
+  const RANK_TOP = 100;
   let rankLoading = false;
   // 오락실 하이스코어 순위 표기: 1ST 2ND 3RD 4TH …
   function ordinal(n) {
@@ -10046,7 +10048,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       return renderRanking({ error: "랭킹을 불러올 수 없어요" });
     }
     rankLoading = true;
-    const data = await window.SB.whenReady((api) => api.leaderboard(20)).catch(() => null);
+    const data = await window.SB.whenReady((api) => api.leaderboard(RANK_TOP)).catch(() => null);
     rankLoading = false;
     if (!window.SB.enabled) return renderRanking({ error: "온라인 랭킹에 연결하지 못했어요. 인터넷 연결을 확인해 주세요" });
     renderRanking(data ? { data } : { error: "랭킹을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요" });
