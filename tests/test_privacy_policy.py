@@ -43,7 +43,7 @@ def check(name, cond, detail=""):
 
 def main():
     # ---------- 개인정보처리방침 ----------
-    check("privacy: 버전 1.8", "버전 <b>1.8</b>" in PRIVACY, "버전 표시 없음")
+    check("privacy: 버전 1.9 · 시행일이 위아래 같음", "시행일 <b>2026-12-15</b> · 버전 <b>1.9</b>" in PRIVACY and "개인정보처리방침 · 시행일 2026-12-15 ·" in PRIVACY, "버전·시행일 표시 없음")
     check("privacy: 계정 삭제 안내 있음", PRIVACY.count("계정 삭제") >= 5, PRIVACY.count("계정 삭제"))
     check("privacy: 예전 버튼 이름은 변경 이력에만 남음", PRIVACY.count("서버 기록 삭제") == 1 and "앱 안 <b>서버 기록 삭제</b>(프로필·경기 기록 직접 삭제)" in PRIVACY, PRIVACY.count("서버 기록 삭제"))
     check("privacy: 계정 자체도 지운다고 적음", "계정 자체(익명 식별자와 카카오·Google 로그인 연결 정보)" in PRIVACY)
@@ -68,8 +68,12 @@ def main():
     check("privacy: Google 이름도 자동 닉네임으로 쓰지 않음", "Google 이름은 실명일 수 있어 쓰지 않습니다" in PRIVACY)
     check("privacy: RP 는 서버가 계산한다고 적음", "서버가 그것으로 RP와 전적을 계산해" in PRIVACY)
     check("privacy: 사사회원 삭제 함수 설명(RP·승패·경기 기록)", "프로필(닉네임·캐릭터·RP·승패·최고 점수)과 경기 기록" in PRIVACY)
-    check("privacy: 변경 이력 1.8·1.7·1.6", "변경 이력 · 1.8 (2026-12-09)" in PRIVACY and "· 1.7 (2026-12-08)" in PRIVACY and "· 1.6 (2026-12-08)" in PRIVACY)
-    check("privacy: 싱글·CPU 결과도 랭킹에 기록", "싱글·CPU 배틀만 이용" not in PRIVACY and "싱글·CPU 배틀을 포함한 모든 모드" in PRIVACY)
+    check("privacy: 변경 이력 1.9·1.8·1.7·1.6", "변경 이력 · 1.9 (2026-12-15)" in PRIVACY and "· 1.8 (2026-12-09)" in PRIVACY and "· 1.7 (2026-12-08)" in PRIVACY and "· 1.6 (2026-12-08)" in PRIVACY)
+    check("privacy: 싱글·AI 대결 결과도 랭킹에 기록", "싱글·CPU 배틀만 이용" not in PRIVACY and "싱글·AI 대결을 포함한 모든 모드" in PRIVACY)
+    body = PRIVACY[: PRIVACY.find("변경 이력 ·")]
+    check("privacy: 본문에 예전 표현(F~S · CPU)이 없다", "F~S" not in body and "CPU" not in body)
+    check("privacy: 계급 이름이 게임의 처음·끝 계급과 같다", "계급(새싹~전설)" in PRIVACY and 'const RANKS = ["새싹",' in APP and '"영웅", "전설"];' in APP)
+    check("privacy: 오늘의 퍼즐 기록·음량도 저장 항목에 적음", "오늘의 퍼즐 기록(걸린 시간·힌트 수 등)" in PRIVACY and "켜고 끄기와 음량, AI 난이도" in PRIVACY)
     check("guide: 예전 거짓 문장이 없다", "랭킹 사본이 함께 사라지고" not in GUIDE)
     check("guide: 계정 삭제 안내", GUIDE.count("계정 삭제") >= 2 and "서버 기록 삭제" not in GUIDE, GUIDE.count("계정 삭제"))
 
