@@ -132,8 +132,10 @@ def main():
     check("키보드 값은 바뀔 때만 쓴다 (렉 방지)", "if (last[name] === px) return;" in VP and "if (fit === on) return;" in VP)
     ARC = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
     check("칠 때: 판 전체가 키보드 위에 (kb-fit)", 'classList.toggle("kb-fit", fit)' in VP and "height: var(--kb-view);" in ARC and "body.kb-fit .grid-wrapper" in ARC)
-    check("칠 때: 시간 · 점수판은 접는다", "  #singleHeader,\n  #battleHeader > :not(.item-bar),\n" in ARC)
-    check("칠 때: 힌트 · 다음 단어 버튼은 남긴다", "#hintBtn," not in ARC[ARC.find("body.kb-fit :is("):ARC.find("body.kb-fit #battleHeader {")] and "body.kb-fit #skipBtn::after" in ARC)
+    FIT = ARC[ARC.index(":root:root:root body.kb-fit {"):ARC.index("코드로 입장")]
+    check("칠 때: 설명만 남기고 접는다 (시간 · 점수판 · 버튼 · 뜻풀이 목록)", all(f"  {x}" in FIT[:FIT.index("display: none;")] for x in ("#singleHeader,", "#battleHeader,", ".answer-tools,", ".submit-btn,", ".clues-drawer\n")))
+    check("칠 때: 판 너비는 평소 그대로 (줄이지 않는다)", "flex: 0 1 min(calc(100vw - 24px), 366px);" in FIT and "aspect-ratio: 1;" not in FIT and "max-width" not in FIT)
+    check("칠 때: 입력칸은 안 보여도 남아 있다 (없애면 키보드가 내려간다)", "opacity: 0;" in FIT and "#answerInput {\n  font-size: 16px;" in FIT and 'cell.classList.add("preview")' in APP)
     check("코드로 입장: 방 만들기와 같은 초록 큰 버튼", 'type="submit">입장하기</button>' in INDEX and ".join-code-row #joinBtn" in ARC and "min-height: 54px;" in ARC)
     check("닉네임 없으면 큰 창에서 묻고 하던 일을 잇는다", all(x in APP for x in ("onlineNickname(() => createRoom(opts))", "onlineNickname(() => joinRoom(code))", "onlineNickname(quickMatch)")) and "#modal.name-ask" in ARC)
     check("--kb-h 는 maxH 기준(iOS 인앱)", "Math.max(maxH, window.innerHeight)" in VP)
