@@ -128,8 +128,14 @@ def main():
     check("🎵 켜짐 = 배경음악 켜짐 + 소리 안 꺼짐", "Sound.isBgmOn() && !Sound.isMuted()" in APP)
 
     # ---------- 키보드 (viewport.js) ----------
-    check("키보드가 열려도 자동 스크롤 안 함", "scrollTo" not in VP and "scrollBy" not in VP and "revealGameContent" not in VP)
-    check("viewport.js 설명이 지금 동작과 같다", "스크롤 위치는 건드리지 않는다" in VP and "한 번만 \"뜻풀이 + 입력창 + 판\"이 보이도록" not in VP)
+    check("화면을 맨 위로 맞추는 건 kb-fit 이 켜질 때뿐", VP.count("scrollTo") == 1 and "scrollBy" not in VP and VP.count("toTop") == 4 and "if (!fit) return;\n    toTop();" in VP)
+    check("키보드 값은 바뀔 때만 쓴다 (렉 방지)", "if (last[name] === px) return;" in VP and "if (fit === on) return;" in VP)
+    ARC = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
+    check("칠 때: 판 전체가 키보드 위에 (kb-fit)", 'classList.toggle("kb-fit", fit)' in VP and "height: var(--kb-view);" in ARC and "body.kb-fit .grid-wrapper" in ARC)
+    check("칠 때: 시간 · 점수판은 접는다", "  #singleHeader,\n  #battleHeader > :not(.item-bar),\n" in ARC)
+    check("칠 때: 힌트 · 다음 단어 버튼은 남긴다", "#hintBtn," not in ARC[ARC.find("body.kb-fit :is("):ARC.find("body.kb-fit #battleHeader {")] and "body.kb-fit #skipBtn::after" in ARC)
+    check("코드로 입장: 방 만들기와 같은 초록 큰 버튼", 'type="submit">입장하기</button>' in INDEX and ".join-code-row #joinBtn" in ARC and "min-height: 54px;" in ARC)
+    check("닉네임 없으면 큰 창에서 묻고 하던 일을 잇는다", all(x in APP for x in ("onlineNickname(() => createRoom(opts))", "onlineNickname(() => joinRoom(code))", "onlineNickname(quickMatch)")) and "#modal.name-ask" in ARC)
     check("--kb-h 는 maxH 기준(iOS 인앱)", "Math.max(maxH, window.innerHeight)" in VP)
 
     # ---------- 가이드 계급표 = 게임 계급 ----------

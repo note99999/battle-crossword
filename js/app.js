@@ -257,6 +257,55 @@
     }
     return res.name;
   }
+  // 온라인 대전: 닉네임이 없거나 규칙에 안 맞으면 큰 창에서 바로 적게 하고, 정하면 하려던 일(next)을 이어서 한다
+  // (예전에는 맨 위에 작은 알림만 잠깐 떠서 왜 안 들어가지는지 알기 어려웠다)
+  function onlineNickname(next) {
+    const el = $("onlineName");
+    const res = validateNameValue(el.value, false);
+    if (res.ok) return res.name;
+    openModal({
+      icon: "",
+      nameAsk: true, // 키보드가 창을 가리지 않게 위쪽에 띄운다
+      title: "닉네임을 정해 주세요",
+      desc: "대전할 때 친구에게 보이는 이름이에요.",
+      bodyHtml:
+        `<input class="name-ask-input" id="nameAskInput" maxlength="${NICK_LEN_MAX}" placeholder="${NICK_LEN_MIN}~${NICK_LEN_MAX}자" autocomplete="off" enterkeyhint="done" aria-label="닉네임" aria-describedby="nameAskError">` +
+        `<p class="name-ask-error" id="nameAskError" role="alert"></p>`,
+      primary: {
+        label: "이 이름으로 시작",
+        onClick: () => {
+          const now = validateNameValue(ask.value, false);
+          if (!now.ok) {
+            $("nameAskError").textContent = now.reason;
+            ask.focus();
+            return;
+          }
+          el.value = now.name;
+          applyNameInput(el, now.name);
+          closeModal();
+          next();
+        },
+      },
+      secondary: { label: "닫기", onClick: closeModal },
+    });
+    const ask = $("nameAskInput");
+    ask.value = String(el.value || "").trim().slice(0, NICK_LEN_MAX);
+    if (ask.value) $("nameAskError").textContent = res.reason;
+    // 이메일을 붙이면 maxlength 로 잘리기 전에 막는다 (guardNameInput 과 같은 이유)
+    ask.addEventListener("beforeinput", (e) => {
+      if (typeof e.data !== "string" || e.data.indexOf("@") < 0) return;
+      e.preventDefault();
+      $("nameAskError").textContent = "닉네임에는 이메일 주소를 쓸 수 없어요";
+    });
+    ask.addEventListener("input", () => ($("nameAskError").textContent = ""));
+    ask.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      $("modalPrimary").click();
+    });
+    ask.focus();
+    return null;
+  }
   function applyNameInput(el, raw) {
     const v = String(raw || "").trim();
     if (nameIsEmail(v)) {
@@ -478,8 +527,9 @@
   }
 
   // secondary2 = 보조 버튼 두 개를 한 줄에 나란히 둘 때 (예: 결과 창의 대기실로 · 방 나가기)
-  function openModal({ icon, iconHtml, title, desc, bodyHtml = "", primary, secondary, secondary2 }) {
+  function openModal({ icon, iconHtml, title, desc, bodyHtml = "", primary, secondary, secondary2, nameAsk = false }) {
     input.blur();
+    $("modal").classList.toggle("name-ask", nameAsk);
     if (iconHtml) $("modalIcon").innerHTML = iconHtml;
     else $("modalIcon").textContent = icon;
     $("modalIcon").classList.toggle("banner", !!iconHtml);
@@ -3651,7 +3701,7 @@
   // opts.public = true면 빠른 대전 목록에 보이는 공개 방 (버튼 클릭으로 부르면 opts는 클릭 이벤트라 비공개)
   async function createRoom(opts) {
     const isPublic = !!(opts && opts.public === true);
-    const name = ensureValidNickname($("onlineName"), false);
+    const name = onlineNickname(() => createRoom(opts));
     if (!name) return;
     if (!(await connectRoom(makeRoomCode()))) return;
     ON.isHost = true;
@@ -3672,12 +3722,13 @@
 
   async function joinRoom(code) {
     code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const name = ensureValidNickname($("onlineName"), false);
-    if (!name) return;
     if (code.length !== 5) {
-      toast("방 코드 5자리를 넣어 주세요");
+      toast("방 코드 5자리를 넣어 주세요", "var(--danger)");
+      $("joinCode").focus();
       return;
     }
+    const name = onlineNickname(() => joinRoom(code));
+    if (!name) return;
     if (!(await connectRoom(code))) return;
     ON.isHost = false;
     ON.hostId = null;
@@ -4905,7 +4956,7 @@
   let quickToken = 0;
   const quickCancelled = (t) => t !== quickToken || $("screenOnline").classList.contains("hidden") || ON.phase !== "idle";
   async function quickMatch() {
-    const name = ensureValidNickname($("onlineName"), false);
+    const name = onlineNickname(quickMatch);
     if (!name) return;
     const btn = $("quickMatchBtn");
     btn.disabled = true;
@@ -5441,11 +5492,7 @@
   const linkCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (linkCode.length === 5) {
     openOnline(linkCode);
-    if (Store.get("bcw_name", "").trim()) joinRoom(linkCode);
-    else {
-      toast("닉네임을 적고 '입장'을 눌러 주세요");
-      $("onlineName").focus();
-    }
+    joinRoom(linkCode); // 닉네임이 없으면 닉네임 창이 먼저 뜨고, 정하면 이어서 들어간다
   }
 
   // 테스트용: 내 컴퓨터에서 띄운 개발 서버(localhost)에서만 ?debug=1로 내부 상태를 열어 둔다.
