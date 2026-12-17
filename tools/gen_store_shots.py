@@ -3,6 +3,7 @@
     python3 tools/gen_store_shots.py        # store/raw/*.png → store/screenshots/NN-이름.png
 
 - store/raw/ 는 게임 화면을 390×844(2배 = 780×1688)로 그대로 찍은 것. 화면이 바뀌면 다시 찍어 넣는다.
+  online 은 내용이 짧아 아래가 비어 보여서 344×744(2배 = 688×1488)로 찍었다.
 - 글씨는 게임 제목과 같은 카페24 써라운드 (assets/fonts/cafe24, woff2 → 메모리에서 ttf 로 풀어 씀).
 - Pillow · fonttools · brotli 가 필요하다.
 """

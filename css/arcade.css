@@ -3326,3 +3326,53 @@ body::after {
   padding: 14px 20px 14px 34px;
   font-size: 16px;
 }
+
+/* 온라인 대전 두 갈래: 둘 다 파랑이라 헷갈렸다 → 빠른 대전 = 주황, 친구와 대전 = 보라.
+   고른 쪽만 제 색으로 켜지고, 안 고른 쪽은 어둡게 꺼진다. 아래 상자 테두리도 고른 갈래의 색 */
+:root:root:root .omode-card[data-omode="quick"],
+:root:root:root #panelQuick {
+  --mode: #ff8a1f;
+}
+
+:root:root:root .omode-card[data-omode="friend"],
+:root:root:root #panelFriend > .card {
+  --mode: #a78bfa;
+}
+
+:root:root:root .omode-card {
+  padding-right: 8px;
+  word-break: keep-all;
+}
+
+:root:root:root .omode-card:not(.active) {
+  --g1: #16244f;
+  --g2: #0f1a3d;
+  --g3: #0b1330;
+  --edge: #2a3a6e;
+}
+
+:root:root:root .omode-card:not(.active) .omode-name {
+  color: var(--mode);
+}
+
+:root:root:root .omode-card:not(.active) .omode-desc {
+  color: #9fb0d8;
+}
+
+:root:root:root .omode-card[data-omode="quick"].active {
+  --g1: #ff9a4d;
+  --g2: #c94a08;
+  --g3: #9c3704;
+  --edge: #ffd9b0;
+}
+
+:root:root:root .omode-card[data-omode="friend"].active {
+  --g1: #b49bff;
+  --g2: #7c3aed;
+  --g3: #5b21b6;
+  --edge: #ddd0ff;
+}
+
+:root:root:root :is(#panelQuick, #panelFriend > .card) {
+  box-shadow: var(--px3), inset 0 0 0 2px var(--mode), inset 0 -5px 0 0 rgba(0, 0, 0, 0.22);
+}

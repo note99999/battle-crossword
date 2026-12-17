@@ -89,6 +89,14 @@ def main():
     check("고른 쪽은 푸른 테두리·연한 푸른 바탕·푸른 이름", ".omode-card.active {" in CSS and "border-color: var(--primary);" in CSS and "color-mix(in srgb, var(--primary) 12%" in CSS and ".omode-card.active .omode-name {" in CSS)
     check("두꺼운 색 띠·군더더기 점 없이", "linear-gradient" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")] and "::after" not in CSS[CSS.index(".omode {"):CSS.index(".stack {")])
 
+    ARCADE = (ROOT / "css" / "arcade.css").read_text(encoding="utf-8")
+    check(
+        "두 갈래는 색이 다르고(주황·보라) 안 고른 쪽은 어둡다",
+        '.omode-card[data-omode="quick"].active {' in ARCADE
+        and '.omode-card[data-omode="friend"].active {' in ARCADE
+        and ":root:root:root .omode-card:not(.active) {" in ARCADE,
+    )
+
     # ---------- 캐시 버스터 · 앱 사본 ----------
     # www/ 는 git에 없는 앱 빌드 사본(npm run prepare:www)이라 있을 때만 맞는지 본다
     ver = lambda html, f: (re.search(re.escape(f) + r"\?v=([0-9a-z]+)", html) or [None, None])[1]
