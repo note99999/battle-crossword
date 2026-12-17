@@ -3420,8 +3420,13 @@ body::after {
   font-weight: 900;
 }
 
+/* 칠 때는 번호표(세로 5번 · 4글자)를 뺀다: 어느 낱말인지는 판에 칠해진 칸으로 보인다 */
 :root:root:root body.kb-fit .clue-header {
-  min-width: 64px;
+  display: none;
+}
+
+:root:root:root body.kb-fit .clue-desc {
+  padding-left: 12px;
 }
 
 /* 틀렸다는 알림은 정답 알림만큼 눈에 띄게: 빨간 바탕에 흰 글씨 */
