@@ -5432,6 +5432,13 @@
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
+  $("fullViewBtn").addEventListener("click", (e) => {
+    e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
+    Sound.play("select");
+    input.blur();
+    if (window.BCW_VP) BCW_VP.sync(); // 키보드가 다 내려가기를 기다리지 않고 바로 바꾼다
+  });
   $("emoteToggle").addEventListener("pointerdown", (e) => e.preventDefault());
   $("emoteToggle").addEventListener("click", () => toggleEmotePop());
   $("skipBtn").addEventListener("click", skipWord);
