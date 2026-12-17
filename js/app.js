@@ -3490,6 +3490,11 @@
       `<span class="dir-arrow" aria-hidden="true">${w.dir === "h" ? "→" : "↓"}</span>${w.dir === "h" ? "가로" : "세로"} ${w.num}번` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `${w.len}글자`;
+    // 칠 때 화면의 얇은 줄: 방향 · 글자 수, 그리고 이 칸에 다른 방향 낱말이 있으면 바꾸기 버튼
+    $("kbStripInfo").textContent = `${w.dir === "h" ? "→ 가로" : "↓ 세로"} · ${w.len}글자`;
+    const cross = b.wordsAt(selKey()).find((x) => x.dir !== w.dir);
+    $("kbStripDir").classList.toggle("hidden", !cross);
+    if (cross) $("kbStripDir").textContent = cross.dir === "h" ? "⇄ 가로로 바꾸기" : "⇄ 세로로 바꾸기";
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
     
@@ -5437,6 +5442,21 @@
   );
   $("hintBtn").addEventListener("click", useHint);
   $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
+  $("kbStripDir").addEventListener("pointerdown", (e) => e.preventDefault());
+  $("kbStripDir").addEventListener("click", (e) => { e.stopPropagation(); toggleDirection(); });
+  // 얇은 줄의 시간: 지금 보이는 타이머(배틀 · 3분 타임어택 · 오늘의 퍼즐)를 그대로 따라 쓴다
+  {
+    const timers = ["timer", "raceTimer", "dailyTimer"].map((id) => $(id));
+    const syncStripTime = () => {
+      const t = timers.find((el) => el && el.offsetParent !== null) || timers.find((el) => el && !el.closest(".hidden"));
+      const out = $("kbStripTime");
+      out.textContent = t ? t.textContent : "";
+      out.classList.toggle("urgent", !!t && t.classList.contains("urgent"));
+    };
+    const mo = new MutationObserver(syncStripTime);
+    timers.forEach((el) => el && mo.observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] }));
+    syncStripTime();
+  }
   // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
   $("fullViewBtn").addEventListener("click", (e) => {
     e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
