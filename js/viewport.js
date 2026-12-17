@@ -1,25 +1,24 @@
-/* 가상 키보드가 올라와도 화면(판·UI)은 예전 풀사이즈 그대로 두고, 가린 데는 손으로 스크롤해서 본다.
+/* 가상 키보드가 올라오면(정답을 치는 동안만) [뜻풀이 + 입력창 + 7×7 판 전체]를 키보드 위 한 화면에 맞춘다.
  *
  * 왜 이렇게 하나
  * - iOS Safari(인스타·카톡 인앱 브라우저 포함)는 키보드가 올라와도 레이아웃 높이를 줄이지 않고
- *   화면 아래를 덮기만 한다. 키보드 위에 다 밀어 넣으려고 화면을 줄이면 7×7 판이 쪼그라들어
- *   보기 싫어진다. 그래서 판 크기·상단 HUD·점수판·미니보드·아이템·뜻풀이·입력창을 그대로 두고,
- *   키보드가 가린 아래쪽은 페이지를 위아래로 스크롤해서 본다.
- * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)를 알려준다.
- *   평소 높이(maxH와 innerHeight 중 큰 값)와의 차이를 --kb-h 로 넘기면 style.css 가 body 아래에
- *   그만큼 여백을 준다. iOS 는 문서 끝을 넘어 스크롤하지 못해서, 이 여백이 없으면 판 아랫줄·입력창을
- *   키보드 위로 끌어올릴 수 없다. iOS 인앱 브라우저는 키보드가 innerHeight 까지 줄여서
- *   innerHeight 만으로는 차이가 0 이 되므로 maxH 를 기준으로 잡는다.
- *   (앱 화면 자체가 키보드만큼 줄어드는 안드로이드 웹뷰라면 이 여백만큼 아래가 비어 보일 수 있다 — 기기에서 확인할 것)
+ *   화면 아래를 덮기만 한다. 풀사이즈로 두면 판 아래쪽이 가려져서 칠 때마다 손으로 스크롤해야 했다.
+ * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)를 알려준다. 그 값을 --kb-view 로 넘기고
+ *   body.kb-fit 을 켜면 arcade.css 가 제목 줄·뜻풀이 목록을 접고 남는 높이를 전부 판에 준다.
+ *   키보드를 내리면 kb-fit 이 풀려 평상시 화면 그대로 돌아온다.
+ * - 보이는 높이가 FIT_MIN 보다 낮으면(아주 작은 폰·가로 화면) 판이 너무 작아지므로 맞추지 않고,
+ *   예전처럼 키보드 높이(--kb-h)만큼 아래 여백을 줘서 손으로 스크롤해 보게 한다.
  *
  * 판단 기준
  * - 입력창에 포커스가 있고(editing) 보이는 높이가 평소보다 110px 넘게 줄었을 때만 '키보드 열림'으로 본다.
  *   주소창이 접히는 정도(50~70px)나 데스크톱 창 크기 변경으로는 켜지지 않는다.
  * - 평소 높이(maxH)는 입력창에 포커스가 없을 때 본 가장 큰 값이다. 화면을 돌리면 다시 잰다.
+ *   iOS 인앱 브라우저는 키보드가 innerHeight 까지 줄여서 innerHeight 만으로는 차이가 0 이 되므로 maxH 를 기준으로 잡는다.
  *
- * 스크롤
- * - 키보드가 열려도 스크롤 위치는 건드리지 않는다 (자동으로 옮기면 화면이 튀어서 뺐다, v=20261209l).
- *   보고 싶은 곳은 사용자가 손가락으로 스크롤한다.
+ * 렉·화면 튐을 막는 규칙 (예전에 이것 때문에 두 번 되돌렸다)
+ * - 클래스와 높이 값은 실제로 바뀔 때만 쓴다. 스크롤할 때마다 다시 계산하지 않는다.
+ * - 단어를 옮기거나 글자를 칠 때 화면을 움직이지 않는다. 맨 위로 맞추는 것은 kb-fit 이 켜지는 순간뿐이다
+ *   (iOS 가 입력창을 보여 주려고 밀어 올린 만큼 되돌린다).
  */
 (function () {
   "use strict";
@@ -28,8 +27,10 @@
   const body = document.body;
   const vv = window.visualViewport || null;
   const KB_MIN = 110; // 이만큼 줄면 키보드가 올라온 것으로 본다
+  const FIT_MIN = 340; // 보이는 높이가 이보다 낮으면 맞추지 않고 손으로 스크롤한다
   let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
-  let open = false;
+  let open = false; // 키보드 열림 (body.kb-open)
+  let fit = false; // 한 화면에 맞추는 중 (body.kb-fit)
   let raf = 0;
 
   function editing() {
@@ -54,9 +55,34 @@
     return Math.max(0, Math.round(base - viewH()));
   }
 
-  // 키보드가 가린 만큼 아래 여백(--kb-h)을 잡아 문서 끝까지 스크롤할 수 있게 한다
+  // 값이 바뀔 때만 쓴다 (같은 값을 다시 써서 화면을 다시 그리지 않게)
+  const last = {};
+  function setPx(name, px) {
+    if (last[name] === px) return;
+    last[name] = px;
+    if (px === null) root.style.removeProperty(name);
+    else root.style.setProperty(name, px + "px");
+  }
+
+  // --kb-h: 키보드가 가린 높이 / --kb-view: 키보드 위로 보이는 높이
   function setVars() {
-    root.style.setProperty("--kb-h", keyboardH() + "px");
+    setPx("--kb-h", keyboardH());
+    setPx("--kb-view", Math.floor(viewH()));
+  }
+
+  // iOS 가 입력창을 보여 주려고 화면을 밀어 올렸으면 맨 위로 되돌린다 (kb-fit 이 켜지는 순간에만 부른다)
+  function toTop() {
+    if (fit && (window.scrollY > 0 || (vv && vv.offsetTop > 1))) window.scrollTo(0, 0);
+  }
+
+  function setFit(on) {
+    if (fit === on) return;
+    fit = on;
+    body.classList.toggle("kb-fit", fit);
+    if (!fit) return;
+    toTop();
+    setTimeout(toTop, 150); // iOS 는 키보드가 다 올라온 뒤에 한 번 더 밀어 올린다
+    setTimeout(toTop, 400);
   }
 
   function apply() {
@@ -64,25 +90,19 @@
     const h = viewH();
     if (maxH === 0) maxH = Math.max(h, window.innerHeight);
     if (!editing() && !open) maxH = Math.max(maxH, h, window.innerHeight);
-    const wantKb = editing() && h < Math.max(0, maxH - KB_MIN);
-    const want = wantKb && gameVisible();
+    const want = editing() && h < Math.max(0, maxH - KB_MIN) && gameVisible();
 
-    if (want === open) {
-      if (open) setVars();
-      return;
+    if (want) setVars();
+    if (want !== open) {
+      open = want;
+      body.classList.toggle("kb-open", open);
+      document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: open } }));
     }
-
-    open = want;
-    body.classList.toggle("kb-open", open);
-
+    setFit(open && h >= FIT_MIN);
     if (!open) {
-      root.style.removeProperty("--kb-h");
-      document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: false } }));
-      return;
+      setPx("--kb-h", null);
+      setPx("--kb-view", null);
     }
-
-    setVars();
-    document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: true } }));
   }
 
   function schedule() {
