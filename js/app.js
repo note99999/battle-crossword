@@ -3068,9 +3068,44 @@
     return next ? text : w.cells.map((k) => at[k] || b.letterAt(k)).join("");
   }
 
+  // ---------- 다 채우면 저절로 제출 ----------
+  // 아이폰은 키보드 위 ✓(키보드 내리기)와 키보드의 ✓(제출)가 둘 다 보여서 어디를 눌러야 할지 헷갈린다.
+  // 그래서 누를 것 없이: 맞으면 바로 정답, 칸을 다 채웠는데 틀렸으면 잠깐(AUTO_WRONG_MS) 멈췄을 때 "땡".
+  const AUTO_WRONG_MS = 1200; // 글자를 조합하는 중에 틀렸다고 하지 않게 기다리는 시간
+  let autoTimer = 0;
+  let autoAt = 0; // 저절로 정답이 된 때 (버릇처럼 누른 ✓ 를 흘려보내려고)
+  function autoSubmit(composing) {
+    clearTimeout(autoTimer);
+    if (!canPlay()) return;
+    const w = activeWord();
+    const typed = normalize(input.value);
+    if (!w || !typed || S.board.isSolved(w)) return;
+    const right = fullAnswer(w, typed) === w.word;
+    const filled = !placeTyped(w, [...typed]).next && [...typed].length <= w.len && !/[ㄱ-ㅣ]$/.test(typed);
+    if (!right && !filled) return;
+    if (isBattle() && frozenNow(S.me)) {
+      // 얼어 있으면 풀리자마자 다시 본다 (미리 쳐 둔 답)
+      autoTimer = setTimeout(() => autoSubmit(false), Math.max(50, S.me.freezeUntil - Date.now() + 30));
+      return;
+    }
+    if (right) {
+      // 조합 중인 글자가 비운 입력칸에 다시 들어오지 않게 조합을 먼저 끝낸다 (안드로이드 · PC)
+      if (composing) input.blur();
+      submitAnswer();
+      autoAt = Date.now();
+      if (composing) focusInput();
+      return;
+    }
+    autoTimer = setTimeout(() => {
+      if (activeWord() === w && normalize(input.value) === typed) submitAnswer();
+    }, AUTO_WRONG_MS);
+  }
+
   // ---------- 정답 입력 ----------
   function submitAnswer() {
+    clearTimeout(autoTimer);
     if (!canPlay()) return;
+    if (!normalize(input.value) && Date.now() - autoAt < 1500) return;
     if (blockedByFreeze()) return;
     if (isBattle() && battleExpired()) return;
     let text = normalize(input.value);
@@ -5367,16 +5402,29 @@
       renderGrid();
     }
   });
+  // 처음 몇 번은 무엇을 하면 되는지 알려 준다
+  document.addEventListener("bcw:keyboard", (e) => {
+    if (!e.detail.open || !canPlay()) return;
+    try {
+      const n = Number(localStorage.getItem("bcw_type_tip")) || 0;
+      if (n >= 3) return;
+      localStorage.setItem("bcw_type_tip", n + 1);
+    } catch (err) {
+      return; // 저장이 막힌 브라우저에서는 매번 뜨지 않게 아예 안 띄운다
+    }
+    toast("칸을 다 채우면 저절로 정답 처리돼요");
+  });
   input.addEventListener("compositionend", () => {
     if (!S.pendingSubmit) return;
     S.pendingSubmit = false;
     setTimeout(submitAnswer, 0);
   });
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (e) => {
     if (!S.board) return;
     renderGrid();
     const w = activeWord();
     if (w && !S.board.isSolved(w) && [...normalize(input.value)].length > w.len) toast(`${w.len}글자 단어예요`);
+    autoSubmit(e.isComposing);
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
