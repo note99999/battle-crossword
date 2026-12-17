@@ -1582,7 +1582,7 @@
       S.waitingEnd = null;
       S.timerId = setInterval(tickTimer, 250);
       renderAll();
-      focusInput();
+      focusAtStart();
     });
   }
 
@@ -1734,7 +1734,7 @@
     S.clearing = false;
     renderAll();
     S.bots.forEach((b) => b.start());
-    focusInput();
+    focusAtStart();
   }
 
   function tickTimer() {
@@ -2413,7 +2413,7 @@
       bodyHtml: `<div class="res-actions">
           <button type="button" class="copy-share-btn" id="resCopyBtn">결과 자랑 복사</button>
         </div>`,
-      primary: { label: "새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusInput(); } },
+      primary: { label: "새 퍼즐", onClick: () => { closeModal(); startSingle(true); focusAtStart(); } },
       secondary: { label: "닫기", onClick: () => { closeModal(); renderAll(); } },
     });
     const copyText = singleShareText(clears.total);
@@ -2429,7 +2429,7 @@
       icon: "",
       title: "새 퍼즐을 시작할까요?",
       desc: "지금 풀던 퍼즐은 사라져요.",
-      primary: { label: "새 퍼즐", onClick: () => { closeModal(); run(); focusInput(); } },
+      primary: { label: "새 퍼즐", onClick: () => { closeModal(); run(); focusAtStart(); } },
       secondary: { label: "취소", onClick: () => { closeModal(); focusInput(); } },
     });
   }
@@ -2484,7 +2484,7 @@
     showScreen("Game");
     renderAll();
     S.singleRace.timerId = setInterval(tickSingleRace, 250);
-    focusInput();
+    focusAtStart();
   }
 
   function tickSingleRace() {
@@ -2533,7 +2533,7 @@
       newSingleBoard();
       S.clearing = false;
       renderAll();
-      focusInput();
+      focusAtStart();
     }, pause);
   }
 
@@ -2984,7 +2984,8 @@
     if (!ws.length) return;
     changeWord(() => {
       if (r === S.sel.r && c === S.sel.c) {
-        const other = ws.find((w) => w.dir !== S.dir);
+        // 폰에서 키보드가 내려가 있을 때 고른 칸을 누르면 방향은 그대로 두고 키보드만 올린다
+        const other = TOUCH_DEVICE && document.activeElement !== input ? null : ws.find((w) => w.dir !== S.dir);
         if (other) S.dir = other.dir;
       } else {
         setSel(k);
@@ -3016,6 +3017,13 @@
     if (canPlay()) input.focus({ preventScroll: true });
   }
 
+  // 판이 새로 열릴 때(게임 시작 · 다음 판): 폰에서는 키보드를 저절로 올리지 않는다.
+  // 낱말 칸을 눌러야 칠 때 화면으로 넘어간다 (이미 치고 있었다면 포커스는 그대로 남는다). PC 는 바로 칠 수 있게 포커스를 준다
+  const TOUCH_DEVICE = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  function focusAtStart() {
+    if (!TOUCH_DEVICE) focusInput();
+  }
+
   // ---------- 치는 글자를 판의 어느 칸에 쓸지 ----------
   const JAMO_L = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
   // 조합 중인 글자 ch 가 target 이 되어 가는 중인가 (예: ㄷ → 다 → 단)
@@ -3031,6 +3039,18 @@
     const tv = Math.floor((t % 588) / 28);
     // ㅗ → ㅘㅙㅚ, ㅜ → ㅝㅞㅟ, ㅡ → ㅢ
     return cv === tv || (cv === 8 && tv >= 9 && tv <= 11) || (cv === 13 && tv >= 14 && tv <= 16) || (cv === 18 && tv === 19);
+  }
+
+  // 받침까지 넣어 본 것: 달 → 닭, 잇 → 있, 닥 → 닦 처럼 받침이 겹받침·쌍받침으로 자라는 중인가
+  function growingInto(ch, target) {
+    if (composingInto(ch, target)) return true;
+    const c = ch.charCodeAt(0) - 0xac00;
+    const t = target.charCodeAt(0) - 0xac00;
+    if (c < 0 || c > 11171 || t < 0 || t > 11171) return false;
+    if (Math.floor(c / 28) !== Math.floor(t / 28)) return false; // 초성 · 중성이 같아야 한다
+    const cf = c % 28;
+    const tf = t % 28;
+    return (cf === 1 && (tf === 2 || tf === 3)) || (cf === 4 && (tf === 5 || tf === 6)) || (cf === 8 && tf >= 9 && tf <= 15) || (cf === 17 && tf === 18) || (cf === 19 && tf === 20);
   }
 
   // 친 글자는 하나도 빠짐없이 판에 보여 준다. 이미 공개된 글자는 쳐도 되고 건너뛰어도 된다 (환○ 에서 "환불"·"불" 모두 됨)
@@ -3072,7 +3092,8 @@
   // ---------- 다 채우면 저절로 제출 ----------
   // 아이폰은 키보드 위 ✓(키보드 내리기)와 키보드의 ✓(제출)가 둘 다 보여서 어디를 눌러야 할지 헷갈린다.
   // 그래서 누를 것 없이: 맞으면 바로 정답, 칸을 다 채웠는데 틀렸으면 잠깐(AUTO_WRONG_MS) 멈췄을 때 "땡".
-  const AUTO_WRONG_MS = 500; // 글자를 조합하는 중에 틀렸다고 하지 않게 기다리는 시간 (짧게: 틀리면 곧바로 알린다)
+  const AUTO_WRONG_MS = 700; // 마지막 글자가 정답 글자로 조합되는 중일 수 있을 때 (겨 → 경) 기다리는 시간
+  const AUTO_WRONG_FAST_MS = 120; // 더 쳐도 정답이 될 수 없을 때: 거의 곧바로 "땡"
   let autoTimer = 0;
   let autoAt = 0; // 저절로 정답이 된 때 (버릇처럼 누른 ✓ 를 흘려보내려고)
   function autoSubmit(composing) {
@@ -3097,9 +3118,15 @@
       if (composing) focusInput();
       return;
     }
+    // 틀린 칸이 마지막에 친 글자 하나뿐이고 그 글자가 정답 글자로 자라는 중이면(겨 → 경) 기다리고, 아니면 곧바로 알린다
+    const full = [...fullAnswer(w, typed)];
+    const ans = [...w.word];
+    const bad = ans.map((ch, i) => (full[i] === ch ? -1 : i)).filter((i) => i >= 0);
+    const lastTyped = [...typed].pop();
+    const growing = full.length === ans.length && bad.length === 1 && full[bad[0]] === lastTyped && growingInto(lastTyped, ans[bad[0]]);
     autoTimer = setTimeout(() => {
       if (activeWord() === w && normalize(input.value) === typed) submitAnswer();
-    }, AUTO_WRONG_MS);
+    }, growing ? AUTO_WRONG_MS : AUTO_WRONG_FAST_MS);
   }
 
   // ---------- 정답 입력 ----------
@@ -5145,7 +5172,7 @@
       if (home === "single") openSingleMenu();
       else if (home === "daily") {
         startDaily();
-        if (S.daily) focusInput();
+        if (S.daily) focusAtStart();
       } else openOnline();
     })
   );
@@ -5157,7 +5184,7 @@
       const mode = card.dataset.smode;
       if (mode === "race") {
         startSingleRace();
-        focusInput();
+        focusAtStart();
       } else if (MODES[mode]) {
         openLobby(mode);
       }
