@@ -3041,16 +3041,17 @@ body::after {
 }
 
 /* =========================================================
-   정답을 치는 동안 (body.kb-fit, js/viewport.js): 키보드 위 한 화면에 [뜻풀이 + 입력창 + 7×7 판 전체]
-   제목 줄 · 시간 · 점수판 · 뜻풀이 목록은 접고(사용자 확정: 칠 때는 설명만 있으면 된다) 남는 높이를 전부 판에 준다.
-   갖고 있는 아이템만 뜻풀이 판 첫 줄 오른쪽에 그림으로 남긴다 (자리를 더 쓰지 않는다).
+   정답을 치는 동안 (body.kb-fit, js/viewport.js): 뜻풀이 목록 자리를 키보드가 차지하고, 판은 원래 크기로 꽉 차게
+   사용자 확정(2026-12-17): 판을 줄이지 않는다. 칠 때는 설명만 있으면 된다.
+   그래서 위에 설명 두 줄만 얇게 두고 나머지(제목 줄 · 시간 · 점수판 · 입력칸 · 버튼 · 뜻풀이 목록)는 접는다.
+   - 치는 글자는 판의 칸에 바로 보인다 (app.js renderGrid 의 preview). 제출은 키보드의 완료(✓).
+   - 판 너비는 늘 평소 그대로다. 키보드 위 자리가 모자란 폰에서는 칸 높이만 조금 낮아진다.
    키보드를 내리면 이 규칙은 하나도 적용되지 않는다 (평상시 화면 그대로).
-   뜻풀이 자리는 늘 두 줄로 잡아 둔다 (단어를 옮길 때마다 판 크기가 바뀌어 화면이 튀지 않게)
    ========================================================= */
 :root:root:root body.kb-fit {
   min-height: 0;
   height: var(--kb-view);
-  padding: calc(6px + env(safe-area-inset-top)) 12px 12px;
+  padding: calc(3px + env(safe-area-inset-top)) 12px 3px;
   overflow: hidden;
   touch-action: none; /* 손가락으로 화면이 밀리지 않게 (누르기는 된다) */
 }
@@ -3065,179 +3066,84 @@ body::after {
 :root:root:root body.kb-fit :is(
   #screenGame > .bar,
   #singleHeader,
-  #battleHeader > :not(.item-bar),
-  .clues-drawer,
-  #resetBtn,
-  .item-bar-empty-hint,
-  .item-slot.empty,
-  .it-name
+  #battleHeader,
+  .dir-toggle-btn,
+  .answer-tools,
+  .submit-btn,
+  .clues-drawer
 ) {
   display: none;
 }
 
-/* 배틀 아이템: 뜻풀이 판 첫 줄 오른쪽에 그림만 */
-:root:root:root body.kb-fit #battleHeader {
-  position: absolute;
-  z-index: 3;
-  top: 8px;
-  right: 14px;
-}
-
-:root:root:root body.kb-fit #battleHeader .item-bar {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-}
-
-:root:root:root body.kb-fit .item-slot {
-  width: 32px;
-  min-height: 24px;
-  padding: 2px;
-}
-
-/* 뜻풀이: 첫 줄 = 가로 1 · 2글자 + 방향 전환, 그 아래 두 줄 자리 */
+/* 설명: "세로 2 · 3글자"에 이어서 한 덩어리로, 늘 두 줄 자리 (단어를 옮겨도 판이 안 움직이게) */
 /* #screenGame 을 겹쳐 쓴 것은 배틀용 규칙(#screenGame:has(#battleHeader…) .clue-banner)보다 세게 하려고 */
 :root:root:root body.kb-fit #screenGame#screenGame .clue-banner {
   flex: none;
-  display: grid;
-  grid-template-columns: auto auto 1fr;
+  display: flex;
   align-items: center;
-  gap: 3px 8px;
-  margin-top: 0;
-  padding: 5px 12px 2px;
-  border-top: 3px solid var(--navy);
+  min-height: 36px;
+  margin: 0;
+  padding: 1px 8px;
+  border: none;
+  box-shadow: none;
 }
 
 :root:root:root body.kb-fit .clue-text-wrap {
-  display: contents;
+  display: block;
+  font-size: 13.5px;
+  line-height: 17px;
+  word-break: keep-all;
+}
+
+:root:root:root body.kb-fit :is(.clue-header, .clue-desc) {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 :root:root:root body.kb-fit .clue-header {
-  grid-area: 1 / 1;
-  align-self: center;
-  min-height: 26px;
-  white-space: nowrap;
+  margin-right: 5px;
 }
 
-:root:root:root body.kb-fit .dir-toggle-btn {
-  grid-area: 1 / 2;
-  padding: 3px 7px;
-}
-
-:root:root:root body.kb-fit .clue-desc {
-  grid-area: 2 / 1 / auto / -1;
-  min-height: 2.6em;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-/* 입력 한 줄: 정답 · 확인 · 힌트 · 다음 */
-:root:root:root body.kb-fit .answer-section {
-  flex: none;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 10px;
+/* 입력칸은 포커스만 잡고 있다 (없애면 키보드가 내려간다). 글자 크기 16px 미만이면 iOS 가 화면을 확대한다 */
+:root:root:root body.kb-fit #screenGame#screenGame .answer-section {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 34px;
   margin: 0;
-  padding: 4px 12px 10px;
-  background: var(--cream);
-  border: 3px solid var(--navy);
-  border-top: none;
-  box-shadow: none;
-}
-
-:root:root:root body.kb-fit .answer-row {
-  flex: 1;
-  min-width: 0;
-  gap: 10px;
   padding: 0;
-  border: none;
-  background: none;
-  box-shadow: none;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 :root:root:root body.kb-fit #answerInput {
-  padding: 8px 10px;
+  font-size: 16px;
 }
 
-:root:root:root body.kb-fit #answerInput::placeholder {
-  font-size: 12px;
-}
-
-:root:root:root body.kb-fit .submit-btn {
-  padding: 0 12px;
-  font-size: 15px;
-}
-
-:root:root:root body.kb-fit .answer-tools {
-  flex: none;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-}
-
-:root:root:root body.kb-fit .answer-tools .action-btn {
-  flex: none;
-  padding: 0 7px;
-  font-size: 12px;
-}
-
-:root:root:root body.kb-fit #skipBtn {
-  font-size: 0;
-}
-
-:root:root:root body.kb-fit #skipBtn::after {
-  content: "다음";
-  font-size: 12px;
-}
-
-/* 아주 좁은 폰: 정답 칸이 너무 좁아지지 않게 '다음'은 접고(칸을 누르면 옮겨진다) 아이템을 줄인다 */
-@media (max-width: 360px) {
-  :root:root:root body.kb-fit #skipBtn {
-    display: none;
-  }
-
-  :root:root:root body.kb-fit #battleHeader .item-bar {
-    gap: 6px;
-  }
-
-  :root:root:root body.kb-fit .item-slot {
-    width: 24px;
-  }
-}
-
-/* 판: 남는 높이를 전부 쓴다 (정사각형, 평소 크기보다 커지지는 않는다) */
+/* 판: 너비는 평소 그대로, 높이는 남는 만큼 (정사각형보다 길어지지는 않는다). 나무 테두리만 얇게 해서 칸에 자리를 준다 */
 :root:root:root body.kb-fit .grid-wrapper {
-  flex: 0 1 min(378px, calc(100vw - 24px));
+  flex: 0 1 min(calc(100vw - 24px), 366px); /* 366 = 판 최대 너비 360 + 나무 테두리 */
   min-height: 0;
-  aspect-ratio: 1;
-  align-self: center;
-  margin: 9px 0 8px;
-  padding: 6px;
+  margin: 5px 0 0;
+  padding: 3px;
 }
 
 :root:root:root body.kb-fit .crossword-grid {
   width: 100%;
   height: 100%;
-  max-width: none;
+  aspect-ratio: auto;
   gap: 3px;
-  padding: 4px;
+  padding: 3px;
 }
 
-:root:root:root body.kb-fit .grid-cell {
-  font-size: 17px;
-}
-
-:root:root:root body.kb-fit .cell-number {
-  top: 1px;
-  left: 3px;
-}
-
-/* 알림은 뜻풀이를 가리지 않게 첫 줄에만 얇게 */
+/* 알림은 설명을 가리지 않게 판 맨 아래에 얇게 */
 :root:root:root body.kb-fit .toast {
-  top: calc(4px + env(safe-area-inset-top));
+  top: calc(var(--kb-view) - 38px);
   padding: 5px 12px 5px 24px;
 }
 
