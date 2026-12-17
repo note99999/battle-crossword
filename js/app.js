@@ -3015,12 +3015,65 @@
     if (canPlay()) input.focus({ preventScroll: true });
   }
 
+  // ---------- 치는 글자를 판의 어느 칸에 쓸지 ----------
+  const JAMO_L = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  // 조합 중인 글자 ch 가 target 이 되어 가는 중인가 (예: ㄷ → 다 → 단)
+  function composingInto(ch, target) {
+    if (ch === target) return true;
+    const t = target.charCodeAt(0) - 0xac00;
+    if (t < 0 || t > 11171) return false;
+    const L = Math.floor(t / 588);
+    if (ch === JAMO_L[L]) return true;
+    const c = ch.charCodeAt(0) - 0xac00;
+    if (c < 0 || c > 11171 || c % 28 || Math.floor(c / 588) !== L) return false;
+    const cv = Math.floor((c % 588) / 28);
+    const tv = Math.floor((t % 588) / 28);
+    // ㅗ → ㅘㅙㅚ, ㅜ → ㅝㅞㅟ, ㅡ → ㅢ
+    return cv === tv || (cv === 8 && tv >= 9 && tv <= 11) || (cv === 13 && tv >= 14 && tv <= 16) || (cv === 18 && tv === 19);
+  }
+
+  // 친 글자는 하나도 빠짐없이 판에 보여 준다. 이미 공개된 글자는 쳐도 되고 건너뛰어도 된다 (환○ 에서 "환불"·"불" 모두 됨)
+  // 돌려주는 값: at = 칸별로 친 글자, next = 다음에 쓸 빈칸
+  function placeTyped(w, chars) {
+    const b = S.board;
+    let at = {};
+    let i = 0;
+    let over = false;
+    chars.forEach((ch, n) => {
+      while (i < w.len) {
+        const known = b.letterAt(w.cells[i]);
+        if (!known || known === ch || (n === chars.length - 1 && composingInto(ch, known))) break;
+        i++;
+      }
+      if (i < w.len) at[w.cells[i++]] = ch;
+      else over = true;
+    });
+    // 공개된 글자와 어긋나게 쳤으면 앞 칸부터 그대로 쓴다 (틀리게 친 것도 보여야 고친다)
+    if (over) {
+      at = {};
+      w.cells.forEach((k, n) => chars[n] && (at[k] = chars[n]));
+    }
+    const next = over ? undefined : w.cells.find((k) => !at[k] && !b.isKnown(k));
+    return { at, next };
+  }
+
+  // 빈칸만 채워 친 답을 단어 전체로 만든다. 길이가 안 맞으면 친 그대로 돌려준다
+  function fullAnswer(w, text) {
+    const chars = [...text];
+    if (chars.length >= w.len) return text;
+    const b = S.board;
+    const blanks = w.cells.filter((k) => !b.isKnown(k));
+    if (chars.length === blanks.length) return w.cells.map((k) => b.letterAt(k) || chars[blanks.indexOf(k)]).join("");
+    const { at, next } = placeTyped(w, chars);
+    return next ? text : w.cells.map((k) => at[k] || b.letterAt(k)).join("");
+  }
+
   // ---------- 정답 입력 ----------
   function submitAnswer() {
     if (!canPlay()) return;
     if (blockedByFreeze()) return;
     if (isBattle() && battleExpired()) return;
-    const text = normalize(input.value);
+    let text = normalize(input.value);
     // 한글 입력기 때문에 Enter가 두 번 들어오는 경우를 막는다
     const now = Date.now();
     if (now - S.lastSubmit.at < 300 && (text === S.lastSubmit.text || !text)) return;
@@ -3037,6 +3090,7 @@
       toast("정답을 입력해 주세요");
       return;
     }
+    text = fullAnswer(w, text);
     if ([...text].length !== w.len) {
       Sound.play("erase");
       shakeInput();
@@ -3428,7 +3482,7 @@
     const awCells = aw ? aw.cells : [];
     const sk = selKey();
     // 입력 중인 글자를 판에 미리 보여준다
-    const typed = aw && !b.isSolved(aw) ? [...normalize(input.value)] : [];
+    const typed = aw && !b.isSolved(aw) ? placeTyped(aw, [...normalize(input.value)]) : { at: {} };
 
     for (let r = 0; r < b.size; r++) {
       for (let c = 0; c < b.size; c++) {
@@ -3449,10 +3503,11 @@
         }
         let letter = b.letterAt(k);
         const idx = awCells.indexOf(k);
-        if (!letter && idx >= 0 && typed[idx]) {
-          letter = typed[idx];
+        if (typed.at[k]) {
+          letter = typed.at[k];
           cell.classList.add("preview");
         }
+        if (k === typed.next) cell.classList.add("caret"); // 다음에 써질 칸 (키보드가 올라와 있을 때만 깜빡인다)
         const text = document.createElement("span");
         text.textContent = letter;
         cell.appendChild(text);
@@ -5318,7 +5373,10 @@
     setTimeout(submitAnswer, 0);
   });
   input.addEventListener("input", () => {
-    if (S.board) renderGrid();
+    if (!S.board) return;
+    renderGrid();
+    const w = activeWord();
+    if (w && !S.board.isSolved(w) && [...normalize(input.value)].length > w.len) toast(`${w.len}글자 단어예요`);
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
