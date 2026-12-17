@@ -519,6 +519,7 @@
     const el = $("toast");
     el.textContent = msg;
     el.style.setProperty("--tc", color || "var(--accent)");
+    el.classList.toggle("toast-wrong", /^땡/.test(msg)); // 틀렸다는 알림만 빨간 바탕
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
@@ -3071,7 +3072,7 @@
   // ---------- 다 채우면 저절로 제출 ----------
   // 아이폰은 키보드 위 ✓(키보드 내리기)와 키보드의 ✓(제출)가 둘 다 보여서 어디를 눌러야 할지 헷갈린다.
   // 그래서 누를 것 없이: 맞으면 바로 정답, 칸을 다 채웠는데 틀렸으면 잠깐(AUTO_WRONG_MS) 멈췄을 때 "땡".
-  const AUTO_WRONG_MS = 1200; // 글자를 조합하는 중에 틀렸다고 하지 않게 기다리는 시간
+  const AUTO_WRONG_MS = 500; // 글자를 조합하는 중에 틀렸다고 하지 않게 기다리는 시간 (짧게: 틀리면 곧바로 알린다)
   let autoTimer = 0;
   let autoAt = 0; // 저절로 정답이 된 때 (버릇처럼 누른 ✓ 를 흘려보내려고)
   function autoSubmit(composing) {
@@ -3138,7 +3139,8 @@
       vibrate("wrong");
       shakeInput();
       animateCells(w.cells, "shake");
-      toast("땡! 다시 생각해 보세요", "var(--danger)");
+      animateCells(w.cells, "wrong-flash"); // 정답 때 칸이 튀듯, 틀리면 칸이 빨갛게 번쩍인다
+      toast("땡! 틀렸어요", "var(--danger)");
       input.select();
       return;
     }
@@ -3232,9 +3234,11 @@
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
+      $("kbHintLeft").textContent = `${S.hintsLeft}개 남음`;
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "무제한";
     }
     renderClue();
     renderGrid();
@@ -3483,7 +3487,7 @@
     const b = S.board;
     // 고른 주제 단어만으로 판을 못 채워 빌려 온 단어는 숨기지 않고 표시한다
     $("clueDirectionLabel").innerHTML =
-      `${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
+      `<span class="dir-arrow" aria-hidden="true">${w.dir === "h" ? "→" : "↓"}</span>${w.dir === "h" ? "가로" : "세로"} ${w.num}번` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `${w.len}글자`;
     $("clueText").textContent = w.clue;
@@ -5428,10 +5432,11 @@
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
   // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
   $("fullViewBtn").addEventListener("click", (e) => {
     e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게

@@ -3189,9 +3189,8 @@ html {
 }
 
 /* ================= 가상 키보드가 올라왔을 때 (body.kb-open) =================
-   화면(상단 바·점수판·미니보드·아이템·뜻풀이·입력창·7×7 판)은 예전 풀사이즈 그대로 둔다.
-   키보드가 화면 아래를 덮으면 판·입력창이 가려지는데, 그때는 페이지를 위아래로
-   스크롤해서 본다 (판을 줄이거나 UI를 접지 않는다).
+   보통은 body.kb-fit 도 같이 켜져서 arcade.css 가 설명 두 줄 + 원래 크기 판만 키보드 위에 보여 준다.
+   아래 여백은 보이는 높이가 너무 낮아(아주 작은 폰·가로 화면) 맞추지 못할 때 쓴다.
 
    js/viewport.js 가 키보드 높이(레이아웃 높이 - 보이는 높이)를 --kb-h 에 넣는다.
    body 아래에 그만큼 여백을 주는 이유: iOS는 문서 끝을 넘어 스크롤하지 못해서,
@@ -3463,9 +3462,9 @@ AI 대결</span>
         <div class="card">
           <div class="card-label">코드로 입장</div>
           <p class="online-help small">친구한테 받은 코드 5자리</p>
-          <form class="join-row" id="joinForm">
+          <form class="join-row join-code-row" id="joinForm">
             <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
-            <button class="join-btn" id="joinBtn" type="submit">입장</button>
+            <button class="join-btn" id="joinBtn" type="submit">입장하기</button>
           </form>
         </div>
       </div>
@@ -3628,6 +3627,10 @@ AI 대결</span>
       <button class="dir-toggle-btn" id="dirBtn" type="button">
         <span id="dirText">방향 전환</span>
       </button>
+      <!-- 칠 때만 보인다: 키보드를 내리고 시간 · 점수 · 힌트 · 아이템이 있는 평소 화면으로 -->
+      <!-- 칠 때만 보인다: 키보드를 내리지 않고 쓰는 힌트 -->
+      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트 사용</span><span id="kbHintLeft"></span></button>
+      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 · 아이템 보기"><span>점수·아이템</span><span>보기</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -8829,28 +8832,27 @@ class BotRunner {
 })(typeof window !== "undefined" ? window : globalThis);
 
 
-/* 가상 키보드가 올라와도 화면(판·UI)은 예전 풀사이즈 그대로 두고, 가린 데는 손으로 스크롤해서 본다.
+/* 가상 키보드가 올라오면(정답을 치는 동안만) 뜻풀이 목록 자리를 키보드에 내주고, 7×7 판을 원래 크기로 키보드 위에 꽉 채운다.
  *
  * 왜 이렇게 하나
  * - iOS Safari(인스타·카톡 인앱 브라우저 포함)는 키보드가 올라와도 레이아웃 높이를 줄이지 않고
- *   화면 아래를 덮기만 한다. 키보드 위에 다 밀어 넣으려고 화면을 줄이면 7×7 판이 쪼그라들어
- *   보기 싫어진다. 그래서 판 크기·상단 HUD·점수판·미니보드·아이템·뜻풀이·입력창을 그대로 두고,
- *   키보드가 가린 아래쪽은 페이지를 위아래로 스크롤해서 본다.
- * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)를 알려준다.
- *   평소 높이(maxH와 innerHeight 중 큰 값)와의 차이를 --kb-h 로 넘기면 style.css 가 body 아래에
- *   그만큼 여백을 준다. iOS 는 문서 끝을 넘어 스크롤하지 못해서, 이 여백이 없으면 판 아랫줄·입력창을
- *   키보드 위로 끌어올릴 수 없다. iOS 인앱 브라우저는 키보드가 innerHeight 까지 줄여서
- *   innerHeight 만으로는 차이가 0 이 되므로 maxH 를 기준으로 잡는다.
- *   (앱 화면 자체가 키보드만큼 줄어드는 안드로이드 웹뷰라면 이 여백만큼 아래가 비어 보일 수 있다 — 기기에서 확인할 것)
+ *   화면 아래를 덮기만 한다. 그냥 두면 판 아래쪽이 가려져서 칠 때마다 손으로 스크롤해야 했다.
+ * - window.visualViewport 는 키보드를 뺀 "정말 보이는 영역"의 높이(height)를 알려준다. 그 값을 --kb-view 로 넘기고
+ *   body.kb-fit 을 켜면 arcade.css 가 설명 두 줄만 남기고 다 접어서 판이 줄지 않는다 (판을 줄인 v=20261217a 는 되돌렸다).
+ *   키보드를 내리면 kb-fit 이 풀려 평상시 화면 그대로 돌아온다.
+ * - 보이는 높이가 FIT_MIN 보다 낮으면(가로 화면 등) 맞추지 않고,
+ *   예전처럼 키보드 높이(--kb-h)만큼 아래 여백을 줘서 손으로 스크롤해 보게 한다.
  *
  * 판단 기준
  * - 입력창에 포커스가 있고(editing) 보이는 높이가 평소보다 110px 넘게 줄었을 때만 '키보드 열림'으로 본다.
  *   주소창이 접히는 정도(50~70px)나 데스크톱 창 크기 변경으로는 켜지지 않는다.
  * - 평소 높이(maxH)는 입력창에 포커스가 없을 때 본 가장 큰 값이다. 화면을 돌리면 다시 잰다.
+ *   iOS 인앱 브라우저는 키보드가 innerHeight 까지 줄여서 innerHeight 만으로는 차이가 0 이 되므로 maxH 를 기준으로 잡는다.
  *
- * 스크롤
- * - 키보드가 열려도 스크롤 위치는 건드리지 않는다 (자동으로 옮기면 화면이 튀어서 뺐다, v=20261209l).
- *   보고 싶은 곳은 사용자가 손가락으로 스크롤한다.
+ * 렉·화면 튐을 막는 규칙 (예전에 이것 때문에 두 번 되돌렸다)
+ * - 클래스와 높이 값은 실제로 바뀔 때만 쓴다. 스크롤할 때마다 다시 계산하지 않는다.
+ * - 단어를 옮기거나 글자를 칠 때 화면을 움직이지 않는다. 맨 위로 맞추는 것은 kb-fit 이 켜지는 순간뿐이다
+ *   (iOS 가 입력창을 보여 주려고 밀어 올린 만큼 되돌린다).
  */
 (function () {
   "use strict";
@@ -8859,8 +8861,10 @@ class BotRunner {
   const body = document.body;
   const vv = window.visualViewport || null;
   const KB_MIN = 110; // 이만큼 줄면 키보드가 올라온 것으로 본다
+  const FIT_MIN = 280; // 보이는 높이가 이보다 낮으면 맞추지 않고 손으로 스크롤한다
   let maxH = 0; // 입력창에 포커스가 없을 때 본 가장 큰 높이
-  let open = false;
+  let open = false; // 키보드 열림 (body.kb-open)
+  let fit = false; // 한 화면에 맞추는 중 (body.kb-fit)
   let raf = 0;
 
   function editing() {
@@ -8885,9 +8889,34 @@ class BotRunner {
     return Math.max(0, Math.round(base - viewH()));
   }
 
-  // 키보드가 가린 만큼 아래 여백(--kb-h)을 잡아 문서 끝까지 스크롤할 수 있게 한다
+  // 값이 바뀔 때만 쓴다 (같은 값을 다시 써서 화면을 다시 그리지 않게)
+  const last = {};
+  function setPx(name, px) {
+    if (last[name] === px) return;
+    last[name] = px;
+    if (px === null) root.style.removeProperty(name);
+    else root.style.setProperty(name, px + "px");
+  }
+
+  // --kb-h: 키보드가 가린 높이 / --kb-view: 키보드 위로 보이는 높이
   function setVars() {
-    root.style.setProperty("--kb-h", keyboardH() + "px");
+    setPx("--kb-h", keyboardH());
+    setPx("--kb-view", Math.floor(viewH()));
+  }
+
+  // iOS 가 입력창을 보여 주려고 화면을 밀어 올렸으면 맨 위로 되돌린다 (kb-fit 이 켜지는 순간에만 부른다)
+  function toTop() {
+    if (fit && (window.scrollY > 0 || (vv && vv.offsetTop > 1))) window.scrollTo(0, 0);
+  }
+
+  function setFit(on) {
+    if (fit === on) return;
+    fit = on;
+    body.classList.toggle("kb-fit", fit);
+    if (!fit) return;
+    toTop();
+    setTimeout(toTop, 150); // iOS 는 키보드가 다 올라온 뒤에 한 번 더 밀어 올린다
+    setTimeout(toTop, 400);
   }
 
   function apply() {
@@ -8895,25 +8924,19 @@ class BotRunner {
     const h = viewH();
     if (maxH === 0) maxH = Math.max(h, window.innerHeight);
     if (!editing() && !open) maxH = Math.max(maxH, h, window.innerHeight);
-    const wantKb = editing() && h < Math.max(0, maxH - KB_MIN);
-    const want = wantKb && gameVisible();
+    const want = editing() && h < Math.max(0, maxH - KB_MIN) && gameVisible();
 
-    if (want === open) {
-      if (open) setVars();
-      return;
+    if (want) setVars();
+    if (want !== open) {
+      open = want;
+      body.classList.toggle("kb-open", open);
+      document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: open } }));
     }
-
-    open = want;
-    body.classList.toggle("kb-open", open);
-
+    setFit(open && h >= FIT_MIN);
     if (!open) {
-      root.style.removeProperty("--kb-h");
-      document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: false } }));
-      return;
+      setPx("--kb-h", null);
+      setPx("--kb-view", null);
     }
-
-    setVars();
-    document.dispatchEvent(new CustomEvent("bcw:keyboard", { detail: { open: true } }));
   }
 
   function schedule() {
@@ -9215,6 +9238,55 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     }
     return res.name;
   }
+  // 온라인 대전: 닉네임이 없거나 규칙에 안 맞으면 큰 창에서 바로 적게 하고, 정하면 하려던 일(next)을 이어서 한다
+  // (예전에는 맨 위에 작은 알림만 잠깐 떠서 왜 안 들어가지는지 알기 어려웠다)
+  function onlineNickname(next) {
+    const el = $("onlineName");
+    const res = validateNameValue(el.value, false);
+    if (res.ok) return res.name;
+    openModal({
+      icon: "",
+      nameAsk: true, // 키보드가 창을 가리지 않게 위쪽에 띄운다
+      title: "닉네임을 정해 주세요",
+      desc: "대전할 때 친구에게 보이는 이름이에요.",
+      bodyHtml:
+        `<input class="name-ask-input" id="nameAskInput" maxlength="${NICK_LEN_MAX}" placeholder="${NICK_LEN_MIN}~${NICK_LEN_MAX}자" autocomplete="off" enterkeyhint="done" aria-label="닉네임" aria-describedby="nameAskError">` +
+        `<p class="name-ask-error" id="nameAskError" role="alert"></p>`,
+      primary: {
+        label: "이 이름으로 시작",
+        onClick: () => {
+          const now = validateNameValue(ask.value, false);
+          if (!now.ok) {
+            $("nameAskError").textContent = now.reason;
+            ask.focus();
+            return;
+          }
+          el.value = now.name;
+          applyNameInput(el, now.name);
+          closeModal();
+          next();
+        },
+      },
+      secondary: { label: "닫기", onClick: closeModal },
+    });
+    const ask = $("nameAskInput");
+    ask.value = String(el.value || "").trim().slice(0, NICK_LEN_MAX);
+    if (ask.value) $("nameAskError").textContent = res.reason;
+    // 이메일을 붙이면 maxlength 로 잘리기 전에 막는다 (guardNameInput 과 같은 이유)
+    ask.addEventListener("beforeinput", (e) => {
+      if (typeof e.data !== "string" || e.data.indexOf("@") < 0) return;
+      e.preventDefault();
+      $("nameAskError").textContent = "닉네임에는 이메일 주소를 쓸 수 없어요";
+    });
+    ask.addEventListener("input", () => ($("nameAskError").textContent = ""));
+    ask.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      $("modalPrimary").click();
+    });
+    ask.focus();
+    return null;
+  }
   function applyNameInput(el, raw) {
     const v = String(raw || "").trim();
     if (nameIsEmail(v)) {
@@ -9428,6 +9500,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     const el = $("toast");
     el.textContent = msg;
     el.style.setProperty("--tc", color || "var(--accent)");
+    el.classList.toggle("toast-wrong", /^땡/.test(msg)); // 틀렸다는 알림만 빨간 바탕
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
@@ -9436,8 +9509,9 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   }
 
   // secondary2 = 보조 버튼 두 개를 한 줄에 나란히 둘 때 (예: 결과 창의 대기실로 · 방 나가기)
-  function openModal({ icon, iconHtml, title, desc, bodyHtml = "", primary, secondary, secondary2 }) {
+  function openModal({ icon, iconHtml, title, desc, bodyHtml = "", primary, secondary, secondary2, nameAsk = false }) {
     input.blur();
+    $("modal").classList.toggle("name-ask", nameAsk);
     if (iconHtml) $("modalIcon").innerHTML = iconHtml;
     else $("modalIcon").textContent = icon;
     $("modalIcon").classList.toggle("banner", !!iconHtml);
@@ -11923,12 +11997,100 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     if (canPlay()) input.focus({ preventScroll: true });
   }
 
+  // ---------- 치는 글자를 판의 어느 칸에 쓸지 ----------
+  const JAMO_L = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  // 조합 중인 글자 ch 가 target 이 되어 가는 중인가 (예: ㄷ → 다 → 단)
+  function composingInto(ch, target) {
+    if (ch === target) return true;
+    const t = target.charCodeAt(0) - 0xac00;
+    if (t < 0 || t > 11171) return false;
+    const L = Math.floor(t / 588);
+    if (ch === JAMO_L[L]) return true;
+    const c = ch.charCodeAt(0) - 0xac00;
+    if (c < 0 || c > 11171 || c % 28 || Math.floor(c / 588) !== L) return false;
+    const cv = Math.floor((c % 588) / 28);
+    const tv = Math.floor((t % 588) / 28);
+    // ㅗ → ㅘㅙㅚ, ㅜ → ㅝㅞㅟ, ㅡ → ㅢ
+    return cv === tv || (cv === 8 && tv >= 9 && tv <= 11) || (cv === 13 && tv >= 14 && tv <= 16) || (cv === 18 && tv === 19);
+  }
+
+  // 친 글자는 하나도 빠짐없이 판에 보여 준다. 이미 공개된 글자는 쳐도 되고 건너뛰어도 된다 (환○ 에서 "환불"·"불" 모두 됨)
+  // 돌려주는 값: at = 칸별로 친 글자, next = 다음에 쓸 빈칸
+  function placeTyped(w, chars) {
+    const b = S.board;
+    let at = {};
+    let i = 0;
+    let over = false;
+    chars.forEach((ch, n) => {
+      while (i < w.len) {
+        const known = b.letterAt(w.cells[i]);
+        if (!known || known === ch || (n === chars.length - 1 && composingInto(ch, known))) break;
+        i++;
+      }
+      if (i < w.len) at[w.cells[i++]] = ch;
+      else over = true;
+    });
+    // 공개된 글자와 어긋나게 쳤으면 앞 칸부터 그대로 쓴다 (틀리게 친 것도 보여야 고친다)
+    if (over) {
+      at = {};
+      w.cells.forEach((k, n) => chars[n] && (at[k] = chars[n]));
+    }
+    const next = over ? undefined : w.cells.find((k) => !at[k] && !b.isKnown(k));
+    return { at, next };
+  }
+
+  // 빈칸만 채워 친 답을 단어 전체로 만든다. 길이가 안 맞으면 친 그대로 돌려준다
+  function fullAnswer(w, text) {
+    const chars = [...text];
+    if (chars.length >= w.len) return text;
+    const b = S.board;
+    const blanks = w.cells.filter((k) => !b.isKnown(k));
+    if (chars.length === blanks.length) return w.cells.map((k) => b.letterAt(k) || chars[blanks.indexOf(k)]).join("");
+    const { at, next } = placeTyped(w, chars);
+    return next ? text : w.cells.map((k) => at[k] || b.letterAt(k)).join("");
+  }
+
+  // ---------- 다 채우면 저절로 제출 ----------
+  // 아이폰은 키보드 위 ✓(키보드 내리기)와 키보드의 ✓(제출)가 둘 다 보여서 어디를 눌러야 할지 헷갈린다.
+  // 그래서 누를 것 없이: 맞으면 바로 정답, 칸을 다 채웠는데 틀렸으면 잠깐(AUTO_WRONG_MS) 멈췄을 때 "땡".
+  const AUTO_WRONG_MS = 500; // 글자를 조합하는 중에 틀렸다고 하지 않게 기다리는 시간 (짧게: 틀리면 곧바로 알린다)
+  let autoTimer = 0;
+  let autoAt = 0; // 저절로 정답이 된 때 (버릇처럼 누른 ✓ 를 흘려보내려고)
+  function autoSubmit(composing) {
+    clearTimeout(autoTimer);
+    if (!canPlay()) return;
+    const w = activeWord();
+    const typed = normalize(input.value);
+    if (!w || !typed || S.board.isSolved(w)) return;
+    const right = fullAnswer(w, typed) === w.word;
+    const filled = !placeTyped(w, [...typed]).next && [...typed].length <= w.len && !/[ㄱ-ㅣ]$/.test(typed);
+    if (!right && !filled) return;
+    if (isBattle() && frozenNow(S.me)) {
+      // 얼어 있으면 풀리자마자 다시 본다 (미리 쳐 둔 답)
+      autoTimer = setTimeout(() => autoSubmit(false), Math.max(50, S.me.freezeUntil - Date.now() + 30));
+      return;
+    }
+    if (right) {
+      // 조합 중인 글자가 비운 입력칸에 다시 들어오지 않게 조합을 먼저 끝낸다 (안드로이드 · PC)
+      if (composing) input.blur();
+      submitAnswer();
+      autoAt = Date.now();
+      if (composing) focusInput();
+      return;
+    }
+    autoTimer = setTimeout(() => {
+      if (activeWord() === w && normalize(input.value) === typed) submitAnswer();
+    }, AUTO_WRONG_MS);
+  }
+
   // ---------- 정답 입력 ----------
   function submitAnswer() {
+    clearTimeout(autoTimer);
     if (!canPlay()) return;
+    if (!normalize(input.value) && Date.now() - autoAt < 1500) return;
     if (blockedByFreeze()) return;
     if (isBattle() && battleExpired()) return;
-    const text = normalize(input.value);
+    let text = normalize(input.value);
     // 한글 입력기 때문에 Enter가 두 번 들어오는 경우를 막는다
     const now = Date.now();
     if (now - S.lastSubmit.at < 300 && (text === S.lastSubmit.text || !text)) return;
@@ -11945,6 +12107,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       toast("정답을 입력해 주세요");
       return;
     }
+    text = fullAnswer(w, text);
     if ([...text].length !== w.len) {
       Sound.play("erase");
       shakeInput();
@@ -11957,7 +12120,8 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       vibrate("wrong");
       shakeInput();
       animateCells(w.cells, "shake");
-      toast("땡! 다시 생각해 보세요", "var(--danger)");
+      animateCells(w.cells, "wrong-flash"); // 정답 때 칸이 튀듯, 틀리면 칸이 빨갛게 번쩍인다
+      toast("땡! 틀렸어요", "var(--danger)");
       input.select();
       return;
     }
@@ -12051,9 +12215,11 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
+      $("kbHintLeft").textContent = `${S.hintsLeft}개 남음`;
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "무제한";
     }
     renderClue();
     renderGrid();
@@ -12302,7 +12468,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     const b = S.board;
     // 고른 주제 단어만으로 판을 못 채워 빌려 온 단어는 숨기지 않고 표시한다
     $("clueDirectionLabel").innerHTML =
-      `${w.dir === "h" ? "가로" : "세로"} ${w.num}` +
+      `<span class="dir-arrow" aria-hidden="true">${w.dir === "h" ? "→" : "↓"}</span>${w.dir === "h" ? "가로" : "세로"} ${w.num}번` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `${w.len}글자`;
     $("clueText").textContent = w.clue;
@@ -12336,7 +12502,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     const awCells = aw ? aw.cells : [];
     const sk = selKey();
     // 입력 중인 글자를 판에 미리 보여준다
-    const typed = aw && !b.isSolved(aw) ? [...normalize(input.value)] : [];
+    const typed = aw && !b.isSolved(aw) ? placeTyped(aw, [...normalize(input.value)]) : { at: {} };
 
     for (let r = 0; r < b.size; r++) {
       for (let c = 0; c < b.size; c++) {
@@ -12357,10 +12523,11 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
         }
         let letter = b.letterAt(k);
         const idx = awCells.indexOf(k);
-        if (!letter && idx >= 0 && typed[idx]) {
-          letter = typed[idx];
+        if (typed.at[k]) {
+          letter = typed.at[k];
           cell.classList.add("preview");
         }
+        if (k === typed.next) cell.classList.add("caret"); // 다음에 써질 칸 (키보드가 올라와 있을 때만 깜빡인다)
         const text = document.createElement("span");
         text.textContent = letter;
         cell.appendChild(text);
@@ -12609,7 +12776,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   // opts.public = true면 빠른 대전 목록에 보이는 공개 방 (버튼 클릭으로 부르면 opts는 클릭 이벤트라 비공개)
   async function createRoom(opts) {
     const isPublic = !!(opts && opts.public === true);
-    const name = ensureValidNickname($("onlineName"), false);
+    const name = onlineNickname(() => createRoom(opts));
     if (!name) return;
     if (!(await connectRoom(makeRoomCode()))) return;
     ON.isHost = true;
@@ -12630,12 +12797,13 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
 
   async function joinRoom(code) {
     code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const name = ensureValidNickname($("onlineName"), false);
-    if (!name) return;
     if (code.length !== 5) {
-      toast("방 코드 5자리를 넣어 주세요");
+      toast("방 코드 5자리를 넣어 주세요", "var(--danger)");
+      $("joinCode").focus();
       return;
     }
+    const name = onlineNickname(() => joinRoom(code));
+    if (!name) return;
     if (!(await connectRoom(code))) return;
     ON.isHost = false;
     ON.hostId = null;
@@ -13863,7 +14031,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   let quickToken = 0;
   const quickCancelled = (t) => t !== quickToken || $("screenOnline").classList.contains("hidden") || ON.phase !== "idle";
   async function quickMatch() {
-    const name = ensureValidNickname($("onlineName"), false);
+    const name = onlineNickname(quickMatch);
     if (!name) return;
     const btn = $("quickMatchBtn");
     btn.disabled = true;
@@ -14219,20 +14387,44 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       renderGrid();
     }
   });
+  // 처음 몇 번은 무엇을 하면 되는지 알려 준다
+  document.addEventListener("bcw:keyboard", (e) => {
+    if (!e.detail.open || !canPlay()) return;
+    try {
+      const n = Number(localStorage.getItem("bcw_type_tip")) || 0;
+      if (n >= 3) return;
+      localStorage.setItem("bcw_type_tip", n + 1);
+    } catch (err) {
+      return; // 저장이 막힌 브라우저에서는 매번 뜨지 않게 아예 안 띄운다
+    }
+    toast("칸을 다 채우면 저절로 정답 처리돼요");
+  });
   input.addEventListener("compositionend", () => {
     if (!S.pendingSubmit) return;
     S.pendingSubmit = false;
     setTimeout(submitAnswer, 0);
   });
-  input.addEventListener("input", () => {
-    if (S.board) renderGrid();
+  input.addEventListener("input", (e) => {
+    if (!S.board) return;
+    renderGrid();
+    const w = activeWord();
+    if (w && !S.board.isSolved(w) && [...normalize(input.value)].length > w.len) toast(`${w.len}글자 단어예요`);
+    autoSubmit(e.isComposing);
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
+  // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
+  $("fullViewBtn").addEventListener("click", (e) => {
+    e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
+    Sound.play("select");
+    input.blur();
+    if (window.BCW_VP) BCW_VP.sync(); // 키보드가 다 내려가기를 기다리지 않고 바로 바꾼다
+  });
   $("emoteToggle").addEventListener("pointerdown", (e) => e.preventDefault());
   $("emoteToggle").addEventListener("click", () => toggleEmotePop());
   $("skipBtn").addEventListener("click", skipWord);
@@ -14399,11 +14591,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   const linkCode = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (linkCode.length === 5) {
     openOnline(linkCode);
-    if (Store.get("bcw_name", "").trim()) joinRoom(linkCode);
-    else {
-      toast("닉네임을 적고 '입장'을 눌러 주세요");
-      $("onlineName").focus();
-    }
+    joinRoom(linkCode); // 닉네임이 없으면 닉네임 창이 먼저 뜨고, 정하면 이어서 들어간다
   }
 
   // 테스트용: 내 컴퓨터에서 띄운 개발 서버(localhost)에서만 ?debug=1로 내부 상태를 열어 둔다.

@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261212a">
   <link rel="stylesheet" href="css/style.css?v=20261217c">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261217f">
+  <link rel="stylesheet" href="css/arcade.css?v=20261217k">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261211a" />
@@ -439,7 +439,9 @@ AI 대결</span>
         <span id="dirText">방향 전환</span>
       </button>
       <!-- 칠 때만 보인다: 키보드를 내리고 시간 · 점수 · 힌트 · 아이템이 있는 평소 화면으로 -->
-      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 전체 화면 보기"><span>전체</span><span>화면</span></button>
+      <!-- 칠 때만 보인다: 키보드를 내리지 않고 쓰는 힌트 -->
+      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트 사용</span><span id="kbHintLeft"></span></button>
+      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 · 아이템 보기"><span>점수·아이템</span><span>보기</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -554,6 +556,6 @@ AI 대결</span>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261217c"></script>
   <script src="js/avatars.js?v=20261211a"></script>
-  <script src="js/app.js?v=20261217f"></script>
+  <script src="js/app.js?v=20261217j"></script>
 </body>
 </html>
