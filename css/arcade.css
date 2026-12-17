@@ -3505,3 +3505,18 @@ body::after {
 :root:root:root body.kb-fit .full-view-btn span:first-child {
   font-size: 11.5px;
 }
+
+/* 칠 때 설명 줄: 버튼 글씨를 설명과 같은 글꼴 · 굵기로 통일 */
+:root:root:root body.kb-fit .kb-hint-btn,
+:root:root:root body.kb-fit .kb-hint-btn span,
+:root:root:root body.kb-fit .full-view-btn,
+:root:root:root body.kb-fit .full-view-btn span {
+  font-family: "Tossface", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+:root:root:root body.kb-fit #kbHintLeft,
+:root:root:root body.kb-fit .full-view-btn span:first-child {
+  font-size: 11.5px;
+}
