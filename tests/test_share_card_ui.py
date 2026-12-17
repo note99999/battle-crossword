@@ -138,6 +138,9 @@ def main():
     check("칠 때: 입력칸은 안 보여도 남아 있다 (없애면 키보드가 내려간다)", "opacity: 0;" in FIT and "#answerInput {\n  font-size: 16px;" in FIT and 'cell.classList.add("preview")' in APP)
     check("치는 글자는 모두 판에 쓴다 (공개된 글자가 있어도)", "placeTyped(aw, [...normalize(input.value)])" in APP and "if (typed.at[k]) {" in APP and "!letter && idx" not in APP)
     check("빈칸만 쳐도 정답으로 낸다", "text = fullAnswer(w, text);" in APP and APP.index("text = fullAnswer(w, text);") < APP.index("if ([...text].length !== w.len)"))
+    auto = APP[APP.index("function autoSubmit(composing) {"):APP.index("  function submitAnswer() {")]
+    check("다 채우면 저절로 제출: 맞으면 바로, 틀리면 잠깐 뒤", "if (right) {" in auto and "AUTO_WRONG_MS" in auto and "autoSubmit(e.isComposing);" in APP)
+    check("얼어 있으면 풀린 뒤에 제출", "S.me.freezeUntil - Date.now()" in auto)
     check("칠 때: 설명은 번호표 + 두 줄, 다음 칸이 깜빡인다", "text-wrap: balance;" in FIT and "background: var(--gold);" in FIT and "caret-blink" in FIT)
     check("코드로 입장: 방 만들기와 같은 초록 큰 버튼", 'type="submit">입장하기</button>' in INDEX and ".join-code-row #joinBtn" in ARC and "min-height: 54px;" in ARC)
     check("닉네임 없으면 큰 창에서 묻고 하던 일을 잇는다", all(x in APP for x in ("onlineNickname(() => createRoom(opts))", "onlineNickname(() => joinRoom(code))", "onlineNickname(quickMatch)")) and "#modal.name-ask" in ARC)
