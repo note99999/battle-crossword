@@ -3234,9 +3234,11 @@
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
+      $("kbHintLeft").textContent = `${S.hintsLeft}개 남음`;
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "쓰기";
     }
     renderClue();
     renderGrid();
@@ -5430,10 +5432,11 @@
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
   // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
   $("fullViewBtn").addEventListener("click", (e) => {
     e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게

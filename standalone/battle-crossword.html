@@ -3628,7 +3628,9 @@ AI 대결</span>
         <span id="dirText">방향 전환</span>
       </button>
       <!-- 칠 때만 보인다: 키보드를 내리고 시간 · 점수 · 힌트 · 아이템이 있는 평소 화면으로 -->
-      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 전체 화면 보기"><span>전체</span><span>화면</span></button>
+      <!-- 칠 때만 보인다: 키보드를 내리지 않고 쓰는 힌트 -->
+      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트</span><span id="kbHintLeft"></span></button>
+      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 · 아이템 보기"><span>점수</span><span>아이템</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -12213,9 +12215,11 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
+      $("kbHintLeft").textContent = `${S.hintsLeft}개 남음`;
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "쓰기";
     }
     renderClue();
     renderGrid();
@@ -14409,10 +14413,11 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
+  $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
   // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
   $("fullViewBtn").addEventListener("click", (e) => {
     e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
