@@ -3238,7 +3238,7 @@
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
-      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "쓰기";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "무제한";
     }
     renderClue();
     renderGrid();

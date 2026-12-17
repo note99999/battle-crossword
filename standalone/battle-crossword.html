@@ -3629,8 +3629,8 @@ AI 대결</span>
       </button>
       <!-- 칠 때만 보인다: 키보드를 내리고 시간 · 점수 · 힌트 · 아이템이 있는 평소 화면으로 -->
       <!-- 칠 때만 보인다: 키보드를 내리지 않고 쓰는 힌트 -->
-      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트</span><span id="kbHintLeft"></span></button>
-      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 · 아이템 보기"><span>점수</span><span>아이템</span></button>
+      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트 사용</span><span id="kbHintLeft"></span></button>
+      <button class="full-view-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 · 아이템 보기"><span>점수·아이템</span><span>보기</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -12219,7 +12219,7 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
-      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "쓰기";
+      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "무제한";
     }
     renderClue();
     renderGrid();
