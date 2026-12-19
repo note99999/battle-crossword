@@ -900,34 +900,51 @@
     }
     return `<button class="auth-btn auth-kakao" type="button" data-auth="${act}:kakao">${K_MARK}${text}</button>`;
   }
-  function authHtml() {
+  // 홈 명성 칸 아래 한 줄: 로그인 전에만 보인다 (로그인하면 사라지고, 계정 표시 · 로그아웃은 내 정보 창에 있다)
+  function authRowHtml() {
+    if (!authReady()) return "";
+    const linked = window.SB.getLinkedProviders ? window.SB.getLinkedProviders() : [];
+    if (linked.length) return "";
+    return `<span class="auth-row-note">로그인하면 폰을 바꿔도 그대로</span>
+      <button class="auth-mini auth-kakao" type="button" data-auth="login:kakao">${K_MARK}카카오</button>
+      <button class="auth-mini auth-google" type="button" data-auth="login:google">${G_MARK}Google</button>`;
+  }
+  // 내 정보 창의 계정 칸: 로그인 전이면 로그인 버튼, 로그인 후면 어느 계정인지 · 로그아웃
+  //  (그 계정에 이미 다른 폰 기록이 있으면 로그인 버튼이 "불러올까요?"를 묻는다 → 따로 "기록 불러오기" 링크를 두지 않는다)
+  function authAccountHtml() {
     if (!authReady()) return "";
     const linked = window.SB.getLinkedProviders ? window.SB.getLinkedProviders() : [];
     if (linked.length) {
-      // 기기에 저장된 계정이 있으면 어떤 계정으로 이어지는지만 깔끔히 보여 준다
       const badge = window.SB.getLinkedProviderLabel ? window.SB.getLinkedProviderLabel() : "카카오";
       const who = esc(window.SB.getLinkedName() || nickname());
       const onlyGoogle = linked.indexOf("kakao") < 0;
-      return `<div class="auth-linked">
+      return `<div class="sheet-label">계정</div>
+        <div class="auth-linked">
           <span class="auth-badge${onlyGoogle ? " is-google" : ""}"><i class="auth-dot" aria-hidden="true"></i>${badge} 연동됨</span>
           <span class="auth-who">${who} · 기록 저장 중</span>
           <button class="auth-logout" type="button" data-auth="logout">로그아웃</button>
         </div>`;
     }
-    return `<div class="auth-btns">
+    return `<div class="sheet-label">계정</div>
+      <div class="auth-btns">
         ${authProviderBtn("kakao", "login", "카카오 로그인")}
         ${authProviderBtn("google", "login", "Google 로그인")}
       </div>
-      <p class="auth-note">로그인하면 내 점수·전적이 계정에 저장돼요 (선택 · 폰을 바꿔도 그대로)</p>
-      <button class="auth-restore" type="button" data-auth="restore">다른 폰에서 로그인한 적 있다면 · 기록 불러오기</button>`;
+      <p class="auth-note">로그인하면 폰을 바꿔도 내 기록이 그대로예요</p>`;
   }
   function renderAuth() {
-    // 로그인 상자는 홈에만 둔다 (🏆 랭킹은 열면 바로 내 순위·목록이 보여야 한다)
     const el = $("kakaoAuthHome");
-    if (!el) return;
-    const html = authHtml();
-    el.innerHTML = html;
-    el.classList.toggle("hidden", !html);
+    if (el) {
+      const html = authRowHtml();
+      el.innerHTML = html;
+      el.classList.toggle("hidden", !html);
+    }
+    const acc = $("profileSheetAccount");
+    if (acc) {
+      const html = authAccountHtml();
+      acc.innerHTML = html;
+      acc.classList.toggle("hidden", !html);
+    }
   }
   function authFailText(res) {
     const code = (res && res.error) || "";
@@ -1236,6 +1253,9 @@
     const info = rankInfo(p);
     const av = avatarById(p.avatar);
     $("profileAvatar").innerHTML = av ? av.svg : "";
+    const rival = avatarById(p.avatar === "panda" ? "fox" : "panda");
+    if ($("homeArtSolo")) $("homeArtSolo").innerHTML = av ? av.svg : "";
+    if ($("homeArtDuo")) $("homeArtDuo").innerHTML = (av ? av.svg : "") + '<span class="duo-vs">VS</span>' + (rival ? rival.svg : "");
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
@@ -2903,8 +2923,12 @@
     $("dailyCta").textContent = started ? "이어 풀기 ▶" : "오늘 문제 풀기 ▶";
     $("dailyName").textContent = entry ? "✓ 오늘 퍼즐 완료" : "오늘의 퍼즐";
     card.classList.toggle("done", !!entry);
-    // 오늘 풀었으면 퍼즐 카드는 얇은 줄로 접고, 대전 카드 둘을 크게 키운다
-    $("homeModes").classList.toggle("daily-done", !!entry);
+    // 홈에서는 "혼자 하기" 버튼 안 한 줄로만 알린다: 안 풀었으면 노란 테두리 딱지, 풀었으면 글자만
+    const tag = $("homeDailyTag");
+    if (tag) {
+      tag.textContent = entry ? (streak > 1 ? `오늘의 퍼즐 완료 · ${streak}일 연속` : "오늘의 퍼즐 완료") : started ? "오늘의 퍼즐 이어 풀기 ▶" : "오늘의 퍼즐 도전 ▶";
+      tag.classList.toggle("done", !!entry);
+    }
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
     badge.classList.toggle("hidden", streak < 1);
@@ -5164,25 +5188,24 @@
   }
 
   // ---------- 이벤트 연결 ----------
-  // 홈: 큰 카드 (오늘의 퍼즐 · 싱글 모드 → 선택 화면, 온라인 대전 → 온라인 대전 화면)
+  // 홈: 큰 버튼 둘 (혼자 하기 → 선택 화면, 같이 하기 → 온라인 대전 화면)
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
-      const home = card.dataset.home;
-      if (home === "single") openSingleMenu();
-      else if (home === "daily") {
-        startDaily();
-        if (S.daily) focusAtStart();
-      } else openOnline();
+      if (card.dataset.home === "single") openSingleMenu();
+      else openOnline();
     })
   );
 
-  // 싱글 모드 선택: 타임어택은 바로, AI 대결은 CPU 배틀 대기실로
+  // 혼자 하기 선택: 오늘의 퍼즐 · 타임어택은 바로, AI 대결은 CPU 배틀 대기실로
   document.querySelectorAll("#screenSingle .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
       const mode = card.dataset.smode;
-      if (mode === "race") {
+      if (card.dataset.home === "daily") {
+        startDaily();
+        if (S.daily) focusAtStart();
+      } else if (mode === "race") {
         startSingleRace();
         focusAtStart();
       } else if (MODES[mode]) {
@@ -5191,6 +5214,25 @@
     })
   );
   $("singleBack").addEventListener("click", goHome);
+  // 홈 명성 칸을 누르면 명성이 무엇인지 알려 준다 (서버 계산식과 같은 설명)
+  $("fameBtn").addEventListener("click", () => {
+    Sound.play("select");
+    const info = rankInfo(readProfile());
+    openModal({
+      icon: "",
+      title: "내 명성",
+      desc:
+        `지금 <b>${esc(info.rank)}</b> · 명성 <b>${info.pts.toLocaleString()}</b>` +
+        (info.next === null ? "" : `<br>다음 ${esc(RANKS[info.idx + 1])}까지 ${info.need.toLocaleString()}`),
+      bodyHtml: `<ul class="fame-help">
+          <li>게임을 할수록 명성이 쌓이고 계급이 올라요</li>
+          <li>한 판 명성 = 점수 + 클리어 × 100 + 이기면 300</li>
+          <li>오늘의 퍼즐은 하루 한 번 100</li>
+          <li>랭킹은 명성이 높은 순서예요</li>
+        </ul>`,
+      primary: { label: "닫기", onClick: closeModal },
+    });
+  });
 
   $("meBarBtn").addEventListener("click", () => {
     Sound.play("select");
@@ -5258,7 +5300,6 @@
   });
   $("inviteBtn").addEventListener("click", invite);
   $("kakaoInviteBtn").addEventListener("click", inviteKakao);
-  $("homeShareBtn").addEventListener("click", shareHome);
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
