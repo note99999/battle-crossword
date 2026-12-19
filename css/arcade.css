@@ -3846,3 +3846,29 @@ body::after {
 :root:root:root .sheet-account .auth-linked {
   margin: 0 0 4px;
 }
+/* 낮은 화면(작은 폰): 버튼을 조금 낮춰 명성 칸과 로그인 줄이 한 화면에 들어오게 */
+@media (max-height: 700px) {
+  :root:root:root #homeModes.home-duo {
+    gap: 12px;
+    margin-top: 4px;
+  }
+  :root:root:root .home-duo .duo-card {
+    min-height: 124px;
+    padding: 10px 14px;
+  }
+  :root:root:root .duo-art {
+    width: 96px;
+    height: 96px;
+  }
+  :root:root:root .duo-art svg {
+    width: 66px;
+    height: 66px;
+  }
+  :root:root:root .duo-art.two svg {
+    width: 45px;
+    height: 45px;
+  }
+  :root:root:root .home-duo .duo-txt .mode-name {
+    font-size: 27px;
+  }
+}
