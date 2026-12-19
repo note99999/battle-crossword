@@ -1,4 +1,5 @@
 """캐릭터 아바타 8종을 픽셀 그림(24×24)으로 짠다: 동물 후드를 쓴 꼬마 (머리 크게 · 눈 반짝).
+색은 빨(무) 주(여우) 노(병아리) 초(개구리) 파(토끼) 남(고양이) 보(배추) + 판다(흰색).
 
     python3 tools/gen_avatars.py            # js/avatars.js 를 다시 쓴다
     python3 tools/gen_avatars.py --preview out.png   # 확대 미리보기 PNG (Pillow 필요)
@@ -99,9 +100,9 @@ def outline(g):
 
 # ---------- 캐릭터 ----------
 def baechu():
-    # 연두빛 배추 속 (개구리와 헷갈리지 않게 옅게) + 진초록 겉잎
-    G, GD, GL = "#c9f08c", "#79c34a", "#f1fdd0"
-    LEAF, VEIN = "#3fa64a", "#b8ec86"
+    # 보라 양배추 (무지개 색 가운데 보라) + 진보라 겉잎
+    G, GD, GL = "#c9a6f7", "#8a5bd6", "#efe2ff"
+    LEAF, VEIN = "#7a3fd0", "#d9c2ff"
 
     def ears(g):
         # 머리 위 겉잎 세 장 (가운데 잎에 잎맥)
@@ -118,7 +119,8 @@ def baechu():
 
 
 def mu():
-    W, WD, WL = "#f4f7fb", "#c5cfdd", "#ffffff"
+    # 빨간 무 (무청은 초록 그대로)
+    W, WD, WL = "#f25555", "#b62626", "#ffb0b0"
     L, LD = "#4ccb5a", "#238a3a"
 
     def ears(g):
@@ -129,7 +131,7 @@ def mu():
         px(g, [(12, 0), (12, 1), (8, 1), (16, 1)], "#8ee07a")
 
     def extra(g):
-        px(g, [(3, 13), (20, 13), (4, 17), (19, 17)], "#f2a7c3")
+        px(g, [(3, 13), (20, 13), (4, 17), (19, 17)], "#ffb0b0")
 
     return kid(W, WD, WL, ears, extra)
 
@@ -164,7 +166,8 @@ def chick():
 
 
 def rabbit():
-    W, WD, WL, P = "#f8f4ff", "#cfc5e6", "#ffffff", "#ffb3cf"
+    # 하늘색 토끼 (남보라 고양이와 멀리 떨어지게 밝게)
+    W, WD, WL, P = "#7fd0ff", "#3a9be6", "#dcf3ff", "#ffb3cf"
 
     def ears(g):
         # 긴 귀 (안쪽 분홍)
@@ -176,8 +179,8 @@ def rabbit():
 
 
 def cat():
-    # 회색 줄무늬 고양이 (여우와 헷갈리지 않게)
-    O, OD, OL, ST = "#aab3c6", "#6f7a94", "#dfe4ee", "#5a6480"
+    # 남보라 줄무늬 고양이 (남색 배경에 묻히지 않게 한 톤 밝게)
+    O, OD, OL, ST = "#6a5fe6", "#3f36ad", "#b3adfa", "#2e2787"
 
     def ears(g):
         # 세모 귀 (안쪽 분홍)
