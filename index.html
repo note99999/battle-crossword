@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261212a">
   <link rel="stylesheet" href="css/style.css?v=20261217c">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261217m">
+  <link rel="stylesheet" href="css/arcade.css?v=20261219a">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261211a" />
@@ -66,50 +66,43 @@
     <div class="hero">
       <div class="hero-ribbon">실시간 십자말 대전</div>
       <h1 class="hero-title">가로세로 낱말배틀</h1>
-      <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 온라인 대전 | 싱글 모드 (반반) -->
-    <div class="mode-grid home-2btn" id="homeModes">
-      <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#fbb82b">
-        <!-- 오늘 판 모양 미리보기 (글자는 안 보임 · 푼 단어 칸만 칠해짐) -->
-        <span class="daily-mini" id="dailyMini" aria-hidden="true"></span>
-        <span class="daily-body">
-          <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-          <span class="daily-theme" id="dailyTheme">모두 같은 문제</span>
-          <span class="mode-desc" id="dailyDesc">하루 한 판</span>
-          <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+    <!-- 홈: 큰 버튼 둘 — 혼자 하기(오늘의 퍼즐 · 타임어택 · AI) / 같이 하기(온라인 대전).
+         오늘의 퍼즐 카드는 "혼자 하기" 화면 안에 있고, 홈에서는 혼자 하기 버튼 안 한 줄(#homeDailyTag)로만 알린다 -->
+    <div class="home-duo" id="homeModes">
+      <button class="mode-card duo-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
+        <span class="duo-art" id="homeArtSolo" aria-hidden="true"></span>
+        <span class="duo-txt">
+          <span class="mode-name">혼자 하기</span>
+          <span class="duo-daily" id="homeDailyTag">오늘의 퍼즐 도전 ▶</span>
+          <span class="mode-desc">3분 타임어택 · AI 대결</span>
         </span>
-        <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card online-card" data-home="online" type="button" style="--mc:#1fc488">
-        <span class="mode-name">온라인 대전</span>
-        <span class="mode-desc">빠른 대전 · 친구 방
+      <button class="mode-card duo-card online-card" data-home="online" type="button" style="--mc:#1fc488">
+        <span class="duo-art two" id="homeArtDuo" aria-hidden="true"></span>
+        <span class="duo-txt">
+          <span class="mode-name">같이 하기</span>
+          <span class="mode-desc">빠른 대전 · 친구와 대전
 최대 4명</span>
-      </button>
-      <button class="mode-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
-        <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">3분 타임어택
-AI 대결</span>
+        </span>
       </button>
     </div>
 
-    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지 -->
+    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지. 누르면 명성 설명 창.
+         로그인 전에는 그 아래 한 줄로 로그인(카카오 · Google)을 권한다 — 로그인하면 그 줄만 사라진다 -->
     <div class="profile-card">
-      <div class="rank-line-top">
-        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
-        <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
-      </div>
-      <div class="rank-track"><i id="rankBar"></i></div>
+      <button class="fame-btn" id="fameBtn" type="button" aria-label="내 명성 · 계급 설명 보기">
+        <span class="rank-line-top">
+          <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
+          <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
+        </span>
+        <span class="rank-track"><i id="rankBar"></i></span>
+      </button>
+      <div class="auth-row hidden" id="kakaoAuthHome"></div>
     </div>
 
     <div class="record" id="homeRecord"></div>
-
-    <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
-    <div class="auth-box hidden" id="kakaoAuthHome"></div>
-
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 친구 초대하기</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -136,6 +129,8 @@ AI 대결</span>
       <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
       <p class="sheet-saved" id="profileSaved" role="status" aria-live="polite">닉네임 · 캐릭터는 바꾸면 바로 저장돼요</p>
       <div class="sheet-stats" id="profileSheetStats"></div>
+      <!-- 계정: 로그인 전이면 로그인 버튼, 로그인 후면 연동 표시 · 로그아웃 -->
+      <div class="sheet-account hidden" id="profileSheetAccount"></div>
       <button class="primary-btn" id="profileSheetDone" type="button">완료</button>
     </div>
   </div>
@@ -173,7 +168,7 @@ AI 대결</span>
   <section class="screen hidden" id="screenSingle">
     <header class="bar">
       <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
-      <h2>싱글 모드</h2>
+      <h2>혼자 하기</h2>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -182,6 +177,18 @@ AI 대결</span>
     </header>
 
     <div class="mode-grid">
+      <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
+      <button class="mode-card wide daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#fbb82b">
+        <!-- 오늘 판 모양 미리보기 (글자는 안 보임 · 푼 단어 칸만 칠해짐) -->
+        <span class="daily-mini" id="dailyMini" aria-hidden="true"></span>
+        <span class="daily-body">
+          <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
+          <span class="daily-theme" id="dailyTheme">모두 같은 문제</span>
+          <span class="mode-desc" id="dailyDesc">하루 한 판</span>
+          <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+        </span>
+        <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
+      </button>
       <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
         <span class="mode-name">3분 타임어택</span>
         <span class="mode-desc">3분 안에 몇 판까지 깰 수 있을까</span>
@@ -563,6 +570,6 @@ AI 대결</span>
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261217c"></script>
   <script src="js/avatars.js?v=20261211a"></script>
-  <script src="js/app.js?v=20261217n"></script>
+  <script src="js/app.js?v=20261219a"></script>
 </body>
 </html>

@@ -149,7 +149,7 @@ def main():
     check("자랑 글 주소는 ?daily", lines[-1].endswith("/?daily"), lines[-1])
 
     # ---------- 화면 연결 ----------
-    check("홈에 오늘의 퍼즐 카드", 'data-home="daily"' in INDEX and 'id="dailyCard"' in INDEX and 'id="dailyStreak"' in INDEX)
+    check("혼자 하기 화면에 오늘의 퍼즐 카드 · 홈에는 한 줄 알림", 'data-home="daily"' in INDEX and 'id="dailyCard"' in INDEX and 'id="dailyStreak"' in INDEX and INDEX.index('id="screenSingle"') < INDEX.index('id="dailyCard"') and 'id="homeDailyTag"' in INDEX)
     check("게임 화면에 오늘의 퍼즐 HUD", all(f'id="{i}"' in INDEX for i in ("dailyHud", "dailyTimer", "dailySolved", "dailyHints")))
     check("홈 카드 누르면 startDaily", 'home === "daily"' in APP and "startDaily();" in APP)
     check("?daily 링크로 들어오면 바로 오늘의 퍼즐", "/[?&]daily(=|&|$)/.test(location.search)" in APP)

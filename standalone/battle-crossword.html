@@ -3255,50 +3255,43 @@ body.kb-open {
     <div class="hero">
       <div class="hero-ribbon">실시간 십자말 대전</div>
       <h1 class="hero-title">가로세로 낱말배틀</h1>
-      <p class="hero-sub">사전 뜻풀이를 보고 단어를 직접 입력하세요.<br>누구보다 먼저 맞혀서 점수를 가져가세요!</p>
     </div>
 
-    <!-- 홈: 오늘의 퍼즐(크게, 오늘 풀면 얇은 줄로 접힘) → 온라인 대전 | 싱글 모드 (반반) -->
-    <div class="mode-grid home-2btn" id="homeModes">
-      <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
-      <button class="mode-card mode-card-big daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#fbb82b">
-        <!-- 오늘 판 모양 미리보기 (글자는 안 보임 · 푼 단어 칸만 칠해짐) -->
-        <span class="daily-mini" id="dailyMini" aria-hidden="true"></span>
-        <span class="daily-body">
-          <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
-          <span class="daily-theme" id="dailyTheme">모두 같은 문제</span>
-          <span class="mode-desc" id="dailyDesc">하루 한 판</span>
-          <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+    <!-- 홈: 큰 버튼 둘 — 혼자 하기(오늘의 퍼즐 · 타임어택 · AI) / 같이 하기(온라인 대전).
+         오늘의 퍼즐 카드는 "혼자 하기" 화면 안에 있고, 홈에서는 혼자 하기 버튼 안 한 줄(#homeDailyTag)로만 알린다 -->
+    <div class="home-duo" id="homeModes">
+      <button class="mode-card duo-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
+        <span class="duo-art" id="homeArtSolo" aria-hidden="true"></span>
+        <span class="duo-txt">
+          <span class="mode-name">혼자 하기</span>
+          <span class="duo-daily" id="homeDailyTag">오늘의 퍼즐 도전 ▶</span>
+          <span class="mode-desc">3분 타임어택 · AI 대결</span>
         </span>
-        <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
       </button>
-      <button class="mode-card online-card" data-home="online" type="button" style="--mc:#1fc488">
-        <span class="mode-name">온라인 대전</span>
-        <span class="mode-desc">빠른 대전 · 친구 방
+      <button class="mode-card duo-card online-card" data-home="online" type="button" style="--mc:#1fc488">
+        <span class="duo-art two" id="homeArtDuo" aria-hidden="true"></span>
+        <span class="duo-txt">
+          <span class="mode-name">같이 하기</span>
+          <span class="mode-desc">빠른 대전 · 친구와 대전
 최대 4명</span>
-      </button>
-      <button class="mode-card single-card" data-home="single" type="button" style="--mc:#8b5cf6">
-        <span class="mode-name">싱글 모드</span>
-        <span class="mode-desc">3분 타임어택
-AI 대결</span>
+        </span>
       </button>
     </div>
 
-    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지 -->
+    <!-- 내 계급: 명성(계급 점수)과 다음 계급까지. 누르면 명성 설명 창.
+         로그인 전에는 그 아래 한 줄로 로그인(카카오 · Google)을 권한다 — 로그인하면 그 줄만 사라진다 -->
     <div class="profile-card">
-      <div class="rank-line-top">
-        <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
-        <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
-      </div>
-      <div class="rank-track"><i id="rankBar"></i></div>
+      <button class="fame-btn" id="fameBtn" type="button" aria-label="내 명성 · 계급 설명 보기">
+        <span class="rank-line-top">
+          <span class="rank-label"><span class="rank-badge" id="profileRank" data-rank="새싹">새싹</span> <span class="rank-total" id="profileTotal">명성 0</span></span>
+          <span class="rank-next" id="profileRankNext">다음 입문까지 명성 1,000</span>
+        </span>
+        <span class="rank-track"><i id="rankBar"></i></span>
+      </button>
+      <div class="auth-row hidden" id="kakaoAuthHome"></div>
     </div>
 
     <div class="record" id="homeRecord"></div>
-
-    <!-- 선택 로그인(카카오 · Google): 안 해도 그냥 놀 수 있고, 하면 폰을 바꿔도 내 기록이 남는다 -->
-    <div class="auth-box hidden" id="kakaoAuthHome"></div>
-
-    <button class="kakao-share-btn home-secondary" id="homeShareBtn" type="button"><span class="kakao-ico" aria-hidden="true"></span>카톡으로 친구 초대하기</button>
 
     <!-- 풋터: 가이드 · 개인정보처리방침 (스토어 심사·광고 심사용 문서) -->
     <footer class="home-footer">
@@ -3325,6 +3318,8 @@ AI 대결</span>
       <div class="avatar-strip" id="avatarStrip" aria-label="캐릭터 고르기"></div>
       <p class="sheet-saved" id="profileSaved" role="status" aria-live="polite">닉네임 · 캐릭터는 바꾸면 바로 저장돼요</p>
       <div class="sheet-stats" id="profileSheetStats"></div>
+      <!-- 계정: 로그인 전이면 로그인 버튼, 로그인 후면 연동 표시 · 로그아웃 -->
+      <div class="sheet-account hidden" id="profileSheetAccount"></div>
       <button class="primary-btn" id="profileSheetDone" type="button">완료</button>
     </div>
   </div>
@@ -3362,7 +3357,7 @@ AI 대결</span>
   <section class="screen hidden" id="screenSingle">
     <header class="bar">
       <button class="icon-btn" id="singleBack" type="button" aria-label="홈으로">←</button>
-      <h2>싱글 모드</h2>
+      <h2>혼자 하기</h2>
       <div class="sound-group">
         <button class="icon-btn bgm-toggle" type="button" aria-label="배경음악 켜고 끄기" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/></svg></button>
         <button class="icon-btn sound-toggle" type="button" aria-label="소리 켜고 끄기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
@@ -3371,6 +3366,18 @@ AI 대결</span>
     </header>
 
     <div class="mode-grid">
+      <!-- 오늘의 퍼즐: 한국 날짜마다 모두 같은 판 하나, 하루 한 번 -->
+      <button class="mode-card wide daily-card" data-home="daily" id="dailyCard" type="button" style="--mc:#fbb82b">
+        <!-- 오늘 판 모양 미리보기 (글자는 안 보임 · 푼 단어 칸만 칠해짐) -->
+        <span class="daily-mini" id="dailyMini" aria-hidden="true"></span>
+        <span class="daily-body">
+          <span class="mode-name" id="dailyName">오늘의 퍼즐</span>
+          <span class="daily-theme" id="dailyTheme">모두 같은 문제</span>
+          <span class="mode-desc" id="dailyDesc">하루 한 판</span>
+          <span class="mode-cta" id="dailyCta" aria-hidden="true">오늘 문제 풀기 ▶</span>
+        </span>
+        <span class="daily-streak hidden" id="dailyStreak">1일 연속</span>
+      </button>
       <button class="mode-card wide" data-smode="race" type="button" style="--mc:#10b981">
         <span class="mode-name">3분 타임어택</span>
         <span class="mode-desc">3분 안에 몇 판까지 깰 수 있을까</span>
@@ -9888,34 +9895,51 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     }
     return `<button class="auth-btn auth-kakao" type="button" data-auth="${act}:kakao">${K_MARK}${text}</button>`;
   }
-  function authHtml() {
+  // 홈 명성 칸 아래 한 줄: 로그인 전에만 보인다 (로그인하면 사라지고, 계정 표시 · 로그아웃은 내 정보 창에 있다)
+  function authRowHtml() {
+    if (!authReady()) return "";
+    const linked = window.SB.getLinkedProviders ? window.SB.getLinkedProviders() : [];
+    if (linked.length) return "";
+    return `<span class="auth-row-note">로그인하면 폰을 바꿔도 그대로</span>
+      <button class="auth-mini auth-kakao" type="button" data-auth="login:kakao">${K_MARK}카카오</button>
+      <button class="auth-mini auth-google" type="button" data-auth="login:google">${G_MARK}Google</button>`;
+  }
+  // 내 정보 창의 계정 칸: 로그인 전이면 로그인 버튼, 로그인 후면 어느 계정인지 · 로그아웃
+  //  (그 계정에 이미 다른 폰 기록이 있으면 로그인 버튼이 "불러올까요?"를 묻는다 → 따로 "기록 불러오기" 링크를 두지 않는다)
+  function authAccountHtml() {
     if (!authReady()) return "";
     const linked = window.SB.getLinkedProviders ? window.SB.getLinkedProviders() : [];
     if (linked.length) {
-      // 기기에 저장된 계정이 있으면 어떤 계정으로 이어지는지만 깔끔히 보여 준다
       const badge = window.SB.getLinkedProviderLabel ? window.SB.getLinkedProviderLabel() : "카카오";
       const who = esc(window.SB.getLinkedName() || nickname());
       const onlyGoogle = linked.indexOf("kakao") < 0;
-      return `<div class="auth-linked">
+      return `<div class="sheet-label">계정</div>
+        <div class="auth-linked">
           <span class="auth-badge${onlyGoogle ? " is-google" : ""}"><i class="auth-dot" aria-hidden="true"></i>${badge} 연동됨</span>
           <span class="auth-who">${who} · 기록 저장 중</span>
           <button class="auth-logout" type="button" data-auth="logout">로그아웃</button>
         </div>`;
     }
-    return `<div class="auth-btns">
+    return `<div class="sheet-label">계정</div>
+      <div class="auth-btns">
         ${authProviderBtn("kakao", "login", "카카오 로그인")}
         ${authProviderBtn("google", "login", "Google 로그인")}
       </div>
-      <p class="auth-note">로그인하면 내 점수·전적이 계정에 저장돼요 (선택 · 폰을 바꿔도 그대로)</p>
-      <button class="auth-restore" type="button" data-auth="restore">다른 폰에서 로그인한 적 있다면 · 기록 불러오기</button>`;
+      <p class="auth-note">로그인하면 폰을 바꿔도 내 기록이 그대로예요</p>`;
   }
   function renderAuth() {
-    // 로그인 상자는 홈에만 둔다 (🏆 랭킹은 열면 바로 내 순위·목록이 보여야 한다)
     const el = $("kakaoAuthHome");
-    if (!el) return;
-    const html = authHtml();
-    el.innerHTML = html;
-    el.classList.toggle("hidden", !html);
+    if (el) {
+      const html = authRowHtml();
+      el.innerHTML = html;
+      el.classList.toggle("hidden", !html);
+    }
+    const acc = $("profileSheetAccount");
+    if (acc) {
+      const html = authAccountHtml();
+      acc.innerHTML = html;
+      acc.classList.toggle("hidden", !html);
+    }
   }
   function authFailText(res) {
     const code = (res && res.error) || "";
@@ -10224,6 +10248,9 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     const info = rankInfo(p);
     const av = avatarById(p.avatar);
     $("profileAvatar").innerHTML = av ? av.svg : "";
+    const rival = avatarById(p.avatar === "panda" ? "fox" : "panda");
+    if ($("homeArtSolo")) $("homeArtSolo").innerHTML = av ? av.svg : "";
+    if ($("homeArtDuo")) $("homeArtDuo").innerHTML = (av ? av.svg : "") + '<span class="duo-vs">VS</span>' + (rival ? rival.svg : "");
     $("profileRank").textContent = info.rank;
     $("profileRank").dataset.rank = info.rank;
     $("profileName").textContent = nickname();
@@ -11891,8 +11918,12 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     $("dailyCta").textContent = started ? "이어 풀기 ▶" : "오늘 문제 풀기 ▶";
     $("dailyName").textContent = entry ? "✓ 오늘 퍼즐 완료" : "오늘의 퍼즐";
     card.classList.toggle("done", !!entry);
-    // 오늘 풀었으면 퍼즐 카드는 얇은 줄로 접고, 대전 카드 둘을 크게 키운다
-    $("homeModes").classList.toggle("daily-done", !!entry);
+    // 홈에서는 "혼자 하기" 버튼 안 한 줄로만 알린다: 안 풀었으면 노란 테두리 딱지, 풀었으면 글자만
+    const tag = $("homeDailyTag");
+    if (tag) {
+      tag.textContent = entry ? (streak > 1 ? `오늘의 퍼즐 완료 · ${streak}일 연속` : "오늘의 퍼즐 완료") : started ? "오늘의 퍼즐 이어 풀기 ▶" : "오늘의 퍼즐 도전 ▶";
+      tag.classList.toggle("done", !!entry);
+    }
     const badge = $("dailyStreak");
     badge.textContent = `${streak}일 연속`;
     badge.classList.toggle("hidden", streak < 1);
@@ -14152,25 +14183,24 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   }
 
   // ---------- 이벤트 연결 ----------
-  // 홈: 큰 카드 (오늘의 퍼즐 · 싱글 모드 → 선택 화면, 온라인 대전 → 온라인 대전 화면)
+  // 홈: 큰 버튼 둘 (혼자 하기 → 선택 화면, 같이 하기 → 온라인 대전 화면)
   document.querySelectorAll("#screenHome .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
-      const home = card.dataset.home;
-      if (home === "single") openSingleMenu();
-      else if (home === "daily") {
-        startDaily();
-        if (S.daily) focusAtStart();
-      } else openOnline();
+      if (card.dataset.home === "single") openSingleMenu();
+      else openOnline();
     })
   );
 
-  // 싱글 모드 선택: 타임어택은 바로, AI 대결은 CPU 배틀 대기실로
+  // 혼자 하기 선택: 오늘의 퍼즐 · 타임어택은 바로, AI 대결은 CPU 배틀 대기실로
   document.querySelectorAll("#screenSingle .mode-card").forEach((card) =>
     card.addEventListener("click", () => {
       Sound.play("select");
       const mode = card.dataset.smode;
-      if (mode === "race") {
+      if (card.dataset.home === "daily") {
+        startDaily();
+        if (S.daily) focusAtStart();
+      } else if (mode === "race") {
         startSingleRace();
         focusAtStart();
       } else if (MODES[mode]) {
@@ -14179,6 +14209,25 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     })
   );
   $("singleBack").addEventListener("click", goHome);
+  // 홈 명성 칸을 누르면 명성이 무엇인지 알려 준다 (서버 계산식과 같은 설명)
+  $("fameBtn").addEventListener("click", () => {
+    Sound.play("select");
+    const info = rankInfo(readProfile());
+    openModal({
+      icon: "",
+      title: "내 명성",
+      desc:
+        `지금 <b>${esc(info.rank)}</b> · 명성 <b>${info.pts.toLocaleString()}</b>` +
+        (info.next === null ? "" : `<br>다음 ${esc(RANKS[info.idx + 1])}까지 ${info.need.toLocaleString()}`),
+      bodyHtml: `<ul class="fame-help">
+          <li>게임을 할수록 명성이 쌓이고 계급이 올라요</li>
+          <li>한 판 명성 = 점수 + 클리어 × 100 + 이기면 300</li>
+          <li>오늘의 퍼즐은 하루 한 번 100</li>
+          <li>랭킹은 명성이 높은 순서예요</li>
+        </ul>`,
+      primary: { label: "닫기", onClick: closeModal },
+    });
+  });
 
   $("meBarBtn").addEventListener("click", () => {
     Sound.play("select");
@@ -14246,7 +14295,6 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
   });
   $("inviteBtn").addEventListener("click", invite);
   $("kakaoInviteBtn").addEventListener("click", inviteKakao);
-  $("homeShareBtn").addEventListener("click", shareHome);
   $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
