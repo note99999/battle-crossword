@@ -5300,7 +5300,6 @@
   });
   $("inviteBtn").addEventListener("click", invite);
   $("kakaoInviteBtn").addEventListener("click", inviteKakao);
-  $("entryShareBtn").addEventListener("click", shareHome);
   // 🏆 랭킹
   $("rankBtn").addEventListener("click", openRanking);
   // 선택 로그인 버튼(카카오 · Google): 홈 · 불러오기 선택 창이 같은 마크업을 쓴다

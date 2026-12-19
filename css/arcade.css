@@ -3872,3 +3872,39 @@ body::after {
     font-size: 27px;
   }
 }
+/* 혼자 하기 화면의 오늘의 퍼즐 카드: 판 그림 옆 글자는 가운데 정렬 */
+:root:root:root #screenSingle .daily-card .daily-body {
+  align-items: center;
+  text-align: center;
+}
+:root:root:root #screenSingle .daily-card :is(.mode-name, .mode-desc) {
+  text-align: center;
+}
+/* 홈 혼자 하기 버튼의 오늘의 퍼즐 한 줄도 아래 설명과 같은 도트 글꼴 */
+:root:root:root .duo-daily {
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+:root:root:root .duo-daily.done {
+  font-size: 12px;
+}
+/* 1:1 점수판 가운데: "1라운드"는 타이머 빨간 칸 안의 글자 한 줄 (테두리 · 바탕 없음, 숫자에 안 겹침) */
+:root:root:root .vs-mid .battle-rounds .race-pill {
+  border: 0;
+  background: none;
+  /* 묶음 규칙(:is 안의 가장 센 선택자 기준)이 테두리를 다시 그려서 !important */
+  box-shadow: none !important;
+  padding: 0 4px;
+  min-height: 0;
+  line-height: 1.2;
+  color: #ffe1e1;
+}
+:root:root:root .vs-mid .timer {
+  padding-bottom: 20px;
+}
+:root:root:root .vs-mid .battle-rounds {
+  margin-top: -18px;
+}
