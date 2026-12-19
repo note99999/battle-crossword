@@ -3891,3 +3891,20 @@ body::after {
 :root:root:root .duo-daily.done {
   font-size: 12px;
 }
+/* 1:1 점수판 가운데: "1라운드"는 타이머 빨간 칸 안의 글자 한 줄 (테두리 · 바탕 없음, 숫자에 안 겹침) */
+:root:root:root .vs-mid .battle-rounds .race-pill {
+  border: 0;
+  background: none;
+  /* 묶음 규칙(:is 안의 가장 센 선택자 기준)이 테두리를 다시 그려서 !important */
+  box-shadow: none !important;
+  padding: 0 4px;
+  min-height: 0;
+  line-height: 1.2;
+  color: #ffe1e1;
+}
+:root:root:root .vs-mid .timer {
+  padding-bottom: 20px;
+}
+:root:root:root .vs-mid .battle-rounds {
+  margin-top: -18px;
+}
