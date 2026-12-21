@@ -14502,7 +14502,11 @@ window.BCW_AVATAR_PIX = {"baechu":{"rows":[".....aaa.abbbba.aaa.....","....abbba
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
-  $("kbHintBtn").addEventListener("click", useHint); // 칠 때 화면의 힌트: 키보드는 그대로
+  // 칠 때 화면의 힌트: 키보드는 그대로. 버튼이 설명 칸 안에 있어서, 설명 칸을 누른 것(방향 전환)으로 번지지 않게 막는다
+  $("kbHintBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    useHint();
+  });
   $("kbStripDir").addEventListener("pointerdown", (e) => e.preventDefault());
   $("kbStripDir").addEventListener("click", (e) => { e.stopPropagation(); toggleDirection(); });
   // 얇은 줄의 시간: 지금 보이는 타이머(배틀 · 3분 타임어택 · 오늘의 퍼즐)를 그대로 따라 쓴다
