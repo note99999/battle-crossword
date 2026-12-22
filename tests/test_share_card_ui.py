@@ -142,6 +142,12 @@ def main():
     check("다 채우면 저절로 제출: 맞으면 바로, 틀리면 잠깐 뒤", "if (right) {" in auto and 'verdict === "wait" ? AUTO_WRONG_MS : AUTO_WRONG_FAST_MS' in auto and "autoSubmit(e.isComposing);" in APP)
     check("칠 때: 힌트 버튼은 방향을 바꾸지 않는다", all(x in APP[APP.index('$("kbHintBtn").addEventListener("click"'):][:120] for x in ("e.stopPropagation();", "useHint();")))
     check("칠 때: 전체 화면 버튼은 키보드만 내린다", 'id="fullViewBtn"' in INDEX and all(x in APP[APP.index('$("fullViewBtn").addEventListener'):][:220] for x in ("e.stopPropagation();", "input.blur();")) and ".full-view-btn {\n  display: none;" in ARC)
+    check("칠 때: 낱말 넘기기 버튼은 키보드를 그대로 둔다", all(x in INDEX for x in ('id="kbPrevBtn"', 'id="kbNextBtn"')) and '"kbHintBtn", "kbPrevBtn", "kbNextBtn"].forEach((id) =>' in APP and '$("kbPrevBtn").addEventListener("click", prevWord);' in APP and "moveToNextOpenWord(activeWord(), -1)" in APP)
+    check("칠 때: 전체 뜻풀이 버튼은 방향을 바꾸지 않는다", 'id="kbListBtn"' in INDEX and all(x in APP[APP.index('$("kbListBtn").addEventListener("click"'):][:120] for x in ("e.stopPropagation();", "openClueSheet();")))
+    sheet = APP[APP.index("function openClueSheet() {"):APP.index("  let drawerOpen = true;")]
+    check("전체 뜻풀이 창: 낱말을 누르면 닫히고 그 낱말로 간다", 'id="clueSheet"' in INDEX and all(x in sheet for x in ("input.blur();", "closeClueSheet(false);", "changeWord(() => selectWordStart(w));", "esc(w.clue)", "esc(wordPattern(w))")) and ".clue-sheet {\n  position: fixed;" in ARC)
+    check("전체 뜻풀이 창: 화면을 바꾸거나 판이 멈추면 닫힌다", '$("clueSheet").classList.add("hidden");' in APP[APP.index("function showScreen(name) {"):][:260] and "if (!playable) closeClueSheet(false);" in APP and '$("clueSheet").classList.toggle("inked", inked);' in APP)
+    check("칠 때: 아이템 줄은 배틀에서 아이템을 들고 있을 때만", 'id="kbItems"' in INDEX and '[$("itemBar"), $("kbItems")].forEach((el) => {' in APP and '$("kbItems").classList.toggle("hidden", !(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.length > 0));' in APP and "body.kb-fit .kb-items:not(.hidden) {" in ARC and ".kb-items {\n  display: none;" in ARC)
     check("얼어 있으면 풀린 뒤에 제출", "S.me.freezeUntil - Date.now()" in auto)
     check("칠 때: 설명은 번호표 + 두 줄, 다음 칸이 깜빡인다", "text-wrap: balance;" in FIT and "background: var(--gold);" in FIT and "caret-blink" in FIT)
     check("코드로 입장: 방 만들기와 같은 초록 큰 버튼", 'type="submit">입장하기</button>' in INDEX and ".join-code-row #joinBtn" in ARC and "min-height: 54px;" in ARC)
