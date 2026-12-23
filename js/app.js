@@ -15,10 +15,10 @@
   // (예전엔 1단어마다 + 2콤보마다 줘서 3단어 만에 4칸이 다 찼다)
   const ITEM_SLOTS = 4;
   const ITEMS = {
-    hint: { icon: "💡", label: "힌트 +1", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
-    x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
-    ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
-    freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
+    hint: { icon: "💡", label: "힌트 +1", short: "힌트", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
+    x2: { icon: "⚡", label: "점수 2배", short: "2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
+    ink: { icon: "🦑", label: "먹물", short: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
+    freeze: { icon: "❄️", label: "얼리기", short: "얼음", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
   };
   const ITEM_KINDS = Object.keys(ITEMS);
 
@@ -452,6 +452,7 @@
   function showScreen(name) {
     $("profileSheet").classList.add("hidden");
     $("soundSheet").classList.add("hidden");
+    $("clueSheet").classList.add("hidden");
     ["Home", "Single", "Lobby", "Online", "Game"].forEach((n) => {
       const el = $("screen" + n);
       el.classList.toggle("hidden", n !== name);
@@ -2965,11 +2966,13 @@
     S.dir = w.dir;
   }
 
-  function moveToNextOpenWord(fromWord) {
+  // step 1 = 다음 낱말, -1 = 이전 낱말 (안 푼 낱말만 돈다)
+  function moveToNextOpenWord(fromWord, step = 1) {
     const list = S.board.ordered;
-    const start = fromWord ? list.indexOf(fromWord) : -1;
+    const found = fromWord ? list.indexOf(fromWord) : -1;
+    const start = found < 0 && step < 0 ? 0 : found;
     for (let n = 1; n <= list.length; n++) {
-      const w = list[(start + n) % list.length];
+      const w = list[(((start + n * step) % list.length) + list.length) % list.length];
       if (!S.board.isSolved(w)) {
         selectWordStart(w);
         return true;
@@ -3035,6 +3038,12 @@
     if (!canPlay()) return;
     if (blockedByFreeze()) return;
     changeWord(() => moveToNextOpenWord(activeWord()));
+  }
+
+  function prevWord() {
+    if (!canPlay()) return;
+    if (blockedByFreeze()) return;
+    changeWord(() => moveToNextOpenWord(activeWord(), -1));
   }
 
   function focusInput() {
@@ -3315,6 +3324,13 @@
   // ---------- 그리기 ----------
   function renderAll() {
     if (!S.board) return;
+    // 칠 때 화면의 아이템 칸: 배틀에서 아이템을 들고 있을 때만 얇은 줄 왼쪽 절반을 쓴다 (줄을 늘리지 않는다).
+    // 그동안 알림은 줄의 오른쪽 절반에만 떠서 아이템을 가리지 않는다 (body.kb-items-on)
+    const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.length > 0);
+    $("kbItems").classList.toggle("hidden", !holding);
+    $("kbStrip").classList.toggle("has-items", holding);
+    document.body.classList.toggle("kb-items-on", holding);
+    $("fullViewBtn").innerHTML = isBattle() || (S.singleRace && S.singleRace.active) ? "점수<span> 보기</span>" : "키보드 내리기";
     if (isBattle()) {
       renderScoreboard();
       $("emoteToggle").classList.toggle("hidden", !isOnline());
@@ -3335,6 +3351,8 @@
     renderGrid();
     renderClueList();
     const playable = canPlay();
+    if (!playable) closeClueSheet(false);
+    renderClueSheet();
     $("answerSection").classList.toggle("disabled", !playable);
     input.disabled = !playable;
   }
@@ -3512,46 +3530,48 @@
     S.bump.clear();
   }
 
-  // 내 아이템 칸 (4개). 누르면 바로 사용
-  let itemBarSig = "";
+  // 내 아이템 칸 (4개). 누르면 바로 사용.
+  // 평소 화면(#itemBar)과 칠 때 화면(#kbItems) 두 곳에 똑같이 그린다: 칠 때는 키보드를 내리지 않고 쓴다
   function renderItemBar() {
-    const el = $("itemBar");
-    if (!el) return;
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
     // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
     const sig = mine.join("|");
-    if (sig === itemBarSig && (mine.length === 0 ? el.querySelector(".item-bar-empty-hint") : el.childElementCount === ITEM_SLOTS)) return;
-    itemBarSig = sig;
-    el.innerHTML = "";
-    if (!mine.length) {
-      const hint = document.createElement("div");
-      hint.className = "item-bar-empty-hint";
-      hint.textContent = "연속 정답 시 아이템 획득 (최대 4칸)";
-      el.appendChild(hint);
-      return;
-    }
-    for (let i = 0; i < ITEM_SLOTS; i++) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const kind = mine[i];
-      if (!kind) {
-        btn.className = "item-slot empty";
-        btn.disabled = true;
-        btn.setAttribute("aria-label", "빈 아이템 칸");
-        btn.innerHTML = '<span class="it-icon">·</span>';
-      } else {
-        const item = ITEMS[kind];
-        btn.className = "item-slot";
-        btn.style.setProperty("--ic", item.color);
-        btn.title = `${item.label} — ${item.desc}`;
-        btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
-        btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span>`;
-        // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-        btn.addEventListener("pointerdown", (e) => e.preventDefault());
-        btn.addEventListener("click", () => useItemAt(i));
+    [$("itemBar"), $("kbItems")].forEach((el) => {
+      if (!el) return;
+      const filled = mine.length === 0 ? el.querySelector(".item-bar-empty-hint") : el.childElementCount === ITEM_SLOTS;
+      if (el.dataset.sig === sig && filled) return;
+      el.dataset.sig = sig;
+      el.innerHTML = "";
+      if (!mine.length) {
+        const hint = document.createElement("div");
+        hint.className = "item-bar-empty-hint";
+        hint.textContent = "연속 정답 시 아이템 획득 (최대 4칸)";
+        el.appendChild(hint);
+        return;
       }
-      el.appendChild(btn);
-    }
+      for (let i = 0; i < ITEM_SLOTS; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const kind = mine[i];
+        if (!kind) {
+          btn.className = "item-slot empty";
+          btn.disabled = true;
+          btn.setAttribute("aria-label", "빈 아이템 칸");
+          btn.innerHTML = '<span class="it-icon">·</span>';
+        } else {
+          const item = ITEMS[kind];
+          btn.className = "item-slot";
+          btn.style.setProperty("--ic", item.color);
+          btn.title = `${item.label} — ${item.desc}`;
+          btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
+          btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span><span class="it-short">${item.short}</span>`;
+          // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
+          btn.addEventListener("pointerdown", (e) => e.preventDefault());
+          btn.addEventListener("click", () => useItemAt(i));
+        }
+        el.appendChild(btn);
+      }
+    });
   }
 
   // 내 화면의 아이템 효과 (먹물 가림, 입력 얼음)
@@ -3560,6 +3580,7 @@
     const inked = now < ((S.me && S.me.inkUntil) || 0);
     const frozen = now < ((S.me && S.me.freezeUntil) || 0);
     $("clueBanner").classList.toggle("inked", inked);
+    $("clueSheet").classList.toggle("inked", inked);
     const wrap = $("grid").parentElement;
     if (wrap) wrap.classList.toggle("inked", inked);
     $("answerSection").classList.toggle("frozen", frozen);
@@ -3585,7 +3606,7 @@
     $("kbStripInfo").textContent = `${w.dir === "h" ? "→ 가로" : "↓ 세로"} · ${w.len}글자`;
     const cross = b.wordsAt(selKey()).find((x) => x.dir !== w.dir);
     $("kbStripDir").classList.toggle("hidden", !cross);
-    if (cross) $("kbStripDir").textContent = cross.dir === "h" ? "⇄ 가로로 바꾸기" : "⇄ 세로로 바꾸기";
+    if (cross) $("kbStripDir").innerHTML = cross.dir === "h" ? "⇄<span> 가로로</span>" : "⇄<span> 세로로</span>";
     $("clueText").textContent = w.clue;
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
     
@@ -3700,6 +3721,74 @@
       });
       (w.dir === "h" ? across : down).appendChild(item);
     });
+  }
+
+  // ---------- 전체 뜻풀이 크게 보기 ----------
+  // 판 아래 목록은 스크롤해야 보이고 칠 때는 아예 가려진다. 그래서 한 줄에 하나씩 크게 보는 창을 따로 둔다.
+  // 낱말을 누르면 창이 닫히고 그 칸에서 바로 친다
+  let sheetFromTyping = false; // 칠 때 화면에서 열었으면 닫을 때 키보드를 다시 올린다
+  function clueSheetOpen() {
+    return !$("clueSheet").classList.contains("hidden");
+  }
+
+  function openClueSheet() {
+    if (!S.board || S.modalOpen || clueSheetOpen()) return;
+    sheetFromTyping = document.activeElement === input;
+    Sound.play("select");
+    $("clueSheet").classList.remove("hidden");
+    renderClueSheet();
+    input.blur(); // 키보드를 내려 목록에 자리를 준다
+    if (window.BCW_VP) BCW_VP.sync();
+    const now = $("clueSheetBody").querySelector(".active");
+    if (now) now.scrollIntoView({ block: "center" });
+  }
+
+  function closeClueSheet(back) {
+    if (!clueSheetOpen()) return;
+    $("clueSheet").classList.add("hidden");
+    if (back && sheetFromTyping) focusInput();
+  }
+
+  // 낱말의 지금 모습: 아는 글자는 그대로, 모르는 칸은 ○ (예: 전○○○)
+  function wordPattern(w) {
+    return w.cells.map((k) => (S.board.isKnown(k) ? S.board.letterAt(k) : "○")).join("");
+  }
+
+  function renderClueSheet() {
+    if (!clueSheetOpen()) return;
+    const b = S.board;
+    const aw = activeWord();
+    const body = $("clueSheetBody");
+    const keep = body.scrollTop;
+    body.innerHTML = "";
+    const left = b.ordered.filter((w) => !b.isSolved(w)).length;
+    $("clueSheetLeft").textContent = left ? `남은 낱말 ${left}개` : "모두 풀었어요";
+    [["h", "가로"], ["v", "세로"]].forEach(([dir, label]) => {
+      const words = b.ordered.filter((w) => w.dir === dir);
+      if (!words.length) return;
+      const head = document.createElement("h3");
+      head.className = "clue-sheet-dir";
+      head.textContent = `${dir === "h" ? "→" : "↓"} ${label}`;
+      body.appendChild(head);
+      words.forEach((w) => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "clue-sheet-row";
+        if (aw === w) row.classList.add("active");
+        if (b.isSolved(w)) row.classList.add("solved");
+        row.innerHTML =
+          `<b class="cs-num">${w.num}</b>` +
+          `<span class="cs-clue">${esc(w.clue)}</span>` +
+          `<span class="cs-meta"><i class="cs-pat">${esc(wordPattern(w))}</i>${w.len}글자</span>`;
+        row.addEventListener("click", () => {
+          if (S.modalOpen) return;
+          closeClueSheet(false);
+          changeWord(() => selectWordStart(w));
+        });
+        body.appendChild(row);
+      });
+    });
+    body.scrollTop = keep;
   }
 
   let drawerOpen = true;
@@ -5544,7 +5633,7 @@
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn", "kbPrevBtn", "kbNextBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
@@ -5578,6 +5667,16 @@
   $("emoteToggle").addEventListener("pointerdown", (e) => e.preventDefault());
   $("emoteToggle").addEventListener("click", () => toggleEmotePop());
   $("skipBtn").addEventListener("click", skipWord);
+  // 칠 때 화면: 키보드를 내리지 않고 낱말을 하나씩 넘겨 본다
+  $("kbPrevBtn").addEventListener("click", prevWord);
+  $("kbNextBtn").addEventListener("click", skipWord);
+  // 전체 뜻풀이 크게 보기. 칠 때 버튼은 설명 칸 안에 있어서, 설명 칸을 누른 것(방향 전환)으로 번지지 않게 막는다
+  $("kbListBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openClueSheet();
+  });
+  $("listBtn").addEventListener("click", openClueSheet);
+  $("clueSheetClose").addEventListener("click", () => closeClueSheet(true));
   $("resetBtn").addEventListener("click", newSinglePuzzle);
 
   // 싱글 자유 모드 ↔ 3분 타임어택
@@ -5615,6 +5714,11 @@
         e.preventDefault();
         closeRanking();
       }
+      return;
+    }
+    if (clueSheetOpen() && e.key === "Escape") {
+      e.preventDefault();
+      closeClueSheet(true);
       return;
     }
     if (S.modalOpen) {
@@ -5660,6 +5764,10 @@
     }
     if (!$("emotePop").classList.contains("hidden")) {
       $("emotePop").classList.add("hidden");
+      return;
+    }
+    if (clueSheetOpen()) {
+      closeClueSheet(true);
       return;
     }
     if (!$("screenGame").classList.contains("hidden")) {
