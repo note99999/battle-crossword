@@ -15,7 +15,7 @@
   // (예전엔 1단어마다 + 2콤보마다 줘서 3단어 만에 4칸이 다 찼다)
   const ITEM_SLOTS = 4;
   const ITEMS = {
-    hint: { icon: "💡", label: "힌트 +1", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
+    hint: { icon: "💡", label: "힌트", desc: "누르면 글자 하나를 바로 열어요", color: "#f59e0b", self: true },
     x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
     ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
     freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
@@ -1860,16 +1860,8 @@
     const by = playerById(byId);
     if (!item || !by) return false;
 
-    if (kind === "hint") {
-      if (by.id !== S.me.id) return true; // 남의 힌트 충전은 내 화면과 상관없다
-      S.hintsLeft += 1;
-      Sound.play("hint");
-      vibrate("hint");
-      toast("힌트 1번 충전!", by.color);
-      renderAll();
-      focusInput();
-      return true;
-    }
+    // 힌트 아이템은 쓴 사람 화면에서만 글자를 연다 (useHintItem). 남이 쓴 것은 내 화면과 상관없다
+    if (kind === "hint") return true;
     if (kind === "x2") {
       by.doubleNext = true;
       Sound.play("item");
@@ -1913,6 +1905,11 @@
     const kind = items[i];
     if (!kind) return;
     const item = ITEMS[kind];
+    // 힌트 아이템도 다른 아이템처럼 누르면 바로 효과가 난다: 글자 하나를 연다 (횟수를 늘리는 것이 아니다, 사용자 확정 2026-12-23)
+    if (kind === "hint") {
+      useHintItem(i);
+      return;
+    }
     if (item.self) {
       items.splice(i, 1);
       applyItem(kind, S.me.id, null);
@@ -3285,29 +3282,33 @@
     return isBattle() || !!(S.singleRace && S.singleRace.active);
   }
 
-  function useHint() {
-    if (!canPlay()) return;
-    if (blockedByFreeze()) return;
+  // 들고 있는 힌트 아이템 수. 칠 때 화면에서는 따로 보여 주지 않고 힌트 개수에 합친다
+  function heldHintItems() {
+    if (!isBattle() || !S.me || !Array.isArray(S.me.items)) return 0;
+    return S.me.items.filter((k) => k === "hint").length;
+  }
+
+  // 힌트로 열 칸을 고른다. 못 쓰는 상황이면 이유를 알리고 null
+  function hintTarget() {
+    if (!canPlay()) return null;
+    if (blockedByFreeze()) return null;
     const b = S.board;
     const w = activeWord();
     if (!w || b.isSolved(w)) {
       toast("힌트를 쓸 단어를 먼저 골라 주세요");
-      return;
+      return null;
     }
     const target = w.cells.find((k) => !b.isKnown(k));
     if (!target) {
       toast("글자가 모두 보여요. 입력해 보세요!");
       focusInput();
-      return;
+      return null;
     }
-    if (hintsLimited() && S.hintsLeft <= 0) {
-      Sound.play("wrong");
-      toast("힌트를 모두 사용했어요");
-      focusInput();
-      return;
-    }
-    b.hinted.add(target);
-    if (hintsLimited()) S.hintsLeft--;
+    return target;
+  }
+
+  function revealHint(target) {
+    S.board.hinted.add(target);
     Sound.play("hint");
     saveSingle();
     renderAll();
@@ -3315,11 +3316,42 @@
     focusInput();
   }
 
+  // 힌트 버튼: 남은 힌트를 하나 쓴다. 0개인데 힌트 아이템이 있으면 그 아이템을 쓴다
+  function useHint() {
+    const target = hintTarget();
+    if (!target) return;
+    if (hintsLimited() && S.hintsLeft <= 0) {
+      if (heldHintItems()) {
+        useHintItem();
+        return;
+      }
+      Sound.play("wrong");
+      toast("힌트를 모두 사용했어요");
+      focusInput();
+      return;
+    }
+    if (hintsLimited()) S.hintsLeft--;
+    revealHint(target);
+  }
+
+  // 힌트 아이템: 누르면 바로 글자 하나를 연다 (남은 힌트 횟수는 그대로). 열 글자가 없으면 아이템을 쓰지 않는다
+  function useHintItem(i) {
+    if (!isBattle() || !S.running || S.modalOpen) return;
+    const items = (S.me && S.me.items) || [];
+    const at = Number.isInteger(i) && items[i] === "hint" ? i : items.indexOf("hint");
+    if (at < 0) return;
+    const target = hintTarget();
+    if (!target) return;
+    items.splice(at, 1);
+    sendItemMessage("hint", null);
+    revealHint(target);
+  }
+
   // ---------- 그리기 ----------
   function renderAll() {
     if (!S.board) return;
     // 칠 때 화면: 배틀에서 들고 있는 아이템을 설명 오른쪽에 그림 버튼으로 보여 준다 (힌트 버튼 왼쪽)
-    const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.length > 0);
+    const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.some((k) => k !== "hint"));
     $("kbItems").classList.toggle("hidden", !holding);
     if (isBattle()) {
       renderScoreboard();
@@ -3331,8 +3363,9 @@
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
-      $("kbHintLeft").textContent = `x${S.hintsLeft}`;
-      $("kbHintBtn").classList.toggle("empty", S.hintsLeft <= 0);
+      // 칠 때 화면: 힌트 버튼은 하나뿐이다. 들고 있는 힌트 아이템까지 합친 개수를 쓴다 (사용자 확정 2026-12-23)
+      $("kbHintLeft").textContent = `x${S.hintsLeft + heldHintItems()}`;
+      $("kbHintBtn").classList.toggle("empty", S.hintsLeft + heldHintItems() <= 0);
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
@@ -3572,9 +3605,11 @@
     }
     // 칠 때 화면(#kbItems): 같은 아이템은 한 칸에 모으고 개수를 x2 처럼 쓴다 (칸을 늘리지 않는다, 사용자 확정 2026-12-23).
     // 누르면 그 종류 중 맨 앞 것을 쓴다. 키보드는 그대로다 (그림만 보이게 하는 것은 CSS)
+    // 힌트 아이템은 여기에 그리지 않는다: 힌트 버튼의 개수에 합쳐져 있다 (힌트 칸이 둘로 보이지 않게)
     const kb = $("kbItems");
     const groups = [];
     mine.forEach((kind, i) => {
+      if (kind === "hint") return;
       const g = groups.find((x) => x.kind === kind);
       if (g) g.count += 1;
       else groups.push({ kind, index: i, count: 1 });
@@ -5675,7 +5710,9 @@
   // 칠 때 화면의 힌트: 키보드는 그대로. 버튼이 설명 칸 안에 있어서, 설명 칸을 누른 것(방향 전환)으로 번지지 않게 막는다
   $("kbHintBtn").addEventListener("click", (e) => {
     e.stopPropagation();
-    useHint();
+    // 힌트 아이템을 들고 있으면 그것부터 쓴다 (아이템 칸이 먼저 빈다). 없으면 남은 힌트
+    if (heldHintItems()) useHintItem();
+    else useHint();
   });
   // 칠 때 화면의 아이템 버튼도 설명 칸 안에 있다: 누른 것이 설명 칸(방향 전환)으로 번지지 않게 막는다
   $("kbItems").addEventListener("click", (e) => e.stopPropagation());
