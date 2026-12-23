@@ -3861,12 +3861,49 @@ body::after {
 
 /* ============================================================
    칠 때 화면의 그림 버튼 (2026-12-23 사용자 확정)
-   - 설명 한 칸만 둔다. 설명 오른쪽에 [들고 있는 아이템 …][힌트] 를 그림으로만 둔다 (글씨 버튼은 자리를 많이 먹는다)
-   - 힌트: 전구 + x2 (남은 개수). 아이템: 평소 화면 아이템 칸과 같은 그림. "힌트 +1" 아이템은 전구 + "+1" 로 힌트 버튼과 구분한다
+   - 설명 한 칸만 둔다. 설명 오른쪽에 [들고 있는 아이템 …][힌트][전체 화면] 을 그림으로만 둔다 (글씨 버튼은 자리를 많이 먹는다)
+   - 힌트: 전구 + x2 (남은 개수). 아이템: 평소 화면 아이템 칸과 같은 그림.
+     "힌트 +1" 아이템은 전구를 쓰지 않고 초록 "+1" + "힌트" 로 쓴다 (전구가 둘이면 힌트 칸이 중복으로 보인다, 사용자 의견)
+   - 맨 오른쪽 전체 화면 버튼: 키보드를 내리고 평소 화면으로 돌아간다
    - 전체 뜻풀이 창은 평소 화면의 버튼으로만 연다
    ============================================================ */
-.kb-items {
+.kb-items,
+.kb-full-btn {
   display: none;
+}
+
+:root:root:root body.kb-fit .kb-full-btn {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 34px;
+  margin: 0 0 0 2px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: inset 0 2px 0 0 #ffffff, inset 0 -4px 0 0 #b9c4dd;
+  color: var(--ink);
+  font-family: var(--pixel);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:root:root:root body.kb-fit .kb-full-btn:active {
+  background: #dfe6f5;
+}
+
+:root:root:root body.kb-fit .kb-full-ico {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 :root:root:root body.kb-fit .kb-hint-btn {
@@ -3935,9 +3972,25 @@ body::after {
   height: 20px;
 }
 
-:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-icon .px-ico {
-  width: 18px;
-  height: 18px;
+/* "힌트 +1" 아이템: 전구 대신 초록 "+1" 과 "힌트" (힌트 버튼과 헷갈리지 않게) */
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-icon {
+  display: none;
+}
+
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"]::before {
+  content: "+1";
+  color: #12803a;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 17px;
+}
+
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"]::after {
+  content: "힌트";
+  color: var(--gt);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 12px;
 }
 
 /* 좁은 폰: 그림 버튼을 조금 더 좁게 (설명 자리를 덜 먹게) */
@@ -3952,16 +4005,12 @@ body::after {
   }
 
   :root:root:root body.kb-fit .kb-hint-btn {
-    width: 34px;
+    width: 33px;
   }
-}
 
-:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"]::after {
-  content: "+1";
-  color: var(--gt);
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 13px;
+  :root:root:root body.kb-fit .kb-full-btn {
+    width: 30px;
+  }
 }
 
 /* 전체 뜻풀이 창: 화면 가득, 한 줄에 하나씩 */

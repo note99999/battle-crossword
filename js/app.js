@@ -5661,6 +5661,13 @@
   // 칠 때 화면의 아이템 버튼도 설명 칸 안에 있다: 누른 것이 설명 칸(방향 전환)으로 번지지 않게 막는다
   $("kbItems").addEventListener("click", (e) => e.stopPropagation());
   $("kbHintIco").innerHTML = pixIcon("hint");
+  // 전체 화면: 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
+  $("fullViewBtn").addEventListener("click", (e) => {
+    e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
+    Sound.play("select");
+    input.blur();
+    if (window.BCW_VP) BCW_VP.sync(); // 키보드가 다 내려가기를 기다리지 않고 바로 바꾼다
+  });
   // 칠 때 알림은 설명 칸 바로 아래에 얇게 뜬다. 설명이 세 줄이 되어도 가리지 않게 설명 칸 높이를 CSS 에 알려 준다
   if (window.ResizeObserver) {
     const banner = $("clueBanner");

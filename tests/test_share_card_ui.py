@@ -141,7 +141,9 @@ def main():
     auto = APP[APP.index("function autoSubmit(composing) {"):APP.index("  function submitAnswer() {")]
     check("다 채우면 저절로 제출: 맞으면 바로, 틀리면 잠깐 뒤", "if (right) {" in auto and 'verdict === "wait" ? AUTO_WRONG_MS : AUTO_WRONG_FAST_MS' in auto and "autoSubmit(e.isComposing);" in APP)
     check("칠 때: 힌트 버튼은 방향을 바꾸지 않는다", all(x in APP[APP.index('$("kbHintBtn").addEventListener("click"'):][:120] for x in ("e.stopPropagation();", "useHint();")))
-    check("칠 때: 설명 한 칸만 둔다 (얇은 줄 · 넘기기 · 점수 보기 · 전체 뜻풀이 버튼 없음)", all(x not in INDEX for x in ('id="kbStrip"', 'id="fullViewBtn"', 'id="kbPrevBtn"', 'id="kbNextBtn"', 'id="kbListBtn"')) and all(x not in APP for x in ("kbStrip", "fullViewBtn", "kbPrevBtn", "kbListBtn")) and "kb-strip" not in ARC)
+    check("칠 때: 설명 한 칸만 둔다 (얇은 줄 · 넘기기 · 전체 뜻풀이 버튼 없음)", all(x not in INDEX for x in ('id="kbStrip"', 'id="kbPrevBtn"', 'id="kbNextBtn"', 'id="kbListBtn"')) and all(x not in APP for x in ("kbStrip", "kbPrevBtn", "kbListBtn")) and "kb-strip" not in ARC)
+    check("칠 때: 맨 오른쪽 전체 화면 버튼은 키보드만 내린다", INDEX.index('id="kbHintBtn"') < INDEX.index('id="fullViewBtn"') < INDEX.index("<!-- 정답 입력 -->") and all(x in APP[APP.index('$("fullViewBtn").addEventListener'):][:260] for x in ("e.stopPropagation();", "input.blur();")) and ".kb-items,\n.kb-full-btn {\n  display: none;" in ARC)
+    check("칠 때: 힌트 +1 아이템은 전구를 쓰지 않는다 (힌트 버튼과 중복으로 보이지 않게)", 'body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-icon {\n  display: none;' in ARC and 'content: "+1";' in ARC and 'content: "힌트";' in ARC)
     check("칠 때: 힌트는 전구 그림 + 남은 개수(x2)", 'id="kbHintIco"' in INDEX and '$("kbHintIco").innerHTML = pixIcon("hint");' in APP and '$("kbHintLeft").textContent = `x${S.hintsLeft}`;' in APP and "개 남음`" not in APP)
     sheet = APP[APP.index("function openClueSheet() {"):APP.index("  let drawerOpen = true;")]
     check("전체 뜻풀이 창: 낱말을 누르면 닫히고 그 낱말로 간다", 'id="clueSheet"' in INDEX and all(x in sheet for x in ("input.blur();", "closeClueSheet(false);", "changeWord(() => selectWordStart(w));", "esc(w.clue)", "esc(wordPattern(w))")) and ".clue-sheet {\n  position: fixed;" in ARC)

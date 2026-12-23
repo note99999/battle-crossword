@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261212a">
   <link rel="stylesheet" href="css/style.css?v=20261217c">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261223b">
+  <link rel="stylesheet" href="css/arcade.css?v=20261223c">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261211a" />
@@ -444,9 +444,11 @@
       <button class="dir-toggle-btn" id="dirBtn" type="button">
         <span id="dirText">방향 전환</span>
       </button>
-      <!-- 칠 때만 보인다 (설명 오른쪽, 그림 버튼): 배틀에서 들고 있는 아이템 + 힌트. 키보드를 내리지 않고 쓴다 -->
+      <!-- 칠 때만 보인다 (설명 오른쪽, 그림 버튼): 배틀에서 들고 있는 아이템 + 힌트 + 전체 화면. 아이템과 힌트는 키보드를 내리지 않고 쓴다 -->
       <div class="kb-items hidden" id="kbItems" aria-label="내 아이템"></div>
       <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span class="kb-hint-ico" id="kbHintIco"></span><span id="kbHintLeft"></span></button>
+      <!-- 맨 오른쪽: 키보드를 내리고 평소 화면(시간 · 점수 · 아이템 · 뜻풀이)으로 돌아간다 -->
+      <button class="kb-full-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 전체 화면 보기"><svg class="kb-full-ico" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z"/></svg><span>전체</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -572,6 +574,6 @@
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261217c"></script>
   <script src="js/avatars.js?v=20261219a"></script>
-  <script src="js/app.js?v=20261223b"></script>
+  <script src="js/app.js?v=20261223c"></script>
 </body>
 </html>
