@@ -3522,70 +3522,20 @@ body::after {
 }
 
 /* =========================================================
-   칠 때 화면의 얇은 줄 (설명 바로 아래): 방향 · 글자 수 / 방향 바꾸기 / 남은 시간
-   알림도 이 줄 자리에 뜬다 (판 아랫줄을 가리지 않게)
+   칠 때 화면의 알림: 설명 칸 바로 아래 나무 테두리 위에 얇게 한 줄 (설명은 안 가리고, 판 첫 줄은 위쪽 5px 만 덮는다)
+   설명 칸 높이는 app.js 가 --kb-clue-h 로 알려 준다 (세 줄 설명일 때도 맞게)
+   얇은 줄(방향 · 글자 수 / 넘기기 / 점수 보기 / 시간)은 2026-12-23 에 뺐다: 판을 줄이지 않는다
    ========================================================= */
-.kb-strip {
-  display: none;
-}
-
-:root:root:root body.kb-fit .kb-strip {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-  margin: 2px 0 0;
-  padding: 0 8px;
-  background: #0d1b4d;
-  box-shadow: 0 0 0 2px #3d7bf2;
-  color: #cfdcff;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 24px;
-  white-space: nowrap;
-}
-
-:root:root:root body.kb-fit .kb-strip-info {
-  flex: none;
-}
-
-:root:root:root body.kb-fit .kb-strip-dir {
-  flex: none;
-  height: 20px;
-  margin: 0;
-  padding: 0 8px;
-  border: none;
-  border-radius: 0;
-  background: #2f6bea;
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 800;
-  line-height: 20px;
-  cursor: pointer;
-}
-
-:root:root:root body.kb-fit .kb-strip-time {
-  margin-left: auto;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-:root:root:root body.kb-fit .kb-strip-time.urgent {
-  color: #ff6b6b;
-}
-
-/* 알림: 얇은 줄 위에 같은 높이로 덮는다 */
 :root:root:root body.kb-fit .toast {
-  top: calc(env(safe-area-inset-top) + 3px + 40px + 2px);
+  top: calc(env(safe-area-inset-top) + 3px + var(--kb-clue-h, 40px) - 1px);
   left: 12px;
   right: 12px;
   max-width: none;
-  height: 24px;
+  height: 17px;
   padding: 0 10px 0 24px;
   transform: none;
-  font-size: 12px;
-  line-height: 24px;
+  font-size: 11px;
+  line-height: 13px;
   text-align: center;
 }
 
@@ -3910,162 +3860,108 @@ body::after {
 }
 
 /* ============================================================
-   낱말 넘기기 · 전체 뜻풀이 크게 보기 · 칠 때 화면의 아이템 줄 (2026-12-22)
-   - 판 아래 뜻풀이 목록은 스크롤해야 보이고 칠 때는 아예 가려져서 잘 안 보게 된다.
-     그래서 (1) 얇은 줄에서 낱말을 하나씩 넘겨 보고 (2) "전체 뜻풀이"를 누르면 한 줄에 하나씩 크게 뜬다.
-   - 배틀에서는 아이템을 쓰려고 키보드를 내릴 필요가 없게 판 위에 아이템 줄을 둔다.
+   칠 때 화면의 그림 버튼 (2026-12-23 사용자 확정)
+   - 설명 한 칸만 둔다. 설명 오른쪽에 [들고 있는 아이템 …][힌트] 를 그림으로만 둔다 (글씨 버튼은 자리를 많이 먹는다)
+   - 힌트: 전구 + x2 (남은 개수). 아이템: 평소 화면 아이템 칸과 같은 그림. "힌트 +1" 아이템은 전구 + "+1" 로 힌트 버튼과 구분한다
+   - 전체 뜻풀이 창은 평소 화면의 버튼으로만 연다
    ============================================================ */
 .kb-items {
   display: none;
 }
 
-/* 얇은 줄: [‹ 이전][다음 ›] → 가로 · 5글자 [⇄ 세로로] …… [점수 보기] 2:49 */
-:root:root:root body.kb-fit .kb-strip {
-  gap: 6px;
-  height: 30px;
-  padding: 0 6px 0 2px;
-  line-height: 30px;
-}
-
-:root:root:root body.kb-fit :is(.kb-strip-nav, .kb-strip-view, .kb-strip-dir) {
-  flex: none;
-  height: 26px;
-  margin: 0;
-  padding: 0 8px;
-  border: none;
-  border-radius: 0;
-  background: #2f6bea;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 26px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-:root:root:root body.kb-fit .kb-strip-nav {
-  min-width: 30px;
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: inset 0 -3px 0 0 #b9c4dd;
-}
-
-:root:root:root body.kb-fit .kb-strip-nav:active {
-  background: #dfe6f5;
-}
-
-:root:root:root body.kb-fit .kb-strip-info {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-:root:root:root body.kb-fit .kb-strip-view {
-  margin-left: auto;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px #6f93e8;
-  color: #cfdcff;
-}
-
-:root:root:root body.kb-fit .kb-strip-time {
-  flex: none;
-  margin-left: 0;
-}
-
-/* 좁은 폰: 넘기기 버튼은 화살표만 */
-@media (max-width: 389px) {
-  :root:root:root body.kb-fit .kb-strip-nav span {
-    display: none;
-  }
-}
-
-/* 알림은 얇은 줄과 같은 높이로 덮는다 */
-:root:root:root body.kb-fit .toast {
-  height: 30px;
-  line-height: 30px;
-}
-
-/* 아이템 칸 (배틀, 아이템을 들고 있을 때만): 얇은 줄의 왼쪽 절반.
-   줄을 따로 늘리지 않아서 판이 줄지 않는다. 그동안 "→ 가로 · 4글자" 글씨는 빼고(판에 칠해진 칸으로 보인다) 버튼은 기호만 남긴다 */
-.it-short {
-  display: none;
-}
-
-:root:root:root body.kb-fit .kb-strip .kb-items:not(.hidden) {
-  flex: 0 0 calc(var(--kb-items-w, 0.53) * 100%);
-  min-width: 0;
-  display: flex;
-  gap: 5px;
-  height: 30px;
-  margin: 0;
-  padding: 2px 0 2px 2px;
-}
-
-:root:root:root body.kb-fit .kb-items .item-slot {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 64px;
-  min-height: 0;
-  height: 24px;
-  margin: 0;
-  padding: 0 1px;
+:root:root:root body.kb-fit .kb-hint-btn {
+  width: 36px;
   gap: 1px;
-  box-shadow:
-    0 -2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge), 0 2px 0 0 var(--edge),
-    inset 0 2px 0 0 var(--g1), inset 0 -2px 0 0 var(--g3);
+  padding: 0;
 }
 
-:root:root:root body.kb-fit .kb-items .item-slot.empty,
-:root:root:root body.kb-fit .kb-items .it-name,
-:root:root:root body.kb-fit .kb-items .item-bar-empty-hint {
-  display: none;
-}
-
-:root:root:root body.kb-fit .kb-items .it-short {
+:root:root:root body.kb-fit .kb-hint-ico {
   display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--gt);
-  font-size: 11px;
-  line-height: 24px;
-  white-space: nowrap;
+  line-height: 0;
+}
+
+:root:root:root body.kb-fit .kb-hint-ico .px-ico {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+:root:root:root body.kb-fit #kbHintLeft {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 13px;
+  letter-spacing: 0;
+}
+
+:root:root:root body.kb-fit .kb-hint-btn.empty {
+  background: #c9cfdd;
+  box-shadow: inset 0 2px 0 0 #e6eaf3, inset 0 -4px 0 0 #9aa3b8;
+  color: #5b6680;
+}
+
+:root:root:root body.kb-fit .clue-banner .kb-items:not(.hidden) {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  gap: 2px;
+  margin: 0 2px 0 0;
+  padding: 0;
+}
+
+:root:root:root body.kb-fit .clue-banner .kb-items .item-slot {
+  flex: none;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 1px;
+  width: 28px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: inset 0 2px 0 0 var(--g1), inset 0 -4px 0 0 var(--g3);
+}
+
+:root:root:root body.kb-fit .kb-items :is(.item-slot.empty, .it-name, .item-bar-empty-hint) {
+  display: none;
 }
 
 :root:root:root body.kb-fit .kb-items .it-icon {
-  font-size: 13px;
-  line-height: 1;
+  line-height: 0;
 }
 
-:root:root:root body.kb-fit .kb-strip.has-items {
-  gap: 5px;
-  padding-left: 0;
+:root:root:root body.kb-fit .kb-items .it-icon .px-ico {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
-:root:root:root body.kb-fit .kb-strip.has-items :is(.kb-strip-info, .kb-strip-nav span, .kb-strip-dir span, .kb-strip-view span) {
-  display: none;
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-icon .px-ico {
+  width: 18px;
+  height: 18px;
 }
 
-:root:root:root body.kb-fit .kb-strip.has-items :is(.kb-strip-nav, .kb-strip-dir, .kb-strip-view) {
-  min-width: 26px;
-  padding: 0 6px;
-}
-
-/* 좁은 폰: 아이템 칸을 조금 좁히고, 넷을 다 들면 이름을 빼고 그림만 */
+/* 좁은 폰: 그림 버튼을 조금 더 좁게 (설명 자리를 덜 먹게) */
 @media (max-width: 389px) {
-  :root {
-    --kb-items-w: 0.51;
+  :root:root:root body.kb-fit .clue-banner .kb-items .item-slot {
+    width: 25px;
   }
 
-  :root:root:root body.kb-fit .kb-items:has(.item-slot:nth-child(4):not(.empty)) .it-short {
-    display: none;
+  :root:root:root body.kb-fit .kb-items .it-icon .px-ico {
+    width: 18px;
+    height: 18px;
+  }
+
+  :root:root:root body.kb-fit .kb-hint-btn {
+    width: 34px;
   }
 }
 
-/* 아이템을 들고 있는 동안 알림은 줄의 오른쪽 절반에만 (아이템을 가리지 않게) */
-:root:root:root body.kb-fit.kb-items-on .toast {
-  left: calc(12px + (100% - 24px) * var(--kb-items-w, 0.53) + 3px);
-  padding: 0 8px;
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"]::after {
+  content: "+1";
+  color: var(--gt);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 13px;
 }
 
 /* 전체 뜻풀이 창: 화면 가득, 한 줄에 하나씩 */

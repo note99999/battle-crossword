@@ -15,10 +15,10 @@
   // (예전엔 1단어마다 + 2콤보마다 줘서 3단어 만에 4칸이 다 찼다)
   const ITEM_SLOTS = 4;
   const ITEMS = {
-    hint: { icon: "💡", label: "힌트 +1", short: "힌트", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
-    x2: { icon: "⚡", label: "점수 2배", short: "2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
-    ink: { icon: "🦑", label: "먹물", short: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
-    freeze: { icon: "❄️", label: "얼리기", short: "얼음", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
+    hint: { icon: "💡", label: "힌트 +1", desc: "힌트를 1번 더 쓸 수 있게 충전해요", color: "#f59e0b", self: true },
+    x2: { icon: "⚡", label: "점수 2배", desc: "다음에 맞히는 단어 점수가 2배", color: "#fbbf24", self: true },
+    ink: { icon: "🦑", label: "먹물", desc: "상대 판을 4초 동안 먹물로 가려요", color: "#a78bfa", self: false, ms: 4000 },
+    freeze: { icon: "❄️", label: "얼리기", desc: "상대가 3.5초 동안 정답을 못 내요", color: "#38bdf8", self: false, ms: 3500 },
   };
   const ITEM_KINDS = Object.keys(ITEMS);
 
@@ -3040,12 +3040,6 @@
     changeWord(() => moveToNextOpenWord(activeWord()));
   }
 
-  function prevWord() {
-    if (!canPlay()) return;
-    if (blockedByFreeze()) return;
-    changeWord(() => moveToNextOpenWord(activeWord(), -1));
-  }
-
   function focusInput() {
     if (canPlay()) input.focus({ preventScroll: true });
   }
@@ -3324,13 +3318,9 @@
   // ---------- 그리기 ----------
   function renderAll() {
     if (!S.board) return;
-    // 칠 때 화면의 아이템 칸: 배틀에서 아이템을 들고 있을 때만 얇은 줄 왼쪽 절반을 쓴다 (줄을 늘리지 않는다).
-    // 그동안 알림은 줄의 오른쪽 절반에만 떠서 아이템을 가리지 않는다 (body.kb-items-on)
+    // 칠 때 화면: 배틀에서 들고 있는 아이템을 설명 오른쪽에 그림 버튼으로 보여 준다 (힌트 버튼 왼쪽)
     const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.length > 0);
     $("kbItems").classList.toggle("hidden", !holding);
-    $("kbStrip").classList.toggle("has-items", holding);
-    document.body.classList.toggle("kb-items-on", holding);
-    $("fullViewBtn").innerHTML = isBattle() || (S.singleRace && S.singleRace.active) ? "점수<span> 보기</span>" : "키보드 내리기";
     if (isBattle()) {
       renderScoreboard();
       $("emoteToggle").classList.toggle("hidden", !isOnline());
@@ -3341,11 +3331,13 @@
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
-      $("kbHintLeft").textContent = `${S.hintsLeft}개 남음`;
+      $("kbHintLeft").textContent = `x${S.hintsLeft}`;
+      $("kbHintBtn").classList.toggle("empty", S.hintsLeft <= 0);
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
-      $("kbHintLeft").textContent = hintsLimited() ? `${S.hintsLeft}개 남음` : "무제한";
+      $("kbHintLeft").textContent = hintsLimited() ? `x${S.hintsLeft}` : "∞";
+      $("kbHintBtn").classList.toggle("empty", hintsLimited() && S.hintsLeft <= 0);
     }
     renderClue();
     renderGrid();
@@ -3531,7 +3523,34 @@
   }
 
   // 내 아이템 칸 (4개). 누르면 바로 사용.
-  // 평소 화면(#itemBar)과 칠 때 화면(#kbItems) 두 곳에 똑같이 그린다: 칠 때는 키보드를 내리지 않고 쓴다
+  // 평소 화면(#itemBar)과 칠 때 화면(#kbItems) 두 곳에 똑같이 그린다: 칠 때는 키보드를 내리지 않고 쓴다 (그림만 보이게 하는 것은 CSS)
+  // 칠 때 화면: 설명은 두 줄 자리(36px)에 맞춘다. 판을 줄이지 않기 위해서다 (사용자 확정).
+  // 아이템을 여러 개 들어 설명 자리가 좁아지면 글씨를 14px → 11px 까지 줄이고, 그래도 넘치면 줄 간격을 좁혀 세 줄을 같은 자리에 넣는다.
+  let clueFitKey = "";
+  function clueLines(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = new Set();
+    for (const r of range.getClientRects()) tops.add(Math.round(r.top));
+    return tops.size;
+  }
+  function fitClueText() {
+    const el = $("clueText");
+    const fit = document.body.classList.contains("kb-fit");
+    const key = fit ? `${el.clientWidth}|${el.textContent}` : "";
+    if (key === clueFitKey) return;
+    clueFitKey = key;
+    el.style.fontSize = "";
+    el.style.lineHeight = "";
+    if (!fit || clueLines(el) <= 2) return;
+    let size = parseFloat(getComputedStyle(el).fontSize) || 14;
+    while (size > 11 && clueLines(el) > 2) {
+      size -= 0.5;
+      el.style.fontSize = size + "px";
+    }
+    if (clueLines(el) > 2) el.style.lineHeight = "12px"; // 세 줄 × 12px = 두 줄 자리
+  }
+
   function renderItemBar() {
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
     // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
@@ -3564,7 +3583,8 @@
           btn.style.setProperty("--ic", item.color);
           btn.title = `${item.label} — ${item.desc}`;
           btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
-          btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span><span class="it-short">${item.short}</span>`;
+          btn.dataset.kind = kind;
+          btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span>`;
           // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
           btn.addEventListener("pointerdown", (e) => e.preventDefault());
           btn.addEventListener("click", () => useItemAt(i));
@@ -3602,12 +3622,8 @@
       `<span class="dir-arrow" aria-hidden="true">${w.dir === "h" ? "→" : "↓"}</span>${w.dir === "h" ? "가로" : "세로"} ${w.num}번` +
       (w.extra ? ` <span class="tag-extra" title="${esc(w.fromTheme || "")} 주제 단어">다른 주제</span>` : "");
     $("clueWordLen").textContent = `${w.len}글자`;
-    // 칠 때 화면의 얇은 줄: 방향 · 글자 수, 그리고 이 칸에 다른 방향 낱말이 있으면 바꾸기 버튼
-    $("kbStripInfo").textContent = `${w.dir === "h" ? "→ 가로" : "↓ 세로"} · ${w.len}글자`;
-    const cross = b.wordsAt(selKey()).find((x) => x.dir !== w.dir);
-    $("kbStripDir").classList.toggle("hidden", !cross);
-    if (cross) $("kbStripDir").innerHTML = cross.dir === "h" ? "⇄<span> 가로로</span>" : "⇄<span> 세로로</span>";
     $("clueText").textContent = w.clue;
+    fitClueText();
     const hasOther = b.wordsAt(selKey()).some((x) => x.dir !== w.dir);
     
     $("dirText").textContent = hasOther ? "방향 전환" : w.dir === "h" ? "가로" : "세로";
@@ -5633,7 +5649,7 @@
   });
 
   // 버튼을 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn", "kbPrevBtn", "kbNextBtn"].forEach((id) =>
+  ["submitBtn", "hintBtn", "skipBtn", "kbHintBtn"].forEach((id) =>
     $(id).addEventListener("pointerdown", (e) => e.preventDefault())
   );
   $("hintBtn").addEventListener("click", useHint);
@@ -5642,39 +5658,21 @@
     e.stopPropagation();
     useHint();
   });
-  $("kbStripDir").addEventListener("pointerdown", (e) => e.preventDefault());
-  $("kbStripDir").addEventListener("click", (e) => { e.stopPropagation(); toggleDirection(); });
-  // 얇은 줄의 시간: 지금 보이는 타이머(배틀 · 3분 타임어택 · 오늘의 퍼즐)를 그대로 따라 쓴다
-  {
-    const timers = ["timer", "raceTimer", "dailyTimer"].map((id) => $(id));
-    const syncStripTime = () => {
-      const t = timers.find((el) => el && el.offsetParent !== null) || timers.find((el) => el && !el.closest(".hidden"));
-      const out = $("kbStripTime");
-      out.textContent = t ? t.textContent : "";
-      out.classList.toggle("urgent", !!t && t.classList.contains("urgent"));
-    };
-    const mo = new MutationObserver(syncStripTime);
-    timers.forEach((el) => el && mo.observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] }));
-    syncStripTime();
+  // 칠 때 화면의 아이템 버튼도 설명 칸 안에 있다: 누른 것이 설명 칸(방향 전환)으로 번지지 않게 막는다
+  $("kbItems").addEventListener("click", (e) => e.stopPropagation());
+  $("kbHintIco").innerHTML = pixIcon("hint");
+  // 칠 때 알림은 설명 칸 바로 아래에 얇게 뜬다. 설명이 세 줄이 되어도 가리지 않게 설명 칸 높이를 CSS 에 알려 준다
+  if (window.ResizeObserver) {
+    const banner = $("clueBanner");
+    new ResizeObserver(() => document.documentElement.style.setProperty("--kb-clue-h", banner.offsetHeight + "px")).observe(banner);
+    // 아이템이 생기면 설명 자리가 좁아진다 → 글씨를 다시 맞춘다
+    new ResizeObserver(() => fitClueText()).observe($("clueText"));
+    new MutationObserver(() => fitClueText()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   }
-  // 칠 때 화면 → 평소 화면. 포커스를 놓으면 키보드가 내려가고 viewport.js 가 kb-fit 을 푼다 (쳐 둔 글자는 남는다)
-  $("fullViewBtn").addEventListener("click", (e) => {
-    e.stopPropagation(); // 설명 칸을 누른 것(방향 전환 → 다시 입력)으로 번지지 않게
-    Sound.play("select");
-    input.blur();
-    if (window.BCW_VP) BCW_VP.sync(); // 키보드가 다 내려가기를 기다리지 않고 바로 바꾼다
-  });
   $("emoteToggle").addEventListener("pointerdown", (e) => e.preventDefault());
   $("emoteToggle").addEventListener("click", () => toggleEmotePop());
   $("skipBtn").addEventListener("click", skipWord);
-  // 칠 때 화면: 키보드를 내리지 않고 낱말을 하나씩 넘겨 본다
-  $("kbPrevBtn").addEventListener("click", prevWord);
-  $("kbNextBtn").addEventListener("click", skipWord);
-  // 전체 뜻풀이 크게 보기. 칠 때 버튼은 설명 칸 안에 있어서, 설명 칸을 누른 것(방향 전환)으로 번지지 않게 막는다
-  $("kbListBtn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    openClueSheet();
-  });
+  // 전체 뜻풀이 크게 보기: 평소 화면의 버튼으로만 연다 (칠 때 화면에는 두지 않는다, 사용자 확정 2026-12-23)
   $("listBtn").addEventListener("click", openClueSheet);
   $("clueSheetClose").addEventListener("click", () => closeClueSheet(true));
   $("resetBtn").addEventListener("click", newSinglePuzzle);
