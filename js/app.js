@@ -3285,6 +3285,21 @@
     return isBattle() || !!(S.singleRace && S.singleRace.active);
   }
 
+  // 들고 있는 "힌트 +1" 아이템 수. 칠 때 화면에서는 따로 보여 주지 않고 힌트 개수에 합친다
+  function heldHintItems() {
+    if (!isBattle() || !S.me || !Array.isArray(S.me.items)) return 0;
+    return S.me.items.filter((k) => k === "hint").length;
+  }
+
+  // 힌트가 0개인데 "힌트 +1" 아이템이 있으면 조용히 하나 충전한다 (알림 · 소리 없이, 바로 힌트로 쓴다)
+  function chargeHintFromItem() {
+    if (!heldHintItems()) return false;
+    S.me.items.splice(S.me.items.indexOf("hint"), 1);
+    S.hintsLeft += 1;
+    sendItemMessage("hint", null);
+    return true;
+  }
+
   function useHint() {
     if (!canPlay()) return;
     if (blockedByFreeze()) return;
@@ -3300,7 +3315,7 @@
       focusInput();
       return;
     }
-    if (hintsLimited() && S.hintsLeft <= 0) {
+    if (hintsLimited() && S.hintsLeft <= 0 && !chargeHintFromItem()) {
       Sound.play("wrong");
       toast("힌트를 모두 사용했어요");
       focusInput();
@@ -3319,7 +3334,7 @@
   function renderAll() {
     if (!S.board) return;
     // 칠 때 화면: 배틀에서 들고 있는 아이템을 설명 오른쪽에 그림 버튼으로 보여 준다 (힌트 버튼 왼쪽)
-    const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.length > 0);
+    const holding = !!(isBattle() && S.me && Array.isArray(S.me.items) && S.me.items.some((k) => k !== "hint"));
     $("kbItems").classList.toggle("hidden", !holding);
     if (isBattle()) {
       renderScoreboard();
@@ -3331,8 +3346,9 @@
       renderBattleRoundHud();
       if ($("hintsLeft")) $("hintsLeft").textContent = S.hintsLeft;
       $("hintBtn").textContent = `힌트 (${S.hintsLeft})`;
-      $("kbHintLeft").textContent = `x${S.hintsLeft}`;
-      $("kbHintBtn").classList.toggle("empty", S.hintsLeft <= 0);
+      // 칠 때 화면: 힌트 버튼은 하나뿐이다. 들고 있는 "힌트 +1" 아이템까지 합친 개수를 쓴다 (사용자 확정 2026-12-23)
+      $("kbHintLeft").textContent = `x${S.hintsLeft + heldHintItems()}`;
+      $("kbHintBtn").classList.toggle("empty", S.hintsLeft + heldHintItems() <= 0);
     } else {
       renderSingleHeader();
       $("hintBtn").textContent = hintsLimited() ? `힌트 (${S.hintsLeft})` : "힌트";
@@ -3572,9 +3588,11 @@
     }
     // 칠 때 화면(#kbItems): 같은 아이템은 한 칸에 모으고 개수를 x2 처럼 쓴다 (칸을 늘리지 않는다, 사용자 확정 2026-12-23).
     // 누르면 그 종류 중 맨 앞 것을 쓴다. 키보드는 그대로다 (그림만 보이게 하는 것은 CSS)
+    // "힌트 +1" 아이템은 여기에 그리지 않는다: 힌트 버튼의 개수에 합쳐져 있다 (힌트 칸이 둘로 보이지 않게)
     const kb = $("kbItems");
     const groups = [];
     mine.forEach((kind, i) => {
+      if (kind === "hint") return;
       const g = groups.find((x) => x.kind === kind);
       if (g) g.count += 1;
       else groups.push({ kind, index: i, count: 1 });
