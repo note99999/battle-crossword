@@ -3880,8 +3880,8 @@ body::after {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  width: 34px;
-  margin: 0 0 0 2px;
+  width: 30px;
+  margin: 0;
   padding: 0;
   border: none;
   border-radius: 0;
@@ -3906,8 +3906,13 @@ body::after {
   height: 16px;
 }
 
+/* 버튼(아이템 · 힌트 · 전체)은 모두 같은 너비, 같은 간격 (사용자 확정 2026-12-23) */
+:root:root:root body.kb-fit .clue-banner {
+  gap: 4px;
+}
+
 :root:root:root body.kb-fit .kb-hint-btn {
-  width: 36px;
+  width: 30px;
   gap: 1px;
   padding: 0;
 }
@@ -3940,8 +3945,8 @@ body::after {
   flex: none;
   align-self: stretch;
   display: flex;
-  gap: 2px;
-  margin: 0 2px 0 0;
+  gap: 4px;
+  margin: 0;
   padding: 0;
 }
 
@@ -3950,7 +3955,7 @@ body::after {
   flex-direction: column;
   align-self: stretch;
   gap: 1px;
-  width: 28px;
+  width: 30px;
   height: auto;
   min-height: 0;
   margin: 0;
@@ -3968,17 +3973,34 @@ body::after {
 
 :root:root:root body.kb-fit .kb-items .it-icon .px-ico {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
-/* "힌트 +1" 아이템: 전구 대신 초록 "+1" 과 "힌트" (힌트 버튼과 헷갈리지 않게) */
+/* 같은 아이템은 한 칸에 모으고 개수를 힌트처럼 x2 로 쓴다 */
+.it-count {
+  display: none;
+}
+
+:root:root:root body.kb-fit .kb-items .it-count {
+  display: block;
+  color: var(--gt);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 13px;
+}
+
+/* "힌트 +1" 아이템: 전구 대신 초록 "+1" 과 "힌트" (힌트 버튼과 헷갈리지 않게). 둘을 들면 "+2" */
+:root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-count {
+  display: none;
+}
+
 :root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"] .it-icon {
   display: none;
 }
 
 :root:root:root body.kb-fit .kb-items .item-slot[data-kind="hint"]::before {
-  content: "+1";
+  content: "+" attr(data-count);
   color: #12803a;
   font-size: 15px;
   font-weight: 900;
@@ -3995,21 +4017,15 @@ body::after {
 
 /* 좁은 폰: 그림 버튼을 조금 더 좁게 (설명 자리를 덜 먹게) */
 @media (max-width: 389px) {
-  :root:root:root body.kb-fit .clue-banner .kb-items .item-slot {
-    width: 25px;
+  :root:root:root body.kb-fit .clue-banner,
+  :root:root:root body.kb-fit .clue-banner .kb-items:not(.hidden) {
+    gap: 3px;
   }
 
-  :root:root:root body.kb-fit .kb-items .it-icon .px-ico {
-    width: 18px;
-    height: 18px;
-  }
-
-  :root:root:root body.kb-fit .kb-hint-btn {
-    width: 33px;
-  }
-
+  :root:root:root body.kb-fit .clue-banner .kb-items .item-slot,
+  :root:root:root body.kb-fit .kb-hint-btn,
   :root:root:root body.kb-fit .kb-full-btn {
-    width: 30px;
+    width: 27px;
   }
 }
 

@@ -3555,43 +3555,62 @@
     const mine = (S.me && Array.isArray(S.me.items) && S.me.items) || [];
     // 같은 아이템이면 다시 그리지 않는다 (누르는 순간 버튼이 바뀌어 클릭이 빗나가는 것 방지)
     const sig = mine.join("|");
-    [$("itemBar"), $("kbItems")].forEach((el) => {
-      if (!el) return;
-      const filled = mine.length === 0 ? el.querySelector(".item-bar-empty-hint") : el.childElementCount === ITEM_SLOTS;
-      if (el.dataset.sig === sig && filled) return;
-      el.dataset.sig = sig;
-      el.innerHTML = "";
+    // 평소 화면(#itemBar): 네 칸을 그대로 보여 준다
+    const bar = $("itemBar");
+    const barFilled = mine.length === 0 ? bar.querySelector(".item-bar-empty-hint") : bar.childElementCount === ITEM_SLOTS;
+    if (bar.dataset.sig !== sig || !barFilled) {
+      bar.dataset.sig = sig;
+      bar.innerHTML = "";
       if (!mine.length) {
         const hint = document.createElement("div");
         hint.className = "item-bar-empty-hint";
         hint.textContent = "연속 정답 시 아이템 획득 (최대 4칸)";
-        el.appendChild(hint);
-        return;
+        bar.appendChild(hint);
+      } else {
+        for (let i = 0; i < ITEM_SLOTS; i++) bar.appendChild(itemButton(mine[i], i, 0));
       }
-      for (let i = 0; i < ITEM_SLOTS; i++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const kind = mine[i];
-        if (!kind) {
-          btn.className = "item-slot empty";
-          btn.disabled = true;
-          btn.setAttribute("aria-label", "빈 아이템 칸");
-          btn.innerHTML = '<span class="it-icon">·</span>';
-        } else {
-          const item = ITEMS[kind];
-          btn.className = "item-slot";
-          btn.style.setProperty("--ic", item.color);
-          btn.title = `${item.label} — ${item.desc}`;
-          btn.setAttribute("aria-label", `${item.label}. ${item.desc}`);
-          btn.dataset.kind = kind;
-          btn.innerHTML = `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span>`;
-          // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
-          btn.addEventListener("pointerdown", (e) => e.preventDefault());
-          btn.addEventListener("click", () => useItemAt(i));
-        }
-        el.appendChild(btn);
-      }
+    }
+    // 칠 때 화면(#kbItems): 같은 아이템은 한 칸에 모으고 개수를 x2 처럼 쓴다 (칸을 늘리지 않는다, 사용자 확정 2026-12-23).
+    // 누르면 그 종류 중 맨 앞 것을 쓴다. 키보드는 그대로다 (그림만 보이게 하는 것은 CSS)
+    const kb = $("kbItems");
+    const groups = [];
+    mine.forEach((kind, i) => {
+      const g = groups.find((x) => x.kind === kind);
+      if (g) g.count += 1;
+      else groups.push({ kind, index: i, count: 1 });
     });
+    if (kb.dataset.sig !== sig || kb.childElementCount !== groups.length) {
+      kb.dataset.sig = sig;
+      kb.innerHTML = "";
+      groups.forEach((g) => kb.appendChild(itemButton(g.kind, g.index, g.count)));
+    }
+  }
+
+  // 아이템 버튼 하나. count 가 있으면 (칠 때 화면) 개수를 같이 쓴다
+  function itemButton(kind, index, count) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    if (!kind) {
+      btn.className = "item-slot empty";
+      btn.disabled = true;
+      btn.setAttribute("aria-label", "빈 아이템 칸");
+      btn.innerHTML = '<span class="it-icon">·</span>';
+      return btn;
+    }
+    const item = ITEMS[kind];
+    btn.className = "item-slot";
+    btn.style.setProperty("--ic", item.color);
+    btn.title = `${item.label} — ${item.desc}`;
+    btn.setAttribute("aria-label", count ? `${item.label} ${count}개. ${item.desc}` : `${item.label}. ${item.desc}`);
+    btn.dataset.kind = kind;
+    if (count) btn.dataset.count = count;
+    btn.innerHTML =
+      `<span class="it-icon">${pixIcon(kind) || item.icon}</span><span class="it-name">${item.label}</span>` +
+      (count ? `<span class="it-count">x${count}</span>` : "");
+    // 눌러도 입력창 포커스가 유지되게 (모바일 키보드가 내려가지 않게)
+    btn.addEventListener("pointerdown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => useItemAt(index));
+    return btn;
   }
 
   // 내 화면의 아이템 효과 (먹물 가림, 입력 얼음)
