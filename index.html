@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="css/fonts.css?v=20261212a">
   <link rel="stylesheet" href="css/style.css?v=20261217c">
   <!-- 아케이드 스킨: 푸른 도트 무대 · 젤 버튼 · 원목 판 (style.css 위에 덮어씀) -->
-  <link rel="stylesheet" href="css/arcade.css?v=20261223a">
+  <link rel="stylesheet" href="css/arcade.css?v=20261223c">
   <!-- 이모지 아이콘은 토스페이스(Tossface) 웹폰트로 그린다 (이모지 글자 범위에만 적용) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="css/tossface.css?v=20261211a" />
@@ -444,23 +444,11 @@
       <button class="dir-toggle-btn" id="dirBtn" type="button">
         <span id="dirText">방향 전환</span>
       </button>
-      <!-- 칠 때만 보인다: 키보드를 내리지 않고 쓰는 힌트 -->
-      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span>힌트 사용</span><span id="kbHintLeft"></span></button>
-      <!-- 칠 때만 보인다: 뜻풀이를 한 줄에 하나씩 크게 보는 창을 연다 -->
-      <button class="full-view-btn kb-list-btn" id="kbListBtn" type="button" aria-label="전체 뜻풀이 크게 보기"><span>전체</span><span>뜻풀이</span></button>
-    </div>
-
-    <!-- 칠 때만 보이는 얇은 줄: 낱말 넘기기 / 방향 · 글자 수 / 방향 바꾸기 / 점수 보기 / 남은 시간. 알림도 이 줄에 뜬다 (판을 가리지 않게) -->
-    <div class="kb-strip" id="kbStrip">
-      <!-- 배틀에서 아이템을 들고 있을 때만: 줄 왼쪽 절반이 아이템 칸이 된다 (키보드를 내리지 않고 쓴다. 줄을 늘리지 않아 판이 안 줄어든다) -->
+      <!-- 칠 때만 보인다 (설명 오른쪽, 그림 버튼): 배틀에서 들고 있는 아이템 + 힌트 + 전체 화면. 아이템과 힌트는 키보드를 내리지 않고 쓴다 -->
       <div class="kb-items hidden" id="kbItems" aria-label="내 아이템"></div>
-      <button class="kb-strip-nav" id="kbPrevBtn" type="button" aria-label="이전 낱말">‹<span> 이전</span></button>
-      <button class="kb-strip-nav" id="kbNextBtn" type="button" aria-label="다음 낱말"><span>다음 </span>›</button>
-      <span class="kb-strip-info" id="kbStripInfo"></span>
-      <button class="kb-strip-dir hidden" id="kbStripDir" type="button"></button>
-      <!-- 키보드를 내리고 시간 · 점수가 있는 평소 화면으로 -->
-      <button class="kb-strip-view" id="fullViewBtn" type="button" aria-label="키보드 내리고 점수 보기">점수 보기</button>
-      <span class="kb-strip-time" id="kbStripTime"></span>
+      <button class="kb-hint-btn" id="kbHintBtn" type="button" aria-label="힌트 쓰기"><span class="kb-hint-ico" id="kbHintIco"></span><span id="kbHintLeft"></span></button>
+      <!-- 맨 오른쪽: 키보드를 내리고 평소 화면(시간 · 점수 · 아이템 · 뜻풀이)으로 돌아간다 -->
+      <button class="kb-full-btn" id="fullViewBtn" type="button" aria-label="키보드 내리고 전체 화면 보기"><svg class="kb-full-ico" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z"/></svg><span>전체</span></button>
     </div>
 
     <!-- 정답 입력 -->
@@ -586,6 +574,6 @@
   <!-- 가상 키보드가 올라와도 화면·판은 그대로 두고, 가린 만큼 스크롤할 여백(--kb-h)만 준다 -->
   <script src="js/viewport.js?v=20261217c"></script>
   <script src="js/avatars.js?v=20261219a"></script>
-  <script src="js/app.js?v=20261223a"></script>
+  <script src="js/app.js?v=20261223c"></script>
 </body>
 </html>
