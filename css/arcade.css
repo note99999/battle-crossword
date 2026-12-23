@@ -3986,45 +3986,86 @@ body::after {
   line-height: 30px;
 }
 
-/* 아이템 줄 (배틀): 설명과 판 사이. 아이템을 들고 있을 때만 나온다 (없을 때는 판이 그만큼 커진다) */
-:root:root:root body.kb-fit .kb-items:not(.hidden) {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  height: 28px;
-  margin: 4px 0 0;
-  padding: 0 2px;
+/* 아이템 칸 (배틀, 아이템을 들고 있을 때만): 얇은 줄의 왼쪽 절반.
+   줄을 따로 늘리지 않아서 판이 줄지 않는다. 그동안 "→ 가로 · 4글자" 글씨는 빼고(판에 칠해진 칸으로 보인다) 버튼은 기호만 남긴다 */
+.it-short {
+  display: none;
+}
+
+:root:root:root body.kb-fit .kb-strip .kb-items:not(.hidden) {
+  flex: 0 0 calc(var(--kb-items-w, 0.53) * 100%);
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  height: 30px;
+  margin: 0;
+  padding: 2px 0 2px 2px;
 }
 
 :root:root:root body.kb-fit .kb-items .item-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 64px;
   min-height: 0;
-  height: 26px;
-  padding: 0 3px;
-  gap: 3px;
+  height: 24px;
+  margin: 0;
+  padding: 0 1px;
+  gap: 1px;
   box-shadow:
     0 -2px 0 0 var(--edge), -2px 0 0 0 var(--edge), 2px 0 0 0 var(--edge), 0 2px 0 0 var(--edge),
     inset 0 2px 0 0 var(--g1), inset 0 -2px 0 0 var(--g3);
 }
 
-:root:root:root body.kb-fit .kb-items .item-slot.empty {
-  box-shadow: 0 0 0 2px #3d5aa8;
-  background: transparent;
-  opacity: 0.6;
+:root:root:root body.kb-fit .kb-items .item-slot.empty,
+:root:root:root body.kb-fit .kb-items .it-name,
+:root:root:root body.kb-fit .kb-items .item-bar-empty-hint {
+  display: none;
 }
 
-:root:root:root body.kb-fit .kb-items .item-bar-empty-hint {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 26px;
-  margin: 2px 0;
-  background: transparent;
-  box-shadow: 0 0 0 2px #3d5aa8;
-  color: #9fb4ea;
-  font-size: 11.5px;
-  font-weight: 800;
+:root:root:root body.kb-fit .kb-items .it-short {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--gt);
+  font-size: 11px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+:root:root:root body.kb-fit .kb-items .it-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+:root:root:root body.kb-fit .kb-strip.has-items {
+  gap: 5px;
+  padding-left: 0;
+}
+
+:root:root:root body.kb-fit .kb-strip.has-items :is(.kb-strip-info, .kb-strip-nav span, .kb-strip-dir span, .kb-strip-view span) {
+  display: none;
+}
+
+:root:root:root body.kb-fit .kb-strip.has-items :is(.kb-strip-nav, .kb-strip-dir, .kb-strip-view) {
+  min-width: 26px;
+  padding: 0 6px;
+}
+
+/* 좁은 폰: 아이템 칸을 조금 좁히고, 넷을 다 들면 이름을 빼고 그림만 */
+@media (max-width: 389px) {
+  :root {
+    --kb-items-w: 0.51;
+  }
+
+  :root:root:root body.kb-fit .kb-items:has(.item-slot:nth-child(4):not(.empty)) .it-short {
+    display: none;
+  }
+}
+
+/* 아이템을 들고 있는 동안 알림은 줄의 오른쪽 절반에만 (아이템을 가리지 않게) */
+:root:root:root body.kb-fit.kb-items-on .toast {
+  left: calc(12px + (100% - 24px) * var(--kb-items-w, 0.53) + 3px);
+  padding: 0 8px;
 }
 
 /* 전체 뜻풀이 창: 화면 가득, 한 줄에 하나씩 */
@@ -4183,4 +4224,12 @@ body::after {
   font-size: 15px;
   letter-spacing: -0.5px;
   white-space: nowrap;
+}
+
+/* 폰에서는 판 아래 뜻풀이 목록을 뺀다 (2026-12-23): 같은 내용이 "전체 뜻풀이" 창에 크게 있고,
+   폰에서는 스크롤해야 보여서 잘 안 보게 된다. 화면이 넓은 태블릿 · PC 에서는 그대로 둔다 */
+@media (max-width: 640px) {
+  :root:root:root .clues-drawer {
+    display: none;
+  }
 }
